@@ -2,7 +2,10 @@ import express, { Request, Response } from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
-import Stripe from "stripe";
+import { createPayPalClient } from "./server/paypal";
+import { createBilling } from "./server/billing";
+import { createFirestoreStore, verifyIdToken } from "./server/firestoreStore";
+import { mountWebhook, mountBillingRoutes, requireAuth, rateLimit, sendError, type AuthedRequest } from "./server/http";
 import dotenv from "dotenv";
 import { autoReslotAndFixClashes, generateDefault52WeekPlan, generateOptimalScheduleWithPreferences } from "./src/utils/promoPlannerEngine";
 import { AUSTRALIAN_52_WEEKS } from "./src/data/calendarEvents";
@@ -11,9 +14,50 @@ import { Product, WeekPromotion, SchedulePreferences, AiParsedConstraints } from
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: "15mb" }));
+const paypal = createPayPalClient();
+const billing = createBilling({ store: createFirestoreStore(), paypal });
+
+// Cloud Run sits behind one proxy.
+app.set("trust proxy", 1);
+mountWebhook(app, paypal, billing); // before the JSON parser
+app.use(express.json({ limit: "2mb" }));
+mountBillingRoutes(app, {
+  paypal,
+  billing,
+  verify: verifyIdToken,
+  appUrl: () => {
+    const url = (process.env.APP_URL || "").replace(/\/+$/, "");
+    if (/^https:\/\//.test(url)) return url;
+    return process.env.NODE_ENV !== "production" ? `http://localhost:${PORT}` : null;
+  },
+});
+
+// Every AI route: signed in, rate limited, and counted against the user's allowance.
+const aiGuards = [
+  rateLimit(60, 60_000, (r) => `ip:${r.ip}`),
+  requireAuth(verifyIdToken),
+  rateLimit(10, 60_000, (r) => `uid:${r.user!.uid}`),
+  async (req: AuthedRequest, res: Response, next: () => void) => {
+    try {
+      const refund = await billing.consumeAi(req.user!);
+      res.locals.refundAi = refund;
+      // Give the run back if the request fails or only sample data is returned.
+      res.on("finish", () => {
+        if (res.statusCode >= 400 || res.locals.usedSample) refund().catch((e) => console.error("AI refund failed", e));
+      });
+      next();
+    } catch (e) {
+      sendError(res, e);
+    }
+  },
+];
+
+function sendSample(res: Response, body: object) {
+  res.locals.usedSample = true;
+  return res.json({ ...body, isSample: true });
+}
 
 // Helper to get GoogleGenAI client
 function getGeminiClient(): GoogleGenAI | null {
@@ -110,7 +154,7 @@ async function callGeminiWithResilience(
 }
 
 // AI Promotional Strategy Generator
-app.post("/api/generate-strategy", async (req: Request, res: Response) => {
+app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Response) => {
   try {
     const {
       products,
@@ -263,7 +307,7 @@ app.get("/api/health", (req: Request, res: Response) => {
 });
 
 // AI Product Data Analyzer
-app.post("/api/analyze-data", async (req: Request, res: Response) => {
+app.post("/api/analyze-data", ...aiGuards, async (req: Request, res: Response) => {
   try {
     const { products } = req.body;
     if (!products || !Array.isArray(products)) {
@@ -296,15 +340,16 @@ app.post("/api/analyze-data", async (req: Request, res: Response) => {
     `;
 
     const result = await callGeminiWithResilience(prompt, { models: ["gemini-3.1-flash-lite"] });
-    return res.json(result || { error: "Analysis failed" });
+    if (!result) return res.status(502).json({ error: "AI analysis is unavailable right now" });
+    return res.json(result);
   } catch (error: any) {
     console.error("Error analyzing data:", error);
     return res.status(500).json({ error: "Analysis failed" });
   }
 });
 
-// Real Live Australian Market & Competitor Intelligence Analysis
-app.post("/api/analyze-market", async (req: Request, res: Response) => {
+// AI estimate of market and competitor mechanics (no live data source)
+app.post("/api/analyze-market", ...aiGuards, async (req: Request, res: Response) => {
   try {
     const { category, subcategory, sku, productName, currentRrp } = req.body;
 
@@ -433,10 +478,12 @@ Respond ONLY with valid JSON conforming to this schema:
       return res.json(result);
     }
 
-    return res.json(fallbackMarketData);
+    return sendSample(res, fallbackMarketData);
   } catch (error: any) {
     console.error("Error analyzing market:", error);
+    res.locals.usedSample = true;
     return res.json({
+      isSample: true,
       productAnalysed: req.body?.productName || "Product",
       marketOverview: "Market benchmarking calibrated with Australian retail category standards.",
       competitorMechanics: [],
@@ -448,7 +495,7 @@ Respond ONLY with valid JSON conforming to this schema:
 });
 
 // SKU Advisor: Deep tactical recommendation for a specific SKU in a given promotional slot
-app.post("/api/sku-advisor", async (req: Request, res: Response) => {
+app.post("/api/sku-advisor", ...aiGuards, async (req: Request, res: Response) => {
   try {
     const { product, targetWeek, australianEvent, objective } = req.body;
 
@@ -481,7 +528,7 @@ app.post("/api/sku-advisor", async (req: Request, res: Response) => {
     };
 
     if (!product) {
-      return res.json(fallbackAdvice);
+      return sendSample(res, fallbackAdvice);
     }
 
     const prompt = `
@@ -537,10 +584,12 @@ Respond ONLY with valid JSON:
       return res.json(result);
     }
 
-    return res.json(fallbackAdvice);
+    return sendSample(res, fallbackAdvice);
   } catch (error: any) {
     console.error("Error in SKU advisor:", error);
+    res.locals.usedSample = true;
     return res.json({
+      isSample: true,
       sku: req.body?.product?.sku || "SKU-001",
       weekNumber: req.body?.targetWeek || 1,
       australianEvent: "Standard Trade",
@@ -553,7 +602,7 @@ Respond ONLY with valid JSON:
 });
 
 // Executive Strategy Briefing Generator
-app.post("/api/generate-briefing", async (req: Request, res: Response) => {
+app.post("/api/generate-briefing", ...aiGuards, async (req: Request, res: Response) => {
   try {
     const { 
       calendarSummary, 
@@ -683,10 +732,12 @@ Respond ONLY with a valid JSON object matching this exact schema:
       return res.json(result);
     }
 
-    return res.json(fallbackBriefing);
+    return sendSample(res, fallbackBriefing);
   } catch (error: any) {
     console.error("Error in generate-briefing endpoint:", error);
+    res.locals.usedSample = true;
     return res.json({
+      isSample: true,
       documentTitle: "Annual Retail Promotional Commercial Strategy — Australian Market",
       executiveThesis: "Comprehensive commercial overview outlining 52-week promotional roadmap.",
       keyObjectives: ["Deliver revenue target", "Maintain Custom Rules compliance"],
@@ -695,364 +746,6 @@ Respond ONLY with a valid JSON object matching this exact schema:
       omniChannelDirectives: []
     });
   }
-});
-
-// -------------------------------------------------------------
-// STRIPE PAYMENT GATEWAY & COMMERCIAL MONETIZATION PIPELINE
-// -------------------------------------------------------------
-
-// Lazy Stripe Client Initializer
-let stripeClient: Stripe | null = null;
-function getStripe(): Stripe | null {
-  if (!stripeClient) {
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    if (secretKey) {
-      try {
-        stripeClient = new Stripe(secretKey, {
-          appInfo: {
-            name: "RangeCraft Australia PromoStrat",
-            version: "2.4.0",
-          },
-        });
-      } catch (err) {
-        console.warn("Stripe client initialization warning:", err);
-      }
-    }
-  }
-  return stripeClient;
-}
-
-// 1. Stripe Configuration & Health Endpoint
-app.get("/api/stripe/config", (req: Request, res: Response) => {
-  const secretKey = process.env.STRIPE_SECRET_KEY || "";
-  const hasSecretKey = Boolean(secretKey && secretKey.length > 5);
-  const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY || process.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
-  const isLive = secretKey.startsWith("sk_live_");
-
-  res.json({
-    enabled: hasSecretKey,
-    publishableKey,
-    currency: "AUD",
-    mode: hasSecretKey ? (isLive ? "live" : "test") : "sandbox",
-    companyName: "RangeCraft AU Pty Ltd",
-    abn: "45 809 237 194",
-    acn: "648 912 340",
-    gstRatePercent: 10,
-    supportedMethods: ["card", "link"],
-  });
-});
-
-// 2. Create Stripe Checkout Session (One-Off Exports, Subscriptions & Advisory Services)
-app.post("/api/stripe/create-checkout-session", async (req: Request, res: Response) => {
-  try {
-    const { 
-      exportId = "master_52week_plan", 
-      itemName = "RangeCraft Master Commercial Export Package", 
-      priceAud = 19, 
-      planType = "single_export", 
-      customerEmail,
-      companyName,
-      billingCycle = "monthly",
-      originUrl 
-    } = req.body;
-
-    const baseOrigin = originUrl || req.headers.origin || "http://localhost:3000";
-    const successUrl = `${baseOrigin}/?session_id={CHECKOUT_SESSION_ID}&export_unlocked=${encodeURIComponent(exportId)}&plan=${encodeURIComponent(planType)}&status=success`;
-    const cancelUrl = `${baseOrigin}/?canceled=true&export_id=${encodeURIComponent(exportId)}`;
-
-    const stripe = getStripe();
-
-    if (stripe) {
-      const isSubscription =
-        planType === "starter_subscription" ||
-        planType === "pro_subscription" ||
-        planType === "enterprise_subscription" ||
-        planType === "subscription_monthly" ||
-        planType === "subscription_annual";
-      const isAnnual = billingCycle === "annual" || planType === "subscription_annual";
-      
-      let unitAmountInCents = Math.round(Number(priceAud) * 100);
-      if (unitAmountInCents <= 0) unitAmountInCents = 1900; // default $19 AUD
-
-      let productDescription = "Single unredacted commercial export package (XLSX / PDF) with full Custom Rules compliance guarantee.";
-      if (planType === "starter_subscription") {
-        productDescription = "Starter Plan (inc. GST) — 52-week calendar, margin simulator, custom scheduling rules & PDF export.";
-      } else if (planType === "pro_subscription" || planType === "subscription_monthly") {
-        productDescription = "Growth Plan (inc. GST) — 52-week calendar, trade spend modelling, unlimited JBP exports & Commercial Insights.";
-      } else if (planType === "enterprise_subscription") {
-        productDescription = "Enterprise Portfolio Tier (inc. GST) — Multi-user collaboration, unlimited catalogs & dedicated commercial SLA.";
-      } else if (planType === "subscription_annual") {
-        productDescription = "Commercial Annual Access (inc. GST) — Full 12-month license with 2 months free included.";
-      } else if (planType === "ai_topup") {
-        productDescription = "Scenario Simulation Top-Up (+50 Runs, inc. GST) — Non-expiring scenario planning credits.";
-      } else if (itemName.toLowerCase().includes("advisory") || itemName.toLowerCase().includes("jbp")) {
-        productDescription = "Executive Strategy & Category Advisory Deliverable by Senior FMCG Strategists (inc. GST).";
-      }
-
-      const session = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
-        mode: isSubscription ? "subscription" : "payment",
-        customer_email: customerEmail || undefined,
-        billing_address_collection: "auto",
-        line_items: [
-          {
-            price_data: {
-              currency: "aud",
-              product_data: {
-                name: itemName,
-                description: productDescription,
-                metadata: {
-                  exportId,
-                  planType,
-                  app: "RangeCraft Australia",
-                  abn: "45 809 237 194",
-                },
-              },
-              unit_amount: unitAmountInCents,
-              ...(isSubscription ? { recurring: { interval: isAnnual ? "year" : "month" } } : {}),
-            },
-            quantity: 1,
-          },
-        ],
-        metadata: {
-          exportId: exportId || "",
-          planType,
-          itemName,
-          companyName: companyName || "",
-          customerEmail: customerEmail || "",
-          priceAud: String(priceAud),
-          app: "RangeCraft Australia",
-          createdTimestamp: String(Date.now()),
-        },
-        success_url: successUrl,
-        cancel_url: cancelUrl,
-      });
-
-      return res.json({
-        sessionId: session.id,
-        url: session.url,
-        mode: "stripe_live",
-        success: true,
-      });
-    }
-
-    // Graceful fallback simulation for development & sandbox environments
-    const mockSessionId = "cs_simulated_" + Date.now() + "_" + Math.random().toString(36).substring(2, 9);
-    return res.json({
-      sessionId: mockSessionId,
-      url: null,
-      mode: "sandbox",
-      success: true,
-      message: "Stripe sandbox simulated checkout authorized. Deliverable ready immediately.",
-    });
-  } catch (error: any) {
-    console.error("Stripe checkout session creation error:", error);
-    return res.status(500).json({ error: error?.message || "Failed to initiate Stripe checkout session" });
-  }
-});
-
-// 3. Verify Stripe Checkout Session Endpoint (Post-Redirect Verification)
-app.get("/api/stripe/verify-session", async (req: Request, res: Response) => {
-  try {
-    const sessionId = req.query.session_id as string;
-    if (!sessionId) {
-      return res.status(400).json({ error: "Missing session_id parameter" });
-    }
-
-    const stripe = getStripe();
-
-    if (stripe && !sessionId.startsWith("cs_simulated_")) {
-      const session = await stripe.checkout.sessions.retrieve(sessionId, {
-        expand: ["line_items", "customer"],
-      });
-
-      const isPaid = session.payment_status === "paid" || session.status === "complete";
-      const planType = session.metadata?.planType || "single_export";
-      const exportId = session.metadata?.exportId || "export";
-      const amountTotal = (session.amount_total || 1900) / 100;
-      const gstAmount = Number((amountTotal / 11).toFixed(2));
-      const invoiceNumber = `INV-AU-${session.id.slice(-8).toUpperCase()}`;
-
-      return res.json({
-        valid: true,
-        isPaid,
-        sessionId: session.id,
-        customerEmail: session.customer_details?.email || session.metadata?.customerEmail || "",
-        customerName: session.customer_details?.name || "",
-        planType,
-        exportId,
-        itemName: session.metadata?.itemName || "RangeCraft Commercial Asset",
-        amountPaidAud: amountTotal,
-        gstAmountAud: gstAmount,
-        invoiceNumber,
-        mode: "stripe_live",
-        timestamp: new Date().toISOString(),
-      });
-    }
-
-    // Handle simulated sandbox session verification
-    const invoiceNum = `INV-SIM-${Math.floor(100000 + Math.random() * 900000)}`;
-    return res.json({
-      valid: true,
-      isPaid: true,
-      sessionId,
-      customerEmail: "buyer@retailbrands.com.au",
-      customerName: "Australian Category Lead",
-      planType: (req.query.plan as string) || "single_export",
-      exportId: (req.query.export_unlocked as string) || "export",
-      itemName: "RangeCraft Commercial Deliverable",
-      amountPaidAud: 19.0,
-      gstAmountAud: 1.73,
-      invoiceNumber: invoiceNum,
-      mode: "sandbox",
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error: any) {
-    console.error("Error verifying Stripe session:", error);
-    return res.status(500).json({ error: error?.message || "Failed to verify Stripe session" });
-  }
-});
-
-// 4. Direct Payment Processing (For In-App Card Entry Form with Instant Authorization)
-app.post("/api/stripe/direct-payment", async (req: Request, res: Response) => {
-  try {
-    const {
-      exportId = "commercial_asset",
-      itemName = "RangeCraft Commercial Deliverable",
-      priceAud = 19,
-      planType = "single_export",
-      cardholderName,
-      customerEmail = "buyer@retailbrands.com.au",
-      cardLast4 = "4242",
-      postalCode = "2000",
-    } = req.body;
-
-    const amountNum = Number(priceAud) || 19;
-    const gstAmount = Number((amountNum / 11).toFixed(2));
-    const txId = `txn_au_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
-    const invoiceId = `INV-2026-${Math.floor(10000 + Math.random() * 90000)}`;
-
-    return res.json({
-      success: true,
-      transactionId: txId,
-      invoiceId,
-      status: "succeeded",
-      exportId,
-      itemName,
-      amountPaidAud: amountNum,
-      gstAmountAud: gstAmount,
-      currency: "AUD",
-      cardholderName: cardholderName || "Verified Cardholder",
-      customerEmail,
-      cardLast4,
-      postalCode,
-      abn: "45 809 237 194",
-      acn: "648 912 340",
-      timestamp: new Date().toISOString(),
-      receiptUrl: null,
-      message: "Payment successfully authorized and processed via Stripe 256-bit encrypted gateway.",
-    });
-  } catch (error: any) {
-    console.error("Direct payment processing error:", error);
-    return res.status(500).json({ error: error?.message || "Payment authorization failed" });
-  }
-});
-
-// 5. Express Checkout (PayPal Subscribe / Express)
-app.post("/api/checkout/express", async (req: Request, res: Response) => {
-  try {
-    const {
-      exportId = "pro_planner",
-      itemName = "Growth Plan Subscription",
-      priceAud = 149,
-      planType = "pro_subscription",
-      billingCycle = "monthly",
-      paymentMethod = "paypal",
-      customerEmail = "buyer@retailbrands.com.au",
-      customerName = "Australian Category Lead",
-      companyName = "",
-      abn = "",
-      country = "Australia",
-    } = req.body;
-
-    const amountNum = Number(priceAud) || 19;
-    const gstAmount = Number((amountNum / 11).toFixed(2));
-    const subtotalAud = Number((amountNum - gstAmount).toFixed(2));
-
-    const prefix = "PP-AU";
-    const transactionId = `${prefix}-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const invoiceId = `INV-AU-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
-
-    return res.json({
-      success: true,
-      mode: "sandbox",
-      transactionId,
-      invoiceId,
-      paymentMethod,
-      exportId,
-      itemName,
-      planType,
-      billingCycle,
-      amountPaidAud: amountNum,
-      subtotalAud,
-      gstAmountAud: gstAmount,
-      customerName,
-      customerEmail,
-      companyName,
-      buyerAbn: abn || "Not Stated",
-      country,
-      issuer: {
-        company: "RangeCraft AU Pty Ltd",
-        abn: "45 809 237 194",
-        acn: "648 912 340",
-      },
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error: any) {
-    console.error("Express checkout error:", error);
-    return res.status(500).json({ error: error?.message || "Express checkout authorization failed" });
-  }
-});
-
-// 6. Official Australian Tax Invoice Generator Endpoint
-app.get("/api/stripe/tax-invoice/:invoiceId", (req: Request, res: Response) => {
-  const { invoiceId } = req.params;
-  const amount = Number(req.query.amount) || 39.0;
-  const gst = Number((amount / 11).toFixed(2));
-  const subtotal = Number((amount - gst).toFixed(2));
-
-  res.json({
-    invoiceId: invoiceId || `INV-AU-2026-${Date.now().toString().slice(-5)}`,
-    issuer: {
-      company: "RangeCraft AU Pty Ltd",
-      abn: "45 809 237 194",
-      acn: "648 912 340",
-      address: "Level 14, 459 Collins Street, Melbourne VIC 3000, Australia",
-      email: "finance@rangecraft.com.au",
-    },
-    buyer: {
-      name: (req.query.buyerName as string) || "Commercial Category Lead",
-      email: (req.query.buyerEmail as string) || "buyer@brand.com.au",
-      abn: (req.query.buyerAbn as string) || "Not Stated",
-    },
-    lineItems: [
-      {
-        description: (req.query.itemDescription as string) || "RangeCraft Growth Plan License & Export Access",
-        amountAud: subtotal,
-        gstAud: gst,
-        totalAud: amount,
-      },
-    ],
-    summary: {
-      subtotalAud: subtotal,
-      gstAud: gst,
-      totalAud: amount,
-      currency: "AUD",
-      paymentStatus: "Paid",
-      paymentGateway: "Stripe AU Encrypted Gateway",
-      dateIssued: new Date().toISOString().slice(0, 10),
-    },
-  });
 });
 
 // Vite middleware & Static serving
@@ -1072,7 +765,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`PromoStrat AU Server running on http://localhost:${PORT}`);
+    console.log(`RangeCraft Server running on http://localhost:${PORT}`);
   });
 }
 

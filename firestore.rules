@@ -81,8 +81,19 @@ service cloud.firestore {
       ));
     }
 
+    // Plan, trial, credit and export fields are written ONLY by the server (Admin SDK bypasses these rules).
+    function profileEditableKeys() {
+      return ['email', 'displayName', 'firstName', 'lastName', 'phoneNumber',
+        'companyName', 'abn', 'streetAddress', 'houseNumber', 'country',
+        'acceptedTermsAt', 'jobRole', 'lastLoginAt'];
+    }
+
+    // A new profile may only start on the free plan with free-plan limits.
     function isValidUserCreate(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'subscriptionTier', 'subscriptionStatus'])
+        && data.keys().hasOnly(profileEditableKeys().concat(['uid', 'createdAt', 'subscriptionTier', 'subscriptionStatus']))
+        && data.subscriptionTier == 'free_trial'
+        && data.subscriptionStatus == 'active'
         && isValidUserFields(data);
     }
 
@@ -125,16 +136,15 @@ service cloud.firestore {
         && isValidUserUpdate(incoming())
         && incoming().uid == existing().uid
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'email', 'displayName', 'firstName', 'lastName', 'phoneNumber',
-          'companyName', 'abn', 'streetAddress', 'houseNumber', 'country',
-          'acceptedTermsAt', 'jobRole', 'subscriptionTier', 'subscriptionStatus',
-          'aiGenerationsRemaining', 'aiMonthlyAllowance', 'aiTopUpCredits',
-          'unlimitedAi', 'canExportPdf', 'canAutoReslot', 'maxSkusAllowed',
-          'unlockedExports', 'trialExpiresAt', 'trialUsed', 'lastLoginAt'
-        ]);
-      allow delete: if isOwner(userId) && isValidId(userId);
+        && incoming().diff(existing()).affectedKeys().hasOnly(profileEditableKeys());
+      // No client delete: it would let a user recreate the profile. Handle account deletion on the server.
+      allow delete: if false;
     }
+
+    // billing/, payments/ and trials/ are server-only (also covered by the default deny).
+    match /billing/{id} { allow read, write: if false; }
+    match /payments/{id} { allow read, write: if false; }
+    match /trials/{id} { allow read, write: if false; }
 
     // User 52-week promotional plans subcollection
     match /users/{userId}/plans/{planId} {
