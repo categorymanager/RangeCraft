@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* ----------------------------------------------------
+   Modern Executive Typography & Global Smoothing
+---------------------------------------------------- */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: -0.011em;
+}
+
+body {
+  overflow-x: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.024em;
+}
+
+code, kbd, samp, pre, .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ----------------------------------------------------
+   Semantic Theme Tokens (Light Default / Obsidian Dark)
+---------------------------------------------------- */
+:root, [data-theme="light"] {
+  --bg-main: #F6F8FC;
+  --bg-header: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f1f5f9;
+  --bg-surface: #F6F8FC;
+  --border-main: #DDE3EE;
+  --border-subtle: #edf2f7;
+  --text-main: #0F1B3D;
+  --text-muted: #4A5878;
+  --text-dim: #64748b;
+  --accent-primary: #2563EB;
+  --accent-indigo: #4F46E5;
+  --accent-indigo-hover: #4338CA;
+  --lift-emerald: #047857;
+  --trust-bg: #E7F7EF;
+  --trust-border: #047857;
+  --trust-text: #047857;
+  --tier-amber-bg: #FEF3C7;
+  --tier-amber-border: #F59E0B;
+  --tier-amber-text: #92400E;
+  background-color: #F6F8FC;
+  color: #0F1B3D;
+}
+
+[data-theme="dark"], .dark {
+  --bg-main: #090d16;
+  --bg-header: #0F1B3D;
+  --bg-card: #111726;
+  --bg-card-hover: #172238;
+  --bg-surface: #1e293b;
+  --border-main: #1e293b;
+  --border-subtle: #162033;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --accent-primary: #2563EB;
+  --accent-indigo: #6366f1;
+  --lift-emerald: #047857;
+  --trust-bg: rgba(4, 120, 87, 0.15);
+  --trust-border: rgba(4, 120, 87, 0.4);
+  --trust-text: #34d399;
+  --tier-amber-bg: rgba(245, 158, 11, 0.15);
+  --tier-amber-border: rgba(245, 158, 11, 0.4);
+  --tier-amber-text: #fbbf24;
+  background-color: #090d16;
+  color: #f8fafc;
+}
+
+/* ----------------------------------------------------
+   Custom UI Utilities & Scrollbar
+---------------------------------------------------- */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+/* Moving Marquee Ticker Keyframes */
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 35s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* ----------------------------------------------------
+   Friendly Light Checkout Canvas Isolation
+---------------------------------------------------- */
+.checkout-light-canvas {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.checkout-light-canvas input,
+.checkout-light-canvas select,
+.checkout-light-canvas textarea {
+  color: #0f172a;
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.checkout-light-canvas input:focus,
+.checkout-light-canvas select:focus,
+.checkout-light-canvas textarea:focus {
+  border-color: #4f46e5;
+}
+
+.checkout-light-canvas select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* ----------------------------------------------------
+   A4 Australian Purchase Order Print Isolation
+---------------------------------------------------- */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+  }
+
+  .no-print,
+  header,
+  aside,
+  footer,
+  nav {
+    display: none !important;
+  }
+
+  .scan-po-print-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .scan-po-print-page {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .scan-po-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
