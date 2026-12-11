@@ -3,6 +3,7 @@ import { AppTab, WeekPromotion, Product, StrategyKPIs, ThemeMode } from '../type
 import { formatAud, formatNumber, formatPercent } from '../utils/formatters';
 import { CategorySunburstChart } from './CategorySunburstChart';
 import { WorkspacePageHero } from './WorkspacePageHero';
+import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
 import tradeAnalyticsHeroImg from '../assets/images/trade_analytics_hero_1795341506158.jpg';
 import { 
   ResponsiveContainer,
@@ -35,6 +36,9 @@ interface AnalyticsViewProps {
   kpis: StrategyKPIs;
   currentTheme?: ThemeMode | string;
   onSelectTab?: (tab: AppTab) => void;
+  onAddSku?: () => void;
+  onImportCsv?: () => void;
+  onLoadExample?: () => void;
 }
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
@@ -43,6 +47,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   kpis,
   currentTheme = 'light',
   onSelectTab,
+  onAddSku,
+  onImportCsv,
+  onLoadExample,
 }) => {
   const [chartQuarter, setChartQuarter] = useState<'ALL' | 'Q1' | 'Q2' | 'Q3' | 'Q4'>('ALL');
 
@@ -145,6 +152,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </span>
         }
       />
+
+      {products.length === 0 && (
+        <EmptyRangeNoticeCard
+          title="Add products to populate Trade Waterfall & ROI charts"
+          description="Quarterly revenue waterfalls, trade spend ROI curves, and category share analytics update automatically as soon as your SKU range is added."
+          currentTheme={currentTheme}
+          onAddSku={onAddSku}
+          onImportCsv={onImportCsv}
+          onLoadExample={onLoadExample}
+          compact
+        />
+      )}
 
       {/* High-Contrast Dark Financial Telemetry Band */}
       <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
@@ -312,8 +331,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-slate-950/80 p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 h-72 sm:h-80">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="bg-slate-50 dark:bg-slate-950/80 p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 h-72 sm:h-80 min-w-0">
+          <ResponsiveContainer width="100%" height="100%" minHeight={240}>
             <ComposedChart data={trendData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
               <XAxis dataKey="week" stroke="#64748b" fontSize={11} tickLine={false} />

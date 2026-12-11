@@ -15,12 +15,11 @@ import {
   LogOut,
   Zap,
   HelpCircle,
-  Lock,
   ScanBarcode,
 } from 'lucide-react';
 import { AppTab, UserProfile } from '../types';
 import { RangeCraftLogo } from './RangeCraftLogo';
-import { canClaimFreeTrial } from '../utils/entitlements';
+import { canClaimFreeTrial, getTrialCountdown } from '../utils/entitlements';
 
 interface EnterpriseSidebarProps {
   activeTab: AppTab;
@@ -46,7 +45,8 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
   productsCount = 0,
 }) => {
   const trialEligible = canClaimFreeTrial(user);
-  const isRangeLocked = productsCount === 0;
+  const trialCountdown = getTrialCountdown(user);
+  const isGuest = !user || user.uid === 'guest-local';
 
   const mainNav: Array<{
     id: AppTab;
@@ -79,10 +79,10 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     matchTabs?: AppTab[];
     badge?: number;
   }> = [
-    { id: 'crm', label: 'Team', icon: Users },
-    { id: 'wholesale', label: 'Integrations', icon: Link2 },
+    { id: 'crm', label: 'Team & CRM', icon: Users },
+    { id: 'wholesale', label: 'Wholesale & POs', icon: Link2 },
     { id: 'clashes', label: 'Custom Rules', icon: ShieldCheck, badge: clashCount > 0 ? clashCount : undefined },
-    { id: 'billing', label: 'Settings', icon: Settings, matchTabs: ['billing', 'activity-log'] },
+    { id: 'billing', label: 'Billing & Logs', icon: Settings, matchTabs: ['billing', 'activity-log'] },
   ];
 
   const isNavActive = (item: { id: AppTab; matchTabs?: AppTab[] }) => {
@@ -90,14 +90,17 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     return item.matchTabs ? item.matchTabs.includes(activeTab) : false;
   };
 
-  const planLabel =
-    user?.subscriptionTier === 'enterprise_tier'
-      ? 'Enterprise'
-      : user?.subscriptionTier === 'pro_planner'
-      ? 'Growth'
-      : user?.subscriptionTier === 'starter_plan'
-      ? 'Starter'
-      : 'Free Plan';
+  const planLabel = trialCountdown.isTrialing
+    ? `Trial · ${trialCountdown.badgeLabel}`
+    : isGuest
+    ? 'Guest (Local)'
+    : user?.subscriptionTier === 'enterprise_tier'
+    ? 'Enterprise'
+    : user?.subscriptionTier === 'pro_planner'
+    ? 'Growth'
+    : user?.subscriptionTier === 'starter_plan'
+    ? 'Starter'
+    : 'Free Plan';
 
   return (
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-[#0F172A] text-slate-200 border-r border-slate-800/90 min-h-[calc(100vh-4rem)] select-none">
@@ -118,28 +121,23 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
           {mainNav.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item);
-            const itemLocked = isRangeLocked && item.id !== 'catalog' && item.id !== 'scan-order';
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                title={itemLocked ? 'Upload or add at least 1 SKU in Products to unlock' : item.label}
+                title={item.label}
                 className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
-                    : itemLocked
-                    ? 'text-slate-500 hover:bg-slate-800/40 hover:text-slate-300'
                     : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : itemLocked ? 'text-slate-500' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                   <span className="truncate">{item.label}</span>
                 </span>
-                {itemLocked ? (
-                  <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                ) : item.badge !== undefined && item.badge > 0 ? (
+                {item.badge !== undefined && item.badge > 0 ? (
                   <span
                     className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${
                       active ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-300'
@@ -161,28 +159,23 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
             {orgNav.map((item) => {
               const Icon = item.icon;
               const active = isNavActive(item);
-              const itemLocked = isRangeLocked && item.id !== 'billing';
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  title={itemLocked ? 'Upload or add at least 1 SKU in Products to unlock' : item.label}
+                  title={item.label}
                   className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
-                      : itemLocked
-                      ? 'text-slate-500 hover:bg-slate-800/40 hover:text-slate-300'
                       : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : itemLocked ? 'text-slate-500' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  {itemLocked ? (
-                    <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  ) : item.badge !== undefined && item.badge > 0 ? (
+                  {item.badge !== undefined && item.badge > 0 ? (
                     <span
                       className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${
                         active ? 'bg-white/20 text-white' : 'bg-red-500/20 text-red-300'
@@ -203,39 +196,72 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
         <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-white truncate">
-              {user ? user.companyName || user.displayName || 'Commercial Team' : 'Guest Workspace'}
+              {!isGuest
+                ? user?.companyName || user?.displayName || 'Commercial Team'
+                : 'Guest Workspace'}
             </span>
-            <span className="text-[11px] font-semibold text-blue-300 shrink-0">{planLabel}</span>
+            <span
+              className={`text-[11px] font-semibold shrink-0 tabular-nums ${
+                trialCountdown.isTrialing
+                  ? trialCountdown.urgency === 'warning'
+                    ? 'text-amber-300'
+                    : 'text-emerald-300'
+                  : 'text-blue-300'
+              }`}
+            >
+              {planLabel}
+            </span>
           </div>
 
-          {user ? (
+          {trialCountdown.isTrialing ? (
+            <div className="text-[11px] text-emerald-300 font-medium leading-snug tabular-nums">
+              {trialCountdown.detailLabel}
+            </div>
+          ) : user ? (
             <div className="text-xs text-slate-400 flex items-center justify-between tabular-nums">
               <span>Scenario credits</span>
               <span className="text-slate-200 font-semibold">
-                {user.unlimitedAi ? 'Unlimited' : user.aiGenerationsRemaining ?? 0}
+                {user.unlimitedAi ? 'Unlimited' : (user.aiGenerationsRemaining ?? 0) + (user.aiTopUpCredits ?? 0)}
               </span>
             </div>
           ) : (
             <p className="text-xs text-slate-400 leading-snug">
-              Sign in to save your SKU catalog and 52-week plan.
+              Work is saved locally on this device and auto-migrates when you sign in or start a trial.
             </p>
           )}
 
-          {(!user || user.subscriptionTier === 'free_trial') && (
-            <button
-              type="button"
-              onClick={user ? onOpenPricingModal : onOpenAuthModal}
-              className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              <span>
-                {!user
-                  ? 'Sign In'
-                  : trialEligible
-                  ? 'Start 14-Day Free Trial'
-                  : 'Upgrade Plan'}
-              </span>
-            </button>
+          {(isGuest || user?.subscriptionTier === 'free_trial') && (
+            <div className="space-y-1.5 pt-0.5">
+              {trialEligible && (
+                <button
+                  type="button"
+                  onClick={onOpenPricingModal}
+                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Start 14-Day Free Trial</span>
+                </button>
+              )}
+              {isGuest && (
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="w-full min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Sign In to Sync to Cloud
+                </button>
+              )}
+              {!isGuest && !trialEligible && (
+                <button
+                  type="button"
+                  onClick={onOpenPricingModal}
+                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Upgrade Plan</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 

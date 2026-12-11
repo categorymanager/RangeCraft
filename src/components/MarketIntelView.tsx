@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { Product } from '../types';
+import { SampleDataNotice } from './SampleDataNotice';
+import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
+import React, { useState, useEffect } from 'react';
+import { Product, ThemeMode } from '../types';
 import { safeFetch } from '../utils/api';
 import {
   Search,
@@ -18,17 +20,31 @@ import {
 
 interface MarketIntelViewProps {
   products: Product[];
+  currentTheme?: ThemeMode | string;
   onSelectProductToPlan?: (sku: string) => void;
+  onAddSku?: () => void;
+  onLoadExample?: () => void;
 }
 
 export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
   products,
+  currentTheme = 'light',
+  onAddSku,
+  onLoadExample,
 }) => {
   const [selectedSku, setSelectedSku] = useState(products[0]?.sku || '');
   const [customProductPrompt, setCustomProductPrompt] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [marketData, setMarketData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (products.length === 0) {
+      if (selectedSku !== '') setSelectedSku('');
+    } else if (!products.some(p => p.sku === selectedSku)) {
+      setSelectedSku(products[0].sku);
+    }
+  }, [products, selectedSku]);
 
   const currentProduct = products.find(p => p.sku === selectedSku);
 
@@ -136,7 +152,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="e.g. Choc Protein Bar 200g, Sparkling Water 12-Pack..."
+                placeholder="Example: Choc Protein Bar 200g, Sparkling Water 12-Pack..."
                 value={customProductPrompt}
                 onChange={(e) => setCustomProductPrompt(e.target.value)}
                 onKeyDown={(e) => {
@@ -163,6 +179,17 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
         </div>
       </div>
 
+      {products.length === 0 && !marketData && (
+        <EmptyRangeNoticeCard
+          title="Benchmark any product keyword or add SKUs to your range"
+          description="Enter a product name above to run an AI market benchmark immediately, or add your own SKUs to inspect competitor mechanics for your catalog."
+          currentTheme={currentTheme}
+          onAddSku={onAddSku}
+          onLoadExample={onLoadExample}
+          compact
+        />
+      )}
+
       {error && (
         <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />
@@ -173,6 +200,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
       {/* Intel Results View */}
       {marketData ? (
         <div className="space-y-4 sm:space-y-6 animate-fadeIn">
+          {marketData.isSample ? <SampleDataNotice /> : <p className="text-xs text-slate-500">AI-generated estimate, not live market or competitor data.</p>}
           {/* Top Banner with Summary */}
           <div className="bg-white dark:bg-[#111726] border border-blue-200 dark:border-blue-500/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -347,7 +375,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
             <h3 className="text-base font-bold text-slate-900 dark:text-white">No Market Intel Scanned Yet</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
               {products.length > 0
-                ? 'Select a SKU or enter a product name above to trigger a live market benchmark and discover optimal discount mechanics.'
+                ? 'Select a SKU or enter a product name above to get an AI estimate of market benchmarks and discount mechanics.'
                 : 'Add SKUs to your Product Catalog or type any product name above to benchmark Australian promotional mechanics.'}
             </p>
           </div>

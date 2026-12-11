@@ -167,7 +167,7 @@ export function trackPurchaseSuccess(
   itemName: string,
   priceAud: number,
   transactionId: string,
-  paymentMethod = 'stripe_card'
+  paymentMethod = 'paypal'
 ): void {
   trackEvent('purchase', {
     transaction_id: transactionId,

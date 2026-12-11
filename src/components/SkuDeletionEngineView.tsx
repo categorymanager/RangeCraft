@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Product, PerformanceTier, ThemeMode, UserProfile, WeekPromotion } from '../types';
 import { formatAud, formatNumber, formatPercent } from '../utils/formatters';
 import { FrostedPaywallOverlay } from './FrostedPaywallOverlay';
+import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
 import { 
   Trash2, 
   AlertTriangle, 
@@ -34,6 +35,9 @@ interface SkuDeletionEngineViewProps {
   onImportProducts?: (products: Product[]) => void;
   onUnlockExport?: (exportId: string, itemName: string, priceAud: number) => void;
   onOpenPricingModal?: () => void;
+  onAddSku?: () => void;
+  onImportCsv?: () => void;
+  onLoadExample?: () => void;
   userProfile?: UserProfile | null;
   currentTheme?: ThemeMode;
   embedded?: boolean;
@@ -64,6 +68,9 @@ export const SkuDeletionEngineView: React.FC<SkuDeletionEngineViewProps> = ({
   onImportProducts,
   onUnlockExport,
   onOpenPricingModal,
+  onAddSku,
+  onImportCsv,
+  onLoadExample,
   userProfile,
   currentTheme = 'light',
   embedded = false,
@@ -283,6 +290,21 @@ export const SkuDeletionEngineView: React.FC<SkuDeletionEngineViewProps> = ({
     link.click();
     document.body.removeChild(link);
   };
+
+  if (products.length === 0) {
+    return (
+      <div className="pb-8">
+        <EmptyRangeNoticeCard
+          title="SKU Deletion & Rationalization Engine"
+          description="Your active catalog is empty. Add products, import a CSV range, or load the example demo SKUs to score SKU margin health and detect underperformers."
+          currentTheme={currentTheme}
+          onAddSku={onAddSku}
+          onImportCsv={onImportCsv}
+          onLoadExample={onLoadExample}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 sm:space-y-6 animate-fadeIn pb-8">

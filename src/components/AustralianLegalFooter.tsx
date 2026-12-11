@@ -25,11 +25,6 @@ export function AustralianLegalFooter() {
             <p className="text-slate-400 text-[11px] leading-relaxed">
               Enterprise promotional planning, SKU margin modeling & B2B retail trade CRM for Australian consumer goods brands, distributors, and merchandisers.
             </p>
-            <div className="text-[11px] text-slate-500 font-mono space-y-0.5">
-              <p>ACN: 648 912 340</p>
-              <p>ABN: 48 648 912 340</p>
-              <p>Registered Office: Sydney NSW 2000, Australia</p>
-            </div>
           </div>
 
           {/* Col 2: Australian Legal Framework */}
@@ -97,7 +92,7 @@ export function AustralianLegalFooter() {
             <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 space-y-1.5 text-[11px]">
               <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
                 <Lock className="w-3 h-3 text-emerald-400" />
-                Stripe 256-Bit SSL Encrypted
+                Payments processed by PayPal
               </div>
               <p className="text-slate-400 text-[10px] leading-tight">
                 All micro-checkouts and subscriptions are billed in Australian Dollars (AUD), single price inc. GST.
@@ -132,10 +127,10 @@ export function AustralianLegalFooter() {
         <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div>
             <p>
-              © 2026 RangeCraft Pty Ltd (ACN 648 912 340 / ABN 48 648 912 340). All rights reserved.
+              © 2026 RangeCraft. All rights reserved.
             </p>
             <p className="mt-0.5 text-[10px] text-slate-600">
-              RangeCraft™ is a registered proprietary trading platform. Designed in accordance with Schedule 2 of the Competition and Consumer Act 2010 (Cth).
+              AI output and projections are estimates. Check them before making commercial decisions.
             </p>
           </div>
 
@@ -167,7 +162,7 @@ export function AustralianLegalFooter() {
                     Australian Legal & Regulatory Disclosure
                   </h3>
                   <p className="text-xs text-slate-500">
-                    RangeCraft AU Pty Ltd • ACN 648 912 340 • ABN 48 648 912 340
+                    RangeCraft
                   </p>
                 </div>
               </div>

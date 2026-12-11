@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Product, WeekPromotion, UserProfile, ThemeMode } from '../types';
 import { formatAud, formatNumber, formatPercent } from '../utils/formatters';
+import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
 import { 
   Sparkles, 
   TrendingUp, 
@@ -26,6 +27,10 @@ interface BreakevenBasketPitchViewProps {
   products: Product[];
   promotions: WeekPromotion[];
   onUnlockExport?: (exportId: string, itemName: string, priceAud: number) => void;
+  onOpenWeekStudio?: (weekNum: number) => void;
+  onAddSku?: () => void;
+  onImportCsv?: () => void;
+  onLoadExample?: () => void;
   userProfile?: UserProfile | null;
   currentTheme?: ThemeMode;
 }
@@ -34,6 +39,9 @@ export const BreakevenBasketPitchView: React.FC<BreakevenBasketPitchViewProps> =
   products,
   promotions,
   onUnlockExport,
+  onAddSku,
+  onImportCsv,
+  onLoadExample,
   userProfile,
   currentTheme = 'light'
 }) => {
@@ -54,6 +62,21 @@ export const BreakevenBasketPitchView: React.FC<BreakevenBasketPitchViewProps> =
   const [targetBuyerAccount, setTargetBuyerAccount] = useState('National Supermarket Network (Tier-1)');
   const [pitchTheme, setPitchTheme] = useState('National Seasonal Promotional Showcase');
   const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    if (products.length === 0) {
+      if (selectedSku !== '') setSelectedSku('');
+      if (basketSecondarySkus.length > 0) setBasketSecondarySkus([]);
+      return;
+    }
+    if (!products.some(p => p.sku === selectedSku)) {
+      setSelectedSku(products[0].sku);
+    }
+    setBasketSecondarySkus(prev => {
+      const valid = prev.filter(s => products.some(p => p.sku === s));
+      return valid.length > 0 ? valid : products.slice(1, 4).map(p => p.sku);
+    });
+  }, [products, selectedSku]);
 
   const heroProduct = useMemo(() => {
     return products.find(p => p.sku === selectedSku) || products[0] || null;
@@ -172,22 +195,21 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
 
   const handleUnlockPitch = () => {
     if (onUnlockExport) {
-      onUnlockExport('pitch_deck_pptx', 'Retailer Buyer JBP Pitch Deck & Slide Briefing', 19);
+      onUnlockExport('white_label_pdf', 'JBP Executive Strategy PDF', 19);
     }
   };
 
   if (products.length === 0) {
     return (
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-8 sm:p-12 text-center space-y-4 shadow-sm my-4 sm:my-6">
-        <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto shadow-inner">
-          <Target className="w-7 h-7" />
-        </div>
-        <div className="max-w-md mx-auto space-y-2">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">Commercial Breakeven &amp; Pitch Studio</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Your catalog is currently empty. Upload your SKU range or add products to simulate promotional breakeven lift, build cross-merchandised baskets, and generate buyer proposals.
-          </p>
-        </div>
+      <div className="my-4 sm:my-6">
+        <EmptyRangeNoticeCard
+          title="Commercial Breakeven & Pitch Studio"
+          description="Your catalog is currently empty. Add SKUs, import a CSV range, or load the clearly marked example dataset to simulate promotional breakeven lift, build cross-merchandised baskets, and generate buyer proposals."
+          currentTheme={currentTheme}
+          onAddSku={onAddSku}
+          onImportCsv={onImportCsv}
+          onLoadExample={onLoadExample}
+        />
       </div>
     );
   }
@@ -587,7 +609,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
                 className="min-h-[42px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer shadow-sm whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
-                <span>Export Deck (.PPTX / PDF)</span>
+                <span>Export Briefing (PDF)</span>
               </button>
             </div>
           </div>

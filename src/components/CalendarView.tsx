@@ -33,6 +33,7 @@ import { formatAud } from '../utils/formatters';
 import { calculateQuarterlySummaries } from '../utils/promoPlannerEngine';
 import { PromoUpliftComparisonCard } from './PromoUpliftComparisonCard';
 import { WorkspacePageHero } from './WorkspacePageHero';
+import { SeasonalRecommendationPanel } from './SeasonalRecommendationPanel';
 import promoPlannerHeroImg from '../assets/images/promo_planner_hero_1795341506267.jpg';
 
 interface CalendarViewProps {
@@ -45,11 +46,15 @@ interface CalendarViewProps {
   onAutoFixClashes?: () => void;
   onMovePromotion?: (sourceWeekNum: number, targetWeekNum: number) => void;
   onSavePromotion?: (promotion: WeekPromotion) => void;
+  onUpdatePromotions?: (nextPromos: WeekPromotion[], message?: string) => void;
   userProfile?: UserProfile | null;
   onUnlockExport?: (exportId: string, itemName: string, priceAud?: number, planType?: CheckoutPlanType) => void;
   onOpenPricingModal?: () => void;
   onOpenInventoryManager?: () => void;
   onOpenEditRange?: () => void;
+  onOpenAddSku?: () => void;
+  onOpenUploadModal?: () => void;
+  onLoadExamplePortfolio?: () => void;
   currentTheme?: string;
   onSelectTheme?: (theme: string) => void;
   activeTab?: string;
@@ -66,11 +71,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onAutoFixClashes,
   onMovePromotion,
   onSavePromotion,
+  onUpdatePromotions,
   userProfile,
   onUnlockExport,
   onOpenPricingModal,
   onOpenInventoryManager,
   onOpenEditRange,
+  onOpenAddSku,
+  onOpenUploadModal,
+  onLoadExamplePortfolio,
   currentTheme = 'light',
   onSelectTheme,
   activeTab = 'calendar',
@@ -424,15 +433,43 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {products.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectTab && onSelectTab('catalog')}
-                  className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
-                >
-                  <Layers className="w-4 h-4" />
-                  <span>Add Products First</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => (onOpenAddSku ? onOpenAddSku() : onSelectTab && onSelectTab('catalog'))}
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <Layers className="w-4 h-4" />
+                    <span>Add Single SKU</span>
+                  </button>
+                  {onOpenUploadModal && (
+                    <button
+                      type="button"
+                      onClick={onOpenUploadModal}
+                      className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                        isLight
+                          ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                          : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>Import CSV Range</span>
+                    </button>
+                  )}
+                  {onLoadExamplePortfolio && (
+                    <button
+                      type="button"
+                      onClick={onLoadExamplePortfolio}
+                      className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                        isLight
+                          ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                          : 'bg-amber-950/30 border-amber-700/60 text-amber-200 hover:bg-amber-900/40'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Load Example Range</span>
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   {onOpenAiOptimizer && (
@@ -500,6 +537,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </div>
             </div>
 
+            {/* Australian Seasonal & National Holiday Recommendation Engine */}
+            <SeasonalRecommendationPanel
+              mode="calendar"
+              products={products}
+              promotions={promotions}
+              currentTheme={currentTheme}
+              onOpenWeekStudio={onOpenWeekStudio}
+              onApplyPlan={onUpdatePromotions}
+              onAddSku={onOpenAddSku}
+            />
+
             {/* Quarter Summary Cards (Q1 - Q4) */}
             <section aria-label="Quarterly Promotional Summary" className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -544,7 +592,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             {qs.quarter}
                           </span>
                           <span className={`text-xs font-mono tabular-nums ${clashWeeksCount > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}`}>
-                            {clashWeeksCount > 0 ? `${clashWeeksCount} clash` : 'Clean'}
+                            {clashWeeksCount > 0 ? `${clashWeeksCount} rule alert${clashWeeksCount > 1 ? 's' : ''}` : 'Clean'}
                           </span>
                         </div>
                         <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 line-clamp-2">
@@ -591,7 +639,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 {[
                   { id: 'all', label: 'All Weeks' },
                   { id: 'major', label: 'Major Events' },
-                  { id: 'clashes', label: 'Conflicts Only' }
+                  { id: 'clashes', label: 'Rule Alerts Only' }
                 ].map(opt => (
                   <button
                     key={opt.id}
@@ -1011,7 +1059,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-auto"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Auto-Reslot Clashes</span>
+                <span>Auto-Reslot Custom Rules</span>
               </button>
             </div>
 
@@ -1050,7 +1098,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       ) : hasClash ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/80 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
                           <AlertTriangle className="w-3 h-3" />
-                          Clash
+                          Rule Alert
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
@@ -1176,7 +1224,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         {isGapWeek ? (
                           <span className="text-slate-500 font-bold text-[10px]">Gap</span>
                         ) : promo.clashWarnings.length > 0 ? (
-                          <span className="text-rose-600 font-bold text-[10px]">Clash</span>
+                          <span className="text-rose-600 font-bold text-[10px]">Rule Alert</span>
                         ) : (
                           <span className="text-emerald-600 font-bold text-[10px]">OK</span>
                         )}

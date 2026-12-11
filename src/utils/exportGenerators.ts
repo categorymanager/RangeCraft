@@ -385,7 +385,7 @@ export function generateExecutiveJbpPdf(
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   doc.text(`Generated for: ${userProfile?.displayName || userProfile?.email || 'Commercial Category Partner'} • Prepared by RangeCraft Commercial OS`, margin + 12, currentY + 30);
-  doc.text('Australian Copyright © 2026 RangeCraft AU Pty Ltd (ACN 648 912 340 / ABN 48 648 912 340). All rights reserved.', margin + 12, currentY + 44);
+  doc.text('© 2026 RangeCraft. All rights reserved.', margin + 12, currentY + 44);
 
   // Footer page numbering
   const totalPages = doc.getNumberOfPages();
@@ -518,7 +518,7 @@ export function generateSkuDeletionPdf(
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
   doc.text('Generated under Australian FMCG Category Review Guidelines • Non-Disclosure & Commercial Data Protected.', margin + 10, currentY + 26);
-  doc.text('© 2026 RangeCraft AU Pty Ltd (ACN 648 912 340). All rights reserved.', margin + 10, currentY + 36);
+  doc.text('© 2026 RangeCraft. All rights reserved.', margin + 10, currentY + 36);
 
   doc.save(filename);
   trackExportDownload('sku_deletion_pdf', 'pdf', filename);

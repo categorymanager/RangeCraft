@@ -22,10 +22,10 @@ export const WORKFLOW_STEPS: StepConfig[] = [
   {
     id: 'step-1',
     stepNum: 1,
-    label: 'Range Diagnostics & Setup',
-    shortLabel: 'Range Diagnostics',
-    tab: 'overview',
-    description: 'Portfolio baseline, margin rules & channel profile'
+    label: 'Product Range & Margin Rules',
+    shortLabel: 'Product Range',
+    tab: 'catalog',
+    description: 'Master SKU catalogue, baseline sales & case deals'
   },
   {
     id: 'step-2',
@@ -54,10 +54,10 @@ export const WORKFLOW_STEPS: StepConfig[] = [
   {
     id: 'step-5',
     stepNum: 5,
-    label: 'Lock Plan & Commercial Export',
-    shortLabel: 'Lock & Export',
-    tab: 'market-intel',
-    description: 'Lock FY26 trade plan & download buyer deliverables'
+    label: 'Trade Waterfall & Commercial Export',
+    shortLabel: 'Trade Waterfall',
+    tab: 'analytics',
+    description: 'Audit gross-to-net ROI, scan rebates & exports'
   }
 ];
 
@@ -80,13 +80,16 @@ export const FloatingStepNavPaddles: React.FC<FloatingStepNavPaddlesProps> = ({
   // Determine current active step index (0 to 4)
   const currentStepIndex = WORKFLOW_STEPS.findIndex(s => s.tab === currentTab);
 
-  // If user is on a sub-view (e.g. week-studio, crm, billing, catalog), map to nearest logical step
-  const effectiveIndex = currentStepIndex !== -1 
-    ? currentStepIndex 
-    : currentTab === 'catalog' || currentTab === 'analytics' ? 0 
-    : currentTab === 'week-studio' ? 1 
-    : currentTab === 'crm' ? 3 
-    : 1;
+  // If user is on a sub-view, map to its logical workflow step
+  const effectiveIndex = currentStepIndex !== -1
+    ? currentStepIndex
+    : currentTab === 'dashboard' || currentTab === 'deletion-engine' || currentTab === 'promotion-builder'
+    ? 0
+    : currentTab === 'week-studio' || currentTab === 'commercial-insights'
+    ? 1
+    : currentTab === 'market-intel' || currentTab === 'breakeven-basket' || currentTab === 'commercial-journey'
+    ? 3
+    : 0;
 
   const prevStep = effectiveIndex > 0 ? WORKFLOW_STEPS[effectiveIndex - 1] : null;
   const nextStep = effectiveIndex < WORKFLOW_STEPS.length - 1 ? WORKFLOW_STEPS[effectiveIndex + 1] : null;

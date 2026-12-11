@@ -1,6 +1,7 @@
 import React from 'react';
-import { AppTab, WeekPromotion, Product, ClashReport, ThemeMode } from '../types';
+import { AppTab, WeekPromotion, Product, ClashReport, ThemeMode, CustomRulesSettings } from '../types';
 import { WorkspacePageHero } from './WorkspacePageHero';
+import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
 import { 
   AlertTriangle, 
   ShieldCheck, 
@@ -18,19 +19,29 @@ import {
 interface ClashAuditViewProps {
   promotions: WeekPromotion[];
   products: Product[];
+  customRules?: CustomRulesSettings;
+  onUpdateCustomRules?: (next: CustomRulesSettings) => void;
   onOpenWeekStudio: (weekNum: number) => void;
   onAutoFixClashes: () => void;
   currentTheme?: ThemeMode | string;
   onSelectTab?: (tab: AppTab) => void;
+  onAddSku?: () => void;
+  onImportCsv?: () => void;
+  onLoadExample?: () => void;
 }
 
 export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
   promotions,
   products,
+  customRules,
+  onUpdateCustomRules,
   onOpenWeekStudio,
   onAutoFixClashes,
   currentTheme = 'light',
   onSelectTab,
+  onAddSku,
+  onImportCsv,
+  onLoadExample,
 }) => {
   const [isReslotting, setIsReslotting] = React.useState(false);
   const [showRulesOnMobile, setShowRulesOnMobile] = React.useState(false);
@@ -79,9 +90,9 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
     <div className="space-y-5 sm:space-y-6">
       {/* Centered Funnel Tool Hero */}
       <WorkspacePageHero
-        stepLabel="Step 3 of 5 · Compliance Radar"
-        title="Compliance & Clash Audit"
-        subtitle="Verify Custom Rules discount hiatus spacing, prevent subcategory cannibalization, and align seasonal campaigns."
+        stepLabel="Step 3 of 5 · Custom Rules & Schedule Guard"
+        title="Custom Rules & Schedule Guard"
+        subtitle="Verify Custom Rules discount hiatus spacing, prevent subcategory cannibalization, and align Australian seasonal campaigns."
         accent={allClashes.length > 0 ? 'rose' : 'emerald'}
         currentTheme={currentTheme}
         activeStep={3}
@@ -96,12 +107,12 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
               className="min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-4 h-4 ${isReslotting ? 'animate-spin' : ''}`} />
-              <span>{isReslotting ? 'Auto-Reslotting Calendar...' : 'Auto-Reslot & Fix All Clashes'}</span>
+              <span>{isReslotting ? 'Auto-Reslotting Calendar...' : 'Auto-Reslot & Apply Custom Rules'}</span>
             </button>
           ) : (
             <div className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0">
               <CheckCircle2 className="w-4 h-4" />
-              <span>100% Compliant &amp; Clash Free</span>
+              <span>100% Aligned with Custom Rules</span>
             </div>
           )
         }
@@ -111,9 +122,9 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
       <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 tabular-nums">
           <div className="p-4 sm:p-5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Audit Issues</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Custom Rule Alerts</div>
             <div className={`text-2xl sm:text-3xl font-black font-mono mt-1 ${allClashes.length === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {allClashes.length} {allClashes.length === 1 ? 'Issue' : 'Issues'}
+              {allClashes.length} {allClashes.length === 1 ? 'Alert' : 'Alerts'}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">Across 52-week calendar</div>
           </div>
@@ -136,52 +147,140 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
         </div>
       </div>
 
-      {/* Compliance Rule Explanations Card (Collapsible on mobile so clash list sits higher) */}
+      {/* Custom Scheduling Rules Configuration (Persisted Locally & Synced on Sign-In) */}
       <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-            <Info className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
-            <span>Australian Retail Governance Rules</span>
+            <SlidersHorizontal className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
+            <span>Custom Scheduling Governance Rules</span>
           </h3>
           <button
             type="button"
             onClick={() => setShowRulesOnMobile(prev => !prev)}
             className="md:hidden min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
-            <span>{showRulesOnMobile ? 'Hide Rules' : 'View Rules (3)'}</span>
+            <span>{showRulesOnMobile ? 'Hide Rules' : 'Configure Rules (4)'}</span>
             {showRulesOnMobile ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
-        <div className={`${showRulesOnMobile ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-3 gap-3 text-xs`}>
-          <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-1">
-            <strong className="text-amber-600 dark:text-amber-400 font-bold block">1. Custom Rules Hiatus (4+ Weeks)</strong>
+        <div className={`${showRulesOnMobile ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 text-xs`}>
+          <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-amber-600 dark:text-amber-400 font-bold">1. Min Promo Hiatus</strong>
+              <span className="font-mono font-bold tabular-nums">{customRules?.minHiatusWeeks ?? 4} wks</span>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={10}
+              value={customRules?.minHiatusWeeks ?? 4}
+              onChange={(e) =>
+                onUpdateCustomRules?.({
+                  minHiatusWeeks: Number(e.target.value),
+                  minMarginFloorPercent: customRules?.minMarginFloorPercent ?? 20,
+                  enforceCategoryCannibalization: customRules?.enforceCategoryCannibalization ?? true,
+                  enforceSeasonalityCheck: customRules?.enforceSeasonalityCheck ?? true,
+                  updatedAt: new Date().toISOString(),
+                })
+              }
+              aria-label="Minimum promo hiatus weeks"
+              className="w-full accent-amber-500 cursor-pointer"
+            />
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              SKUs cannot run back-to-back promotions within 4 weeks. Continuous discounting erodes regular RRP credibility and promotional margin.
+              Minimum gap between features for any single SKU.
             </p>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-1">
-            <strong className="text-blue-600 dark:text-blue-400 font-bold block">2. Category Cannibalization</strong>
+          <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-purple-600 dark:text-purple-400 font-bold">2. Margin Safety Floor</strong>
+              <span className="font-mono font-bold tabular-nums">{customRules?.minMarginFloorPercent ?? 20}%</span>
+            </div>
+            <input
+              type="range"
+              min={10}
+              max={45}
+              value={customRules?.minMarginFloorPercent ?? 20}
+              onChange={(e) =>
+                onUpdateCustomRules?.({
+                  minHiatusWeeks: customRules?.minHiatusWeeks ?? 4,
+                  minMarginFloorPercent: Number(e.target.value),
+                  enforceCategoryCannibalization: customRules?.enforceCategoryCannibalization ?? true,
+                  enforceSeasonalityCheck: customRules?.enforceSeasonalityCheck ?? true,
+                  updatedAt: new Date().toISOString(),
+                })
+              }
+              aria-label="Minimum margin safety floor percent"
+              className="w-full accent-purple-500 cursor-pointer"
+            />
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              Prevents featuring two direct competitor SKUs in the same subcategory in the same week, which dilutes promotional impact and buyer margin.
+              Flags unfunded promotional weeks dipping below margin floor.
             </p>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-1">
-            <strong className="text-emerald-600 dark:text-emerald-400 font-bold block">3. Australian Seasonal Temperature</strong>
+          <label className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-2 cursor-pointer flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-blue-600 dark:text-blue-400 font-bold">3. Category Overlap</strong>
+              <input
+                type="checkbox"
+                checked={customRules?.enforceCategoryCannibalization ?? true}
+                onChange={(e) =>
+                  onUpdateCustomRules?.({
+                    minHiatusWeeks: customRules?.minHiatusWeeks ?? 4,
+                    minMarginFloorPercent: customRules?.minMarginFloorPercent ?? 20,
+                    enforceCategoryCannibalization: e.target.checked,
+                    enforceSeasonalityCheck: customRules?.enforceSeasonalityCheck ?? true,
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+                className="w-4 h-4 accent-blue-600 cursor-pointer"
+              />
+            </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              Enforces southern-hemisphere calendar alignment (Winter Warmers in June/July; BBQ, Firelighters &amp; Beach Gear in Dec/Jan).
+              Warn when two SKUs in the same subcategory promote in the same week.
             </p>
-          </div>
+          </label>
+
+          <label className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 space-y-2 cursor-pointer flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-emerald-600 dark:text-emerald-400 font-bold">4. Seasonality Guard</strong>
+              <input
+                type="checkbox"
+                checked={customRules?.enforceSeasonalityCheck ?? true}
+                onChange={(e) =>
+                  onUpdateCustomRules?.({
+                    minHiatusWeeks: customRules?.minHiatusWeeks ?? 4,
+                    minMarginFloorPercent: customRules?.minMarginFloorPercent ?? 20,
+                    enforceCategoryCannibalization: customRules?.enforceCategoryCannibalization ?? true,
+                    enforceSeasonalityCheck: e.target.checked,
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+                className="w-4 h-4 accent-emerald-600 cursor-pointer"
+              />
+            </div>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              Enforce southern-hemisphere peak alignment across the 52-week calendar.
+            </p>
+          </label>
         </div>
       </div>
 
       {/* List of Detected Clashes */}
-      {allClashes.length > 0 ? (
+      {products.length === 0 ? (
+        <EmptyRangeNoticeCard
+          title="Add products to run your custom rules check"
+          description="Once your SKU range is loaded, RangeCraft automatically scans all 52 weeks for hiatus breaches, subcategory cannibalization, and seasonal mismatches."
+          currentTheme={currentTheme}
+          onAddSku={onAddSku}
+          onImportCsv={onImportCsv}
+          onLoadExample={onLoadExample}
+        />
+      ) : allClashes.length > 0 ? (
         <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
           <div className="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Audit Discrepancies ({allClashes.length})</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Rule Alerts ({allClashes.length})</h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">Tap &quot;Configure Week&quot; to adjust SKU slotting</span>
           </div>
 
@@ -230,7 +329,7 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">Zero Clashes Detected!</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Zero Rule Conflicts Detected!</h3>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             Your 52-week promotional plan satisfies all Custom Rules hiatus periods, avoids subcategory cannibalization, and matches seasonal peaks.
           </p>

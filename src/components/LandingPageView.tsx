@@ -27,7 +27,7 @@ import { AppTab, CheckoutPlanType, StrategyKPIs, ThemeMode, UserProfile } from '
 import { SEOHead } from './SEOHead';
 import { PromoReslotterSandbox } from './PromoReslotterSandbox';
 import { AI_TOPUP_PACK, PRICING_PLANS } from '../lib/firebase';
-import { ONE_OFF_SERVICES } from '../data/adminAnalyticsData';
+import { ONE_OFF_SERVICES } from '../data/services';
 import { canClaimFreeTrial, hasActivePaidSubscription } from '../utils/entitlements';
 
 import supermarketProduceImg from '../assets/images/supermarket_produce_aisle_1795331011651.jpg';
@@ -95,7 +95,7 @@ const EXCEL_COMPARISON = [
   {
     capability: 'Buyer Review Packs',
     excel: 'Hours rebuilding charts into slides',
-    rangecraft: 'One-click PDF & PowerPoint executive decks',
+    rangecraft: 'PDF & Excel executive reports',
   },
 ];
 
@@ -144,7 +144,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   const isMarginHealthy = supplierNetMarginPct >= 25;
 
   const [selectedRole, setSelectedRole] = useState<RoleKey>('sellers');
-  const [billingCycle, setBillingCycle] = useState<'annual' | 'monthly'>('annual');
+  const billingCycle = 'monthly' as 'monthly' | 'annual'; // annual billing is not offered yet
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const scrollToSection = (id: string) => {
@@ -216,8 +216,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         {
           icon: FileText,
           title: 'Buyer-Ready JBP Packs',
-          desc: 'Export full-year schedules and margin waterfalls to PDF & PowerPoint in seconds.',
-          stat: 'PPTX + PDF Waterfall · Ready',
+          desc: 'Export full-year schedules and margin waterfalls to PDF & Excel in seconds.',
+          stat: 'PDF + Excel · Ready',
         },
       ],
     },
@@ -309,8 +309,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
       a: 'Yes. You can configure hiatus week gaps, discount depth ceilings, and category spacing thresholds inside Custom Rules. RangeCraft flags potential scheduling conflicts and margin risks automatically.',
     },
     {
-      q: 'Can we switch between Monthly and Annual billing anytime?',
-      a: 'Yes. Both Monthly and Annual subscriptions have zero lock-in contracts. You can upgrade, switch billing frequency, or cancel anytime directly inside Billing & Invoices.',
+      q: 'How does billing work?',
+      a: 'Plans are billed monthly in Australian dollars through PayPal. There is no lock-in: cancel any time and keep access until the end of the period you paid for.',
     },
     {
       q: 'Are Done-For-You Setup & Advisory packages separate from software plans?',
@@ -380,7 +380,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     : triggerCheckoutOrPricing({
                         exportId: 'pro_planner',
                         itemName: 'Growth Plan',
-                        priceAud: billingCycle === 'annual' ? 1490 : 149,
+                        priceAud: 149,
                         planType: 'pro_subscription',
                         billingCycle,
                         excludesGst: false,
@@ -886,7 +886,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     Projected ROI on Growth Plan
                   </span>
                   <p className={`text-sm font-semibold mt-0.5 ${headingText}`}>
-                    {Math.max(10, Math.round(recoverableProfitAud / 1490))}x return on annual subscription
+                    {Math.round(recoverableProfitAud / (149 * 12))}x a year of Growth (illustrative estimate)
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold text-[#2563EB] tabular-nums">
@@ -1131,31 +1131,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             All prices are shown inclusive of GST (inc. GST) with no surprise fees.
           </p>
 
-          <div className="pt-1 flex justify-center">
-            <div className={`inline-flex items-center p-1 rounded-xl border ${isLight ? 'bg-white border-[#E2E8F0]' : 'bg-slate-900 border-slate-800'}`}>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('annual')}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  billingCycle === 'annual' ? 'bg-[#2563EB] text-white' : subText
-                }`}
-              >
-                <span>Annual</span>
-                <span className="px-1.5 py-0.5 rounded bg-[#10B981] text-white text-[10px] font-bold">
-                  2 months free
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                  billingCycle === 'monthly' ? 'bg-[#2563EB] text-white' : subText
-                }`}
-              >
-                Monthly
-              </button>
-            </div>
-          </div>
         </div>
 
         <div className={`grid grid-cols-1 md:grid-cols-2 ${visiblePricingPlans.length <= 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'} gap-6 items-stretch`}>
@@ -1425,7 +1400,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 : triggerCheckoutOrPricing({
                     exportId: 'pro_planner',
                     itemName: 'Growth Plan',
-                    priceAud: billingCycle === 'annual' ? 1490 : 149,
+                    priceAud: 149,
                     planType: 'pro_subscription',
                     billingCycle,
                     excludesGst: false,

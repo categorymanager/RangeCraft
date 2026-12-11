@@ -1,3 +1,4 @@
+import { SampleDataNotice } from './SampleDataNotice';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { WeekPromotion, Product, MechanicType, CataloguePlacement, PromoMechanic, StrategicObjective, CaseDealType } from '../types';
@@ -9,6 +10,7 @@ import {
   computeSkuInventoryForecast,
   normalizeOptionalStock,
 } from '../utils/inventoryForecast';
+import { SeasonalRecommendationPanel } from './SeasonalRecommendationPanel';
 import {
   X,
   Sparkles,
@@ -971,6 +973,27 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
         </div>
       </div>
 
+      {/* 2.8 SEASONAL & HOLIDAY RECOMMENDATION ENGINE */}
+      <div className={`${mobileTab === 'plan' || mobileTab === 'skus' ? 'block' : 'hidden'} lg:block`}>
+        <SeasonalRecommendationPanel
+          mode="week"
+          weekNumber={weekPromotion.weekNumber}
+          products={products}
+          promotions={allPromotions}
+          currentTheme={typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'}
+          currentHeroSku={heroSku}
+          currentSecondarySkus={activeSecondarySkus}
+          currentMechanicType={mechanicType}
+          isPromoSkipped={isPromoSkipped}
+          onSelectHeroSku={handleHeroSkuChange}
+          onToggleSecondarySku={toggleSecondarySku}
+          onConvertWeekToClearance={() => {
+            handleMechanicTypeChange('clearance_markdown');
+            setStrategicObjective('clearance');
+          }}
+        />
+      </div>
+
       {/* 3. MAIN 2-COLUMN STUDIO LAYOUT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         
@@ -1138,6 +1161,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
             )}
 
             {/* AI Advice Output */}
+            {aiAdvice?.isSample && <SampleDataNotice />}
             {aiAdvice && (
               <div className="bg-slate-50 dark:bg-slate-950 rounded-xl p-4 border border-amber-300 dark:border-amber-500/40 text-xs space-y-3 shadow-sm animate-fadeIn">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-amber-700 dark:text-amber-400 font-bold">

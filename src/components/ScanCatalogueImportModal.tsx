@@ -42,10 +42,10 @@ const TARGET_FIELDS: FieldSpec[] = [
   { key: 'barcode', label: 'Barcode (EAN/UPC)', required: true, hint: 'EAN-13, EAN-8, UPC, or Code-128' },
   { key: 'sku', label: 'SKU / Product Code', required: false, hint: 'Defaults to Barcode if unmapped' },
   { key: 'name', label: 'Product Name', required: true, hint: 'Item description shown on PO' },
-  { key: 'supplierName', label: 'Supplier Name', required: true, hint: 'Used for automatic PO splitting' },
+  { key: 'supplierName', label: 'Supplier Name', required: false, hint: 'Optional — leave blank if unconfirmed' },
   { key: 'supplierEmail', label: 'Supplier Email', required: false, hint: 'Optional dispatch address' },
   { key: 'packSize', label: 'Carton Pack Size', required: false, hint: 'Defaults to 1 unit/ctn if unmapped' },
-  { key: 'unitCostExGst', label: 'Unit Cost (ex GST)', required: true, hint: 'AUD wholesale cost per unit' },
+  { key: 'unitCostExGst', label: 'Unit Cost (ex GST)', required: false, hint: 'Optional AUD cost per unit' },
   { key: 'gstApplicable', label: 'GST Applicable', required: false, hint: 'Yes/No — defaults to Yes (10%)' },
 ];
 
@@ -112,13 +112,7 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
   const [parseError, setParseError] = useState<string | null>(null);
 
   const parsedItems = useMemo<ScanCatalogueItem[]>(() => {
-    if (
-      rawRows.length === 0 ||
-      mapping.barcode < 0 ||
-      mapping.name < 0 ||
-      mapping.supplierName < 0 ||
-      mapping.unitCostExGst < 0
-    ) {
+    if (rawRows.length === 0 || mapping.barcode < 0 || mapping.name < 0) {
       return [];
     }
 
@@ -127,9 +121,10 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
       const rawBarcode = row[mapping.barcode];
       const barcode = normalizeBarcode(String(rawBarcode ?? ''));
       const name = String(row[mapping.name] ?? '').trim();
-      const supplierName = String(row[mapping.supplierName] ?? '').trim();
+      const supplierName =
+        mapping.supplierName >= 0 ? String(row[mapping.supplierName] ?? '').trim() : '';
 
-      if (!barcode || !name || !supplierName) continue;
+      if (!barcode || !name) continue;
 
       const sku =
         mapping.sku >= 0 && String(row[mapping.sku] ?? '').trim()
@@ -139,7 +134,10 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
         mapping.supplierEmail >= 0 ? String(row[mapping.supplierEmail] ?? '').trim() : '';
       const packSize =
         mapping.packSize >= 0 ? Math.max(1, Math.round(parseNumber(row[mapping.packSize], 1))) : 1;
-      const unitCostExGst = Math.max(0, Number(parseNumber(row[mapping.unitCostExGst], 0).toFixed(2)));
+      const unitCostExGst =
+        mapping.unitCostExGst >= 0
+          ? Math.max(0, Number(parseNumber(row[mapping.unitCostExGst], 0).toFixed(2)))
+          : 0;
       const gstApplicable =
         mapping.gstApplicable >= 0 ? parseGstFlag(row[mapping.gstApplicable]) : true;
 
@@ -152,6 +150,7 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
         packSize,
         unitCostExGst,
         gstApplicable,
+        estimatedFields: !supplierName || unitCostExGst === 0 ? { supplier: !supplierName, unitCost: unitCostExGst === 0 } : undefined,
         updatedAt: new Date().toISOString(),
       });
     }

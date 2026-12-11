@@ -81,7 +81,6 @@ service cloud.firestore {
       ));
     }
 
-    // Plan, trial, credit and export fields are written ONLY by the server (Admin SDK bypasses these rules).
     function profileEditableKeys() {
       return ['email', 'displayName', 'firstName', 'lastName', 'phoneNumber',
         'companyName', 'abn', 'streetAddress', 'houseNumber', 'country',
@@ -91,9 +90,21 @@ service cloud.firestore {
     // A new profile may only start on the free plan with free-plan limits.
     function isValidUserCreate(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'subscriptionTier', 'subscriptionStatus'])
-        && data.keys().hasOnly(profileEditableKeys().concat(['uid', 'createdAt', 'subscriptionTier', 'subscriptionStatus']))
+        && data.keys().hasOnly(profileEditableKeys().concat([
+          'uid', 'createdAt', 'subscriptionTier', 'subscriptionStatus',
+          'aiGenerationsRemaining', 'aiMonthlyAllowance', 'aiTopUpCredits',
+          'unlimitedAi', 'canExportPdf', 'canAutoReslot', 'maxSkusAllowed', 'trialUsed'
+        ]))
         && data.subscriptionTier == 'free_trial'
         && data.subscriptionStatus == 'active'
+        && (!('aiGenerationsRemaining' in data) || (data.aiGenerationsRemaining is number && data.aiGenerationsRemaining >= 0 && data.aiGenerationsRemaining <= 1))
+        && (!('aiMonthlyAllowance' in data) || (data.aiMonthlyAllowance is number && data.aiMonthlyAllowance >= 0 && data.aiMonthlyAllowance <= 1))
+        && (!('aiTopUpCredits' in data) || data.aiTopUpCredits == 0)
+        && (!('unlimitedAi' in data) || data.unlimitedAi == false)
+        && (!('canExportPdf' in data) || data.canExportPdf == false)
+        && (!('canAutoReslot' in data) || data.canAutoReslot == false)
+        && (!('maxSkusAllowed' in data) || (data.maxSkusAllowed is number && data.maxSkusAllowed >= 0 && data.maxSkusAllowed <= 1))
+        && (!('trialUsed' in data) || data.trialUsed == false)
         && isValidUserFields(data);
     }
 
@@ -136,12 +147,128 @@ service cloud.firestore {
         && isValidUserUpdate(incoming())
         && incoming().uid == existing().uid
         && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-        && incoming().diff(existing()).affectedKeys().hasOnly(profileEditableKeys());
-      // No client delete: it would let a user recreate the profile. Handle account deletion on the server.
+        && (
+          // Action 1: Update user profile metadata
+          incoming().diff(existing()).affectedKeys().hasOnly(profileEditableKeys())
+          ||
+          // Action 2: Claim one-time 14-day Growth trial (verified email required)
+          (
+            request.auth.token.email_verified == true
+            && !('trialUsed' in existing() && existing().trialUsed == true)
+            && existing().subscriptionTier == 'free_trial'
+            && incoming().subscriptionTier == 'pro_planner'
+            && incoming().subscriptionStatus == 'trialing'
+            && incoming().trialUsed == true
+            && incoming().aiGenerationsRemaining == 150
+            && incoming().aiMonthlyAllowance == 150
+            && incoming().canExportPdf == true
+            && incoming().canAutoReslot == true
+            && incoming().maxSkusAllowed == 1000
+            && incoming().unlimitedAi == false
+            && 'trialExpiresAt' in incoming()
+            && incoming().trialExpiresAt is string
+            && incoming().trialExpiresAt.size() >= 10
+            && incoming().trialExpiresAt.size() <= 64
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'subscriptionTier', 'subscriptionStatus', 'trialUsed', 'trialExpiresAt',
+              'aiGenerationsRemaining', 'aiMonthlyAllowance', 'canExportPdf',
+              'canAutoReslot', 'maxSkusAllowed', 'unlimitedAi'
+            ])
+          )
+          ||
+          // Action 3: Expire completed trial back to free plan
+          (
+            existing().subscriptionStatus == 'trialing'
+            && incoming().subscriptionTier == 'free_trial'
+            && incoming().subscriptionStatus == 'active'
+            && incoming().aiMonthlyAllowance == 1
+            && incoming().aiGenerationsRemaining <= 1
+            && incoming().canExportPdf == false
+            && incoming().canAutoReslot == false
+            && incoming().maxSkusAllowed == 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'subscriptionTier', 'subscriptionStatus', 'aiGenerationsRemaining',
+              'aiMonthlyAllowance', 'canExportPdf', 'canAutoReslot', 'maxSkusAllowed'
+            ])
+          )
+          ||
+          // Action 4: Decrement remaining AI generation credits by 1
+          (
+            'aiGenerationsRemaining' in existing()
+            && incoming().aiGenerationsRemaining is number
+            && incoming().aiGenerationsRemaining >= 0
+            && incoming().aiGenerationsRemaining == existing().aiGenerationsRemaining - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['aiGenerationsRemaining'])
+          )
+          ||
+          // Action 4b: Decrement AI top-up credits by 1 when monthly allowance is exhausted
+          (
+            (!('aiGenerationsRemaining' in existing()) || existing().aiGenerationsRemaining == 0)
+            && 'aiTopUpCredits' in existing()
+            && incoming().aiTopUpCredits is number
+            && incoming().aiTopUpCredits >= 0
+            && incoming().aiTopUpCredits == existing().aiTopUpCredits - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['aiTopUpCredits'])
+          )
+          ||
+          // Action 5: Cancel active trial
+          (
+            existing().subscriptionStatus == 'trialing'
+            && incoming().subscriptionStatus == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionStatus'])
+          )
+          ||
+          // Action 6: Subscription activation / upgrade via PayPal / billing (tier-enforced limits)
+          (
+            incoming().subscriptionStatus == 'active'
+            && incoming().canExportPdf == true
+            && incoming().canAutoReslot == true
+            && (
+              (
+                incoming().subscriptionTier == 'starter_plan'
+                && incoming().aiMonthlyAllowance == 30
+                && incoming().aiGenerationsRemaining is number
+                && incoming().aiGenerationsRemaining >= 0
+                && incoming().aiGenerationsRemaining <= 30
+                && incoming().maxSkusAllowed == 150
+              )
+              ||
+              (
+                incoming().subscriptionTier == 'pro_planner'
+                && incoming().aiMonthlyAllowance == 150
+                && incoming().aiGenerationsRemaining is number
+                && incoming().aiGenerationsRemaining >= 0
+                && incoming().aiGenerationsRemaining <= 150
+                && incoming().maxSkusAllowed == 1000
+              )
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'subscriptionTier', 'subscriptionStatus', 'aiGenerationsRemaining',
+              'aiMonthlyAllowance', 'canExportPdf', 'canAutoReslot', 'maxSkusAllowed'
+            ])
+          )
+          ||
+          // Action 7: One-off purchase / unlock exports
+          (
+            'unlockedExports' in incoming()
+            && incoming().unlockedExports is list
+            && incoming().unlockedExports.size() <= 100
+            && incoming().diff(existing()).affectedKeys().hasOnly(['unlockedExports'])
+          )
+          ||
+          // Action 8: Purchase AI top-up credits (+50 per pack, capped at 100000)
+          (
+            incoming().aiTopUpCredits is number
+            && incoming().aiTopUpCredits >= 0
+            && incoming().aiTopUpCredits <= 100000
+            && incoming().aiTopUpCredits == (('aiTopUpCredits' in existing() ? existing().aiTopUpCredits : 0) + 50)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['aiTopUpCredits'])
+          )
+        );
       allow delete: if false;
     }
 
-    // billing/, payments/ and trials/ are server-only (also covered by the default deny).
+    // billing/, payments/ and trials/ remain locked from client SDK access.
     match /billing/{id} { allow read, write: if false; }
     match /payments/{id} { allow read, write: if false; }
     match /trials/{id} { allow read, write: if false; }

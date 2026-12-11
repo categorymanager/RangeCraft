@@ -48,12 +48,14 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
   const [selectedTier, setSelectedTier] = useState<string>('ALL');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [newSkuModalOpen, setNewSkuModalOpen] = useState(false);
+  const [editorNotice, setEditorNotice] = useState<string | null>(null);
 
   // Synchronize when products prop changes and modal opens
   React.useEffect(() => {
     if (isOpen) {
       setProductList(JSON.parse(JSON.stringify(products)));
       setHasUnsavedChanges(false);
+      setEditorNotice(null);
     }
   }, [isOpen, products]);
 
@@ -123,9 +125,10 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
   // Delete a SKU
   const handleDeleteSku = (sku: string) => {
     if (productList.length <= 1) {
-      alert('Portfolio must contain at least 1 product.');
+      setEditorNotice('Portfolio must contain at least 1 product before saving changes.');
       return;
     }
+    setEditorNotice(null);
     setProductList(prev => prev.filter(p => p.sku !== sku));
     setHasUnsavedChanges(true);
   };
@@ -134,11 +137,11 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
   const handleBulkRrpAdjust = (multiplier: number) => {
     setProductList(prev => prev.map(p => {
       const newRrp = Number((p.rrp * multiplier).toFixed(2));
-      const margin = newRrp > 0 ? Number((((newRrp - p.cost) / newRrp) * 100).toFixed(1)) : p.regularMarginPercent;
+      const margin = newRrp > 0 ? Number((((newRrp - p.cost) / newRrp) * 100).toFixed(1)) : p.marginPercent;
       return {
         ...p,
         rrp: newRrp,
-        regularMarginPercent: margin
+        marginPercent: margin,
       };
     }));
     setHasUnsavedChanges(true);
@@ -344,11 +347,10 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
               }`}
             >
               <option value="ALL">All Performance Tiers</option>
-              <option value="Hero">Hero SKUs</option>
-              <option value="Margin Builder">Margin Builders</option>
-              <option value="Volume Driver">Volume Drivers</option>
-              <option value="Niche Specialty">Niche Specialty</option>
-              <option value="Clearance">Clearance</option>
+              <option value="tier1_hero">Tier 1: Hero SKUs</option>
+              <option value="tier2_margin">Tier 2: Margin Builders</option>
+              <option value="tier3_niche">Tier 3: Niche / Premium</option>
+              <option value="tier4_clearance">Tier 4: Clearance</option>
             </select>
 
             {/* Bulk Range Multipliers */}
@@ -384,7 +386,18 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
         </div>
 
         {/* PRODUCTS RANGE TABLE */}
-        <div className="flex-1 overflow-y-auto p-4 sm:px-8">
+        <div className="flex-1 overflow-y-auto p-4 sm:px-8 space-y-3">
+          {editorNotice && (
+            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/50 dark:border-amber-700 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{editorNotice}</span>
+              </span>
+              <button type="button" onClick={() => setEditorNotice(null)} className="text-amber-700 dark:text-amber-300 hover:underline cursor-pointer">
+                Dismiss
+              </button>
+            </div>
+          )}
           <div className={`rounded-2xl border overflow-hidden shadow-xs ${
             isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-slate-800'
           }`}>
@@ -546,19 +559,19 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
                         {/* Performance Tier */}
                         <td className="p-3 text-center">
                           <select
-                            value={product.performanceTier || 'Hero'}
-                            onChange={(e) => handleUpdateProduct(product.sku, 'performanceTier', e.target.value)}
+                            value={product.performanceTier || 'tier2_margin'}
+                            onChange={(e) => handleUpdateProduct(product.sku, 'performanceTier', e.target.value as PerformanceTier)}
                             className={`px-2 py-1 rounded border text-[10px] font-bold cursor-pointer ${
-                              product.performanceTier === 'Hero' ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' :
-                              product.performanceTier === 'Margin Builder' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' :
+                              product.performanceTier === 'tier1_hero' ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' :
+                              product.performanceTier === 'tier2_margin' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' :
+                              product.performanceTier === 'tier4_clearance' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30' :
                               'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
                             }`}
                           >
-                            <option value="Hero">Hero</option>
-                            <option value="Margin Builder">Margin Builder</option>
-                            <option value="Volume Driver">Volume Driver</option>
-                            <option value="Niche Specialty">Niche</option>
-                            <option value="Clearance">Clearance</option>
+                            <option value="tier1_hero">Tier 1: Hero</option>
+                            <option value="tier2_margin">Tier 2: Margin Builder</option>
+                            <option value="tier3_niche">Tier 3: Niche / Premium</option>
+                            <option value="tier4_clearance">Tier 4: Clearance</option>
                           </select>
                         </td>
 
@@ -662,7 +675,7 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Organic Cold-Pressed Virgin Olive Oil 500ml"
+                    placeholder="Example placeholder: Organic Olive Oil 500ml"
                     value={newSku.name}
                     onChange={(e) => setNewSku(prev => ({ ...prev, name: e.target.value }))}
                     className={`w-full px-3 py-2 rounded-xl border ${
@@ -693,15 +706,15 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
                     <label className="block font-bold text-slate-500 dark:text-slate-400 mb-1">Performance Tier</label>
                     <select
                       value={newSku.performanceTier}
-                      onChange={(e) => setNewSku(prev => ({ ...prev, performanceTier: e.target.value as any }))}
+                      onChange={(e) => setNewSku(prev => ({ ...prev, performanceTier: e.target.value as PerformanceTier }))}
                       className={`w-full px-3 py-2 rounded-xl border ${
                         isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-white'
                       }`}
                     >
-                      <option value="Hero">Hero SKU</option>
-                      <option value="Margin Builder">Margin Builder</option>
-                      <option value="Volume Driver">Volume Driver</option>
-                      <option value="Niche Specialty">Niche Specialty</option>
+                      <option value="tier1_hero">Tier 1: Hero SKU</option>
+                      <option value="tier2_margin">Tier 2: Margin Builder</option>
+                      <option value="tier3_niche">Tier 3: Niche / Premium</option>
+                      <option value="tier4_clearance">Tier 4: Clearance</option>
                     </select>
                   </div>
                 </div>

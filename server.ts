@@ -1,12 +1,11 @@
-import express, { Request, Response } from "express";
+import express, { Request, Response, NextFunction } from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI } from "@google/genai";
-import { createPayPalClient } from "./server/paypal";
-import { createBilling } from "./server/billing";
-import { createFirestoreStore, verifyIdToken } from "./server/firestoreStore";
-import { mountWebhook, mountBillingRoutes, requireAuth, rateLimit, sendError, type AuthedRequest } from "./server/http";
+import { GoogleGenAI, Type } from "@google/genai";
+import { verifyIdToken } from "./server/firestoreStore";
+import { requireAuth, rateLimit, type AuthedRequest } from "./server/http";
 import dotenv from "dotenv";
+import firebaseConfig from "./firebase-applet-config.json";
 import { autoReslotAndFixClashes, generateDefault52WeekPlan, generateOptimalScheduleWithPreferences } from "./src/utils/promoPlannerEngine";
 import { AUSTRALIAN_52_WEEKS } from "./src/data/calendarEvents";
 import { Product, WeekPromotion, SchedulePreferences, AiParsedConstraints } from "./src/types";
@@ -16,46 +15,26 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-const paypal = createPayPalClient();
-const billing = createBilling({ store: createFirestoreStore(), paypal });
-
 // Cloud Run sits behind one proxy.
 app.set("trust proxy", 1);
-mountWebhook(app, paypal, billing); // before the JSON parser
-app.use(express.json({ limit: "2mb" }));
-mountBillingRoutes(app, {
-  paypal,
-  billing,
-  verify: verifyIdToken,
-  appUrl: () => {
-    const url = (process.env.APP_URL || "").replace(/\/+$/, "");
-    if (/^https:\/\//.test(url)) return url;
-    return process.env.NODE_ENV !== "production" ? `http://localhost:${PORT}` : null;
-  },
+app.use(express.json({ limit: "6mb" }));
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader("Permissions-Policy", "camera=*");
+  next();
 });
 
-// Every AI route: signed in, rate limited, and counted against the user's allowance.
+app.get("/api/paypal/config", (_req: Request, res: Response) => {
+  res.json({ enabled: false });
+});
+
+// Every AI route verifies Firebase ID token (no IAM required) and enforces IP + per-user rate limits.
 const aiGuards = [
   rateLimit(60, 60_000, (r) => `ip:${r.ip}`),
   requireAuth(verifyIdToken),
   rateLimit(10, 60_000, (r) => `uid:${r.user!.uid}`),
-  async (req: AuthedRequest, res: Response, next: () => void) => {
-    try {
-      const refund = await billing.consumeAi(req.user!);
-      res.locals.refundAi = refund;
-      // Give the run back if the request fails or only sample data is returned.
-      res.on("finish", () => {
-        if (res.statusCode >= 400 || res.locals.usedSample) refund().catch((e) => console.error("AI refund failed", e));
-      });
-      next();
-    } catch (e) {
-      sendError(res, e);
-    }
-  },
 ];
 
 function sendSample(res: Response, body: object) {
-  res.locals.usedSample = true;
   return res.json({ ...body, isSample: true });
 }
 
@@ -297,6 +276,130 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
   }
 });
 
+type ProviderProbeResult = {
+  supported: boolean;
+  enabled: boolean;
+  reason?: string;
+};
+
+let authProvidersCache: {
+  data: { google: ProviderProbeResult; emailPassword: ProviderProbeResult; checkedAt: number };
+  expiresAt: number;
+} | null = null;
+
+function hasOperationNotAllowedText(message: unknown): boolean {
+  const text = String(message || "").toUpperCase();
+  return (
+    text.includes("OPERATION_NOT_ALLOWED") ||
+    text.includes("ADMIN_ONLY_OPERATION") ||
+    text.includes("CONFIGURATION_NOT_FOUND")
+  );
+}
+
+function hasInvalidConfigText(message: unknown): boolean {
+  const text = String(message || "").toUpperCase();
+  return text.includes("API_KEY_INVALID") || text.includes("PROJECT_NOT_FOUND");
+}
+
+app.get("/api/auth/providers", async (req: Request, res: Response) => {
+  const forceRefresh = req.query.refresh === "true";
+  const now = Date.now();
+  if (!forceRefresh && authProvidersCache && authProvidersCache.expiresAt > now) {
+    return res.json(authProvidersCache.data);
+  }
+
+  const apiKey = firebaseConfig?.apiKey;
+  const authDomain = firebaseConfig?.authDomain;
+  if (!apiKey || !authDomain || firebaseConfig?.projectId === "remixed-project-id") {
+    return res.status(503).json({
+      google: { supported: false, enabled: false, reason: "Firebase configuration is missing." },
+      emailPassword: { supported: false, enabled: false, reason: "Firebase configuration is missing." },
+      checkedAt: now,
+    });
+  }
+
+  const probeGoogle = async (): Promise<ProviderProbeResult> => {
+    try {
+      const response = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: "provider-check@example.com",
+            continueUri: `https://${authDomain}`,
+            providerId: "google.com",
+          }),
+          signal: AbortSignal.timeout(5000),
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data?.authUri) {
+        return { supported: true, enabled: true };
+      }
+      const errMsg = data?.error?.message;
+      if (hasInvalidConfigText(errMsg)) {
+        return {
+          supported: false,
+          enabled: false,
+          reason: "Firebase API key or project configuration is invalid.",
+        };
+      }
+      if (hasOperationNotAllowedText(errMsg) || response.ok) {
+        return {
+          supported: true,
+          enabled: false,
+          reason: "Google sign-in is disabled in Firebase Console (Authentication → Sign-in method).",
+        };
+      }
+      return { supported: true, enabled: true };
+    } catch {
+      return { supported: true, enabled: true };
+    }
+  };
+
+  const probeEmailPassword = async (): Promise<ProviderProbeResult> => {
+    try {
+      const response = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: "provider-check@invalid.example",
+            password: "provider-check-invalid",
+          }),
+          signal: AbortSignal.timeout(5000),
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+      const errMsg = data?.error?.message;
+      if (hasInvalidConfigText(errMsg)) {
+        return {
+          supported: false,
+          enabled: false,
+          reason: "Firebase API key or project configuration is invalid.",
+        };
+      }
+      if (hasOperationNotAllowedText(errMsg)) {
+        return {
+          supported: true,
+          enabled: false,
+          reason: "Email/Password sign-in is disabled in Firebase Console (Authentication → Sign-in method).",
+        };
+      }
+      return { supported: true, enabled: true };
+    } catch {
+      return { supported: true, enabled: true };
+    }
+  };
+
+  const [google, emailPassword] = await Promise.all([probeGoogle(), probeEmailPassword()]);
+  const payload = { google, emailPassword, checkedAt: Date.now() };
+  authProvidersCache = { data: payload, expiresAt: Date.now() + 60_000 };
+  return res.json(payload);
+});
+
 // Health check endpoint
 app.get("/api/health", (req: Request, res: Response) => {
   res.json({
@@ -304,6 +407,494 @@ app.get("/api/health", (req: Request, res: Response) => {
     hasApiKey: Boolean(process.env.GEMINI_API_KEY),
     timestamp: new Date().toISOString(),
   });
+});
+
+function withTimeoutPromise<T>(promise: Promise<T>, ms: number, label = "Operation"): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+// Rate-limited optional-auth guard for Store Scan barcode lookup & photo AI
+const scanLookupGuards = [
+  rateLimit(60, 60_000, (r) => `ip:${r.ip}`),
+  async (req: AuthedRequest, _res: Response, next: NextFunction) => {
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization || "")?.[1];
+    if (token) {
+      try {
+        req.user = await withTimeoutPromise(verifyIdToken(token), 1500, "verifyIdToken");
+      } catch {
+        // Proceed cleanly as guest store terminal if token verification times out/fails
+      }
+    }
+    next();
+  },
+];
+
+function buildServerBarcodeVariants(raw: string): string[] {
+  const clean = String(raw || "").replace(/[\s-]+/g, "").trim();
+  if (!clean) return [];
+  const variants = new Set<string>([clean]);
+  if (/^\d+$/.test(clean)) {
+    const noLeadingZeros = clean.replace(/^0+/, "");
+    if (noLeadingZeros.length >= 7) variants.add(noLeadingZeros);
+    if (clean.length === 12) variants.add(`0${clean}`);
+    if (clean.length === 13 && clean.startsWith("0")) variants.add(clean.slice(1));
+    if (clean.length === 14) {
+      const g13 = clean.slice(1);
+      variants.add(g13);
+      if (g13.startsWith("0")) variants.add(g13.slice(1));
+    }
+  }
+  return Array.from(variants);
+}
+
+function inferServerAuGstStatus(name: string, category?: string): { gstApplicable: boolean; rationale: string } {
+  const haystack = `${name} ${category || ""}`.toLowerCase();
+  const taxableRegex =
+    /\b(chocolate|loll(y|ies)|candy|confection|biscuit|cookie|crisp|chips?|pretzel|popcorn|corn\s*chip|cheezel|muesli\s*bar|snack\s*bar|protein\s*bar|soft\s*drink|soda|cola|lemonade|energy\s*drink|sports\s*drink|iced\s*tea|cordial|ice\s*cream|gelato|sorbet|cake|pastry|muffin|donut|doughnut|pie|sausage\s*roll|alcohol|beer|wine|cider|spirits|cleaner|detergent|laundry|dishwash|shampoo|soap|toothpaste|deodorant|toilet\s*paper|paper\s*towel|pet\s*food|dog\s*food|cat\s*food|hardware|stationery|battery|batteries)\b/i;
+
+  if (taxableRegex.test(haystack)) {
+    return {
+      gstApplicable: true,
+      rationale: "10% GST estimate (confectionery, snacks, soft drinks, bakery treats, or non-food). Verify invoice.",
+    };
+  }
+
+  const gstFreeRegex =
+    /\b(cereal|coco\s*pops|corn\s*flakes|weet-?bix|oats|muesli|porridge|flour|sugar|pasta|spaghetti|noodle|rice|olive\s*oil|canola\s*oil|vegetable\s*oil|vinegar|bread|milk|cheese|yoghurt|yogurt|butter|egg|eggs|apple|banana|fruit|vegetable|tomato|potato|onion|coffee|tea|water|tuna|salmon|soup|baked\s*beans|honey|jam|vegemite|peanut\s*butter)\b/i;
+
+  if (gstFreeRegex.test(haystack)) {
+    return {
+      gstApplicable: false,
+      rationale: "GST-Free basic food estimate under AU GST grocery rules. Verify invoice.",
+    };
+  }
+
+  return {
+    gstApplicable: true,
+    rationale: "Default 10% GST estimate — verify against supplier tax invoice.",
+  };
+}
+
+interface ExternalBarcodeHit {
+  source: "openfoodfacts" | "upcitemdb";
+  matchedBarcode: string;
+  productName: string;
+  brand: string;
+  uomLabel: string;
+  category: string;
+  imageUrl?: string;
+}
+
+async function queryOpenFoodFactsSingle(code: string): Promise<ExternalBarcodeHit | null> {
+  try {
+    const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(
+      code
+    )}.json?fields=code,product_name,product_name_en,brands,quantity,categories,image_front_small_url,image_url`;
+    const resp = await fetch(url, {
+      headers: {
+        "User-Agent": "RangeCraft-AU-StoreScan/1.0 (+https://rangecraft.app)",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!resp.ok) return null;
+    const data: any = await resp.json().catch(() => null);
+    if (!data || data.status !== 1 || !data.product) return null;
+
+    const p = data.product;
+    const rawName = String(p.product_name_en || p.product_name || "").trim();
+    const rawBrand = String(p.brands || "")
+      .split(",")[0]
+      .trim();
+    const rawQty = String(p.quantity || "").trim();
+    const rawCategory = String(p.categories || "")
+      .split(",")
+      .slice(-2)
+      .join(" > ")
+      .trim();
+    const rawImg = String(p.image_front_small_url || p.image_url || "").trim();
+
+    if (!rawName && !rawBrand) return null;
+
+    return {
+      source: "openfoodfacts",
+      matchedBarcode: String(data.code || code),
+      productName: rawName || `${rawBrand} Product`,
+      brand: rawBrand,
+      uomLabel: rawQty,
+      category: rawCategory,
+      imageUrl: rawImg.startsWith("https://") ? rawImg : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function queryOpenFoodFacts(variants: string[]): Promise<ExternalBarcodeHit | null> {
+  const results = await Promise.all(variants.slice(0, 2).map((code) => queryOpenFoodFactsSingle(code)));
+  return results.find(Boolean) || null;
+}
+
+async function queryUpcItemDbSingle(code: string): Promise<ExternalBarcodeHit | null> {
+  try {
+    const url = `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`;
+    const resp = await fetch(url, {
+      headers: {
+        "User-Agent": "RangeCraft-AU-StoreScan/1.0",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!resp.ok) return null;
+    const data: any = await resp.json().catch(() => null);
+    const item = Array.isArray(data?.items) ? data.items[0] : null;
+    if (!item) return null;
+
+    const rawName = String(item.title || "").trim();
+    const rawBrand = String(item.brand || "").trim();
+    const rawQty = String(item.size || "").trim();
+    const rawCategory = String(item.category || "").trim();
+    const firstImg = Array.isArray(item.images)
+      ? String(item.images.find((u: any) => typeof u === "string" && u.startsWith("https://")) || "")
+      : "";
+
+    if (!rawName && !rawBrand) return null;
+
+    return {
+      source: "upcitemdb",
+      matchedBarcode: String(item.upc || item.ean || code),
+      productName: rawName || `${rawBrand} Product`,
+      brand: rawBrand,
+      uomLabel: rawQty,
+      category: rawCategory,
+      imageUrl: firstImg || undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function queryUpcItemDb(variants: string[]): Promise<ExternalBarcodeHit | null> {
+  const results = await Promise.all(variants.slice(0, 2).map((code) => queryUpcItemDbSingle(code)));
+  return results.find(Boolean) || null;
+}
+
+const SCAN_ENRICHMENT_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    detectedBarcode: {
+      type: Type.STRING,
+      description: "Digits of any visible barcode on the packaging/label, or empty string if unreadable.",
+    },
+    productName: {
+      type: Type.STRING,
+      description: "Clean retail product name including net weight or pack size (e.g., 'Kellogg\\'s Coco Pops 375g').",
+    },
+    brand: {
+      type: Type.STRING,
+      description: "Consumer brand name (e.g., 'Kellogg\\'s', 'Coca-Cola', 'Nestlé').",
+    },
+    uomLabel: {
+      type: Type.STRING,
+      description: "Net weight, volume, or pack format (e.g., '375g', '1L', '12-pack').",
+    },
+    retailCategory: {
+      type: Type.STRING,
+      description: "Concise Australian retail category (e.g., 'Breakfast Cereal', 'Soft Drinks', 'Confectionery').",
+    },
+    gstApplicable: {
+      type: Type.BOOLEAN,
+      description: "False for GST-free Australian basic foods (e.g., breakfast cereals, plain milk, oats, olive oil); true for 10% GST items (confectionery, biscuits, soft drinks, snacks, non-food).",
+    },
+    gstRationale: {
+      type: Type.STRING,
+      description: "Brief 1-sentence reason for the Australian GST classification note.",
+    },
+    identified: {
+      type: Type.BOOLEAN,
+      description: "True if a specific retail product could be identified.",
+    },
+  },
+  required: [
+    "productName",
+    "brand",
+    "uomLabel",
+    "retailCategory",
+    "gstApplicable",
+    "gstRationale",
+    "identified",
+  ],
+};
+
+async function callGeminiScanEnrichment(
+  parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }>,
+  options?: { perModelTimeoutMs?: number; maxTotalMs?: number }
+): Promise<any | null> {
+  const ai = getGeminiClient();
+  if (!ai) return null;
+
+  const perModelTimeoutMs = options?.perModelTimeoutMs ?? 4500;
+  const maxTotalMs = options?.maxTotalMs ?? 7500;
+  const deadline = Date.now() + maxTotalMs;
+  const candidateModels = ["gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"];
+
+  for (const model of candidateModels) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs < 800) break;
+    const callBudget = Math.min(perModelTimeoutMs, remainingMs);
+
+    try {
+      const response = await withTimeoutPromise(
+        ai.models.generateContent({
+          model,
+          contents: { parts },
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: SCAN_ENRICHMENT_RESPONSE_SCHEMA,
+          },
+        }),
+        callBudget,
+        `Gemini ${model}`
+      );
+      const parsed = parseJsonSafely(response.text);
+      if (parsed && typeof parsed === "object") {
+        return parsed;
+      }
+    } catch {
+      // Fail over quickly to the next model or deterministic fallback
+    }
+  }
+  return null;
+}
+
+// Step 2 + Step 3: Public Barcode DB Lookup + Clean Packaging Normalization (No Unconfirmed Supplier Guessing)
+app.post("/api/scan/lookup-barcode", ...scanLookupGuards, async (req: Request, res: Response) => {
+  try {
+    const rawBarcode = String(req.body?.barcode || "").trim();
+    const variants = buildServerBarcodeVariants(rawBarcode);
+    if (variants.length === 0) {
+      return res.status(400).json({ error: "Barcode is required for lookup." });
+    }
+
+    // Step 2: Query Open Food Facts API v2 and UPCitemdb concurrently for lowest latency
+    const [offHit, upcHit] = await Promise.all([
+      queryOpenFoodFacts(variants),
+      queryUpcItemDb(variants),
+    ]);
+
+    const externalHit = offHit || upcHit;
+    if (!externalHit) {
+      return res.json({
+        found: false,
+        barcode: variants[0],
+        externalApisChecked: ["openfoodfacts", "upcitemdb"],
+        message: "Barcode not found in public product registries. Snap or upload a product photo for AI recognition, or complete Quick Add.",
+      });
+    }
+
+    // Combine verified product fields from primary and secondary external hits
+    const combinedName = offHit?.productName || upcHit?.productName || "";
+    const combinedBrand = offHit?.brand || upcHit?.brand || "";
+    const combinedUom = offHit?.uomLabel || upcHit?.uomLabel || "";
+    const combinedCategory = offHit?.category || upcHit?.category || "";
+    const imageUrl = offHit?.imageUrl || upcHit?.imageUrl;
+
+    // Step 3: Clean up observable packaging identity ONLY (never guess supplier, cost, or pack size)
+    const enrichmentPrompt = `
+You are an Australian retail packaging data cleaner. Clean up raw barcode registry metadata into crisp retail fields.
+Do NOT invent or guess wholesale suppliers, distributors, prices, or carton pack quantities.
+
+BARCODE: ${variants[0]}
+RAW DATABASE SOURCE: ${externalHit.source}
+RAW PRODUCT NAME: ${combinedName || "Unknown"}
+RAW BRAND: ${combinedBrand || "Unknown"}
+RAW QUANTITY / SIZE: ${combinedUom || "Unknown"}
+RAW CATEGORY: ${combinedCategory || "Unknown"}
+
+INSTRUCTIONS:
+1. Clean up 'productName' into clear Australian retail style including net weight/volume if known (e.g., "Kellogg's Coco Pops 375g").
+2. Extract clean 'brand', 'uomLabel' (e.g., "375g", "1L", "12-pack"), and concise 'retailCategory'.
+3. Note likely Australian GST classification for 'gstApplicable' (false for GST-free basic foods such as breakfast cereals, plain milk, oats, flour, pasta, rice, cooking oils; true for 10% GST confectionery, biscuits, soft drinks, snacks, non-food) and a brief 'gstRationale'.
+4. Set 'identified': true.
+`;
+
+    const aiResult = await callGeminiScanEnrichment([{ text: enrichmentPrompt }]);
+
+    const cleanName =
+      (aiResult?.productName && String(aiResult.productName).trim()) ||
+      (combinedBrand && !combinedName.toLowerCase().includes(combinedBrand.toLowerCase())
+        ? `${combinedBrand} ${combinedName}${combinedUom && !combinedName.includes(combinedUom) ? ` ${combinedUom}` : ""}`
+        : `${combinedName}${combinedUom && !combinedName.includes(combinedUom) ? ` ${combinedUom}` : ""}`
+      ).trim();
+
+    const cleanBrand = (aiResult?.brand && String(aiResult.brand).trim()) || combinedBrand;
+    const cleanUom = (aiResult?.uomLabel && String(aiResult.uomLabel).trim()) || combinedUom;
+    const cleanCategory = (aiResult?.retailCategory && String(aiResult.retailCategory).trim()) || combinedCategory || "Grocery";
+
+    const fallbackGst = inferServerAuGstStatus(cleanName, cleanCategory);
+    const gstApplicable =
+      typeof aiResult?.gstApplicable === "boolean" ? aiResult.gstApplicable : fallbackGst.gstApplicable;
+    const gstRationale =
+      (aiResult?.gstRationale && String(aiResult.gstRationale).trim()) || fallbackGst.rationale;
+
+    return res.json({
+      found: true,
+      source: externalHit.source,
+      aiEnriched: Boolean(aiResult),
+      item: {
+        barcode: variants[0],
+        sku: `EAN-${variants[0].slice(-6)}`,
+        name: cleanName,
+        brand: cleanBrand || undefined,
+        uomLabel: cleanUom || undefined,
+        category: cleanCategory || undefined,
+        imageUrl,
+        supplierName: "",
+        supplierEmail: "",
+        supplierFax: "",
+        supplierPhone: "",
+        supplierAbn: "",
+        supplierContact: "",
+        supplierAccountNumber: "",
+        supplierAddress: "",
+        packSize: 1,
+        unitCostExGst: 0,
+        gstApplicable,
+        source: externalHit.source,
+        estimatedFields: {
+          supplier: true,
+          unitCost: true,
+          packSize: true,
+          gst: true,
+        },
+        aiNotes: gstRationale,
+      },
+    });
+  } catch (err) {
+    console.error("Error in /api/scan/lookup-barcode:", err);
+    return res.status(500).json({ error: "Barcode lookup failed unexpectedly." });
+  }
+});
+
+// Step 3 (Multimodal Photo Fallback): Identify observable packaging details only (no unconfirmed supplier guessing)
+app.post("/api/scan/identify-photo", ...scanLookupGuards, async (req: Request, res: Response) => {
+  try {
+    const rawImage = String(req.body?.imageBase64 || "").trim();
+    const fallbackBarcode = String(req.body?.barcode || "").replace(/[\s-]+/g, "").trim();
+
+    if (!rawImage) {
+      return res.status(400).json({ error: "Product photo is required." });
+    }
+
+    let mimeType = String(req.body?.mimeType || "image/jpeg").trim();
+    let base64Data = rawImage;
+    const dataUrlMatch = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(rawImage);
+    if (dataUrlMatch) {
+      mimeType = dataUrlMatch[1];
+      base64Data = dataUrlMatch[2];
+    }
+
+    if (!base64Data || base64Data.length < 100) {
+      return res.status(400).json({ error: "Invalid image data supplied." });
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({ error: "AI image recognition is not configured on the server." });
+    }
+
+    const photoPrompt = `
+You are an Australian retail packaging vision assistant.
+Examine this photo of a retail product front, packaging, or shelf label and extract ONLY directly observable product identity details.
+Do NOT invent or guess wholesale suppliers, distributors, unit costs, or carton quantities.
+
+${fallbackBarcode ? `SCANNED BARCODE (if not visible in photo): ${fallbackBarcode}` : "No barcode was pre-scanned; read any barcode digits if visible on the pack or shelf ticket."}
+
+INSTRUCTIONS:
+- Extract exact visible 'productName' including size/flavour (e.g., "Kellogg's Coco Pops 375g").
+- Extract 'brand', 'uomLabel' (e.g., "375g", "1L", "12-pack"), and 'retailCategory'.
+- Extract 'detectedBarcode' if barcode digits are clearly printed, otherwise leave empty string.
+- Note likely Australian GST classification ('gstApplicable': false for GST-free basic foods like breakfast cereal, oats, plain dairy, oils, pasta; true for 10% GST confectionery, soft drinks, snacks, biscuits, non-food) and concise 'gstRationale'.
+- If the image clearly shows no identifiable retail product, set 'identified': false.
+`;
+
+    const aiResult = await callGeminiScanEnrichment(
+      [
+        { inlineData: { mimeType, data: base64Data } },
+        { text: photoPrompt },
+      ],
+      { perModelTimeoutMs: 9000, maxTotalMs: 14000 }
+    );
+
+    if (!aiResult || aiResult.identified === false || !aiResult.productName) {
+      return res.status(422).json({
+        found: false,
+        error: "Could not clearly identify a retail product from that photo. Try getting closer to the front label or entering the details manually.",
+      });
+    }
+
+    const detectedDigits = String(aiResult.detectedBarcode || "").replace(/\D/g, "");
+    const resolvedBarcode =
+      fallbackBarcode ||
+      (detectedDigits.length >= 8 && detectedDigits.length <= 14 ? detectedDigits : `PHOTO-${Date.now().toString().slice(-8)}`);
+
+    const cleanName = String(aiResult.productName).trim();
+    const cleanBrand = String(aiResult.brand || "").trim();
+    const cleanUom = String(aiResult.uomLabel || "").trim();
+    const cleanCategory = String(aiResult.retailCategory || "Grocery").trim();
+    const fallbackGst = inferServerAuGstStatus(cleanName, cleanCategory);
+
+    return res.json({
+      found: true,
+      source: "gemini_photo",
+      item: {
+        barcode: resolvedBarcode,
+        sku: `AI-${resolvedBarcode.slice(-6)}`,
+        name:
+          cleanUom && !cleanName.toLowerCase().includes(cleanUom.toLowerCase())
+            ? `${cleanName} ${cleanUom}`
+            : cleanName,
+        brand: cleanBrand || undefined,
+        uomLabel: cleanUom || undefined,
+        category: cleanCategory || undefined,
+        supplierName: "",
+        supplierEmail: "",
+        supplierFax: "",
+        supplierPhone: "",
+        supplierAbn: "",
+        supplierContact: "",
+        supplierAccountNumber: "",
+        supplierAddress: "",
+        packSize: 1,
+        unitCostExGst: 0,
+        gstApplicable:
+          typeof aiResult.gstApplicable === "boolean" ? aiResult.gstApplicable : fallbackGst.gstApplicable,
+        source: "gemini_photo",
+        estimatedFields: {
+          supplier: true,
+          unitCost: true,
+          packSize: true,
+          gst: true,
+        },
+        aiNotes:
+          String(aiResult.gstRationale || "").trim() || fallbackGst.rationale,
+      },
+    });
+  } catch (err) {
+    console.error("Error in /api/scan/identify-photo:", err);
+    return res.status(500).json({ error: "Photo recognition failed. Please try again or enter manually." });
+  }
 });
 
 // AI Product Data Analyzer

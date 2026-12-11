@@ -35,7 +35,7 @@ interface BillingInvoicesHubProps {
   promotions: WeekPromotion[];
   currentTheme?: ThemeMode;
   onUpgradeSuccess: (updatedProfile: UserProfile) => void;
-  onLogTransaction: (itemDescription: string, itemType: any, amountAud: number, paymentMethod: 'paypal' | 'credit_card' | 'bank_transfer', paypalTxnId?: string) => void;
+  onLogTransaction?: (itemDescription: string, itemType: any, amountAud: number, paymentMethod: 'paypal' | 'credit_card' | 'bank_transfer', paypalTxnId?: string) => void;
   onStartCheckout?: (opts: {
     exportId: string;
     itemName: string;
@@ -44,6 +44,7 @@ interface BillingInvoicesHubProps {
     billingCycle?: 'monthly' | 'annual';
     excludesGst?: boolean;
   }) => void;
+  onRequireAuth?: (opts?: { isTrialIntent?: boolean }) => void;
   showToast: (msg: string, type?: 'success' | 'info') => void;
 }
 
@@ -73,105 +74,34 @@ interface TradeInvoice {
   dateCreated: string;
 }
 
+import { SubscriptionPanel } from './SubscriptionPanel';
+
 export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
   user,
   accounts,
   deals,
   currentTheme = 'light',
   onUpgradeSuccess,
-  onLogTransaction,
   onStartCheckout,
+  onRequireAuth,
   showToast
 }) => {
   const isLight = currentTheme.includes('light');
   const [activeTab, setActiveTab] = useState<'my_billing' | 'co_op_billing'>('my_billing');
   
-  // My Billing State
-  const [companyAbn, setCompanyAbn] = useState('45 809 237 194');
-  const [companyAddress, setCompanyAddress] = useState('Level 14, 459 Collins Street, Melbourne VIC 3000');
-  const [showPayModal, setShowPayModal] = useState(false);
-  const [payTarget, setPayTarget] = useState<'starter_plan' | 'pro_planner' | 'enterprise_tier' | null>(null);
-  
-  // Checkout Form State
-  const [cardHolder, setCardHolder] = useState(user?.displayName || '');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-  const [checkoutAbn, setCheckoutAbn] = useState('45 809 237 194');
-  const [paymentGatewaySelected, setPaymentGatewaySelected] = useState<'credit_card' | 'paypal'>('credit_card');
-  const [checkoutProcessing, setCheckoutProcessing] = useState(false);
-  const [checkoutStatus, setCheckoutStatus] = useState<'idle' | 'authorizing' | 'success'>('idle');
-
   // Trade Invoice Builder State
   const [selectedAccount, setSelectedAccount] = useState<string>(accounts[0]?.id || '');
   const [selectedDeal, setSelectedDeal] = useState<string>('custom');
-  const [tradeSku, setTradeSku] = useState('SKU-FMC-001');
-  const [tradeWeek, setTradeWeek] = useState(4);
-  const [tradeCampaignName, setTradeCampaignName] = useState('National Catalogue Feature Week');
-  const [tradeAmount, setTradeAmount] = useState(15000);
-  const [tradeTerms, setTradeTerms] = useState('Net 45 Days (Scan-Based SBT)');
-  const [tradeBsb, setTradeBsb] = useState('062-000');
-  const [tradeAccountNum, setTradeAccountNum] = useState('1098 4421');
+  const [tradeSku, setTradeSku] = useState('');
+  const [tradeWeek, setTradeWeek] = useState(1);
+  const [tradeCampaignName, setTradeCampaignName] = useState('');
+  const [tradeAmount, setTradeAmount] = useState(0);
+  const [tradeTerms, setTradeTerms] = useState('');
+  const [tradeBsb, setTradeBsb] = useState('');
+  const [tradeAccountNum, setTradeAccountNum] = useState('');
   
-  // Selected Invoice for PDF Viewer Modal
-  const [viewingPlatformInvoice, setViewingPlatformInvoice] = useState<PlatformInvoice | null>(null);
   const [viewingTradeInvoice, setViewingTradeInvoice] = useState<TradeInvoice | null>(null);
-
-  // Initial user-facing invoice history
-  const [platformInvoices, setPlatformInvoices] = useState<PlatformInvoice[]>([
-    {
-      id: 'INV-2026-001',
-      date: '2026-07-16',
-      dueDate: '2026-07-16',
-      itemDescription: 'Growth Plan Subscription - Trial Conversion (Annual)',
-      amountAud: 1430,
-      paymentMethod: 'credit_card',
-      status: 'Paid',
-      abn: '45 809 237 194',
-      gstAmount: 130
-    },
-    {
-      id: 'INV-2026-002',
-      date: '2026-08-01',
-      dueDate: '2026-08-01',
-      itemDescription: 'Joint Business Planning (JBP) Category Strategy Review Advisory',
-      amountAud: 1500,
-      paymentMethod: 'paypal',
-      status: 'Paid',
-      abn: '45 809 237 194',
-      gstAmount: 136.36
-    }
-  ]);
-
-  // Initial trade co-op invoices list (User sends to major supermarket channels)
-  const [tradeInvoices, setTradeInvoices] = useState<TradeInvoice[]>([
-    {
-      id: 'INV-COOP-001',
-      clientName: 'National Supermarket Network (Metro Grocers)',
-      skuCode: 'SKU-FMC-001',
-      campaignWeek: 4,
-      campaignName: 'Australia Day Catalogue Double Spread Co-op',
-      amountAud: 95000,
-      status: 'Paid',
-      paymentTerms: 'Net 45 Days (Scan-Based SBT)',
-      payoutBsb: '062-000',
-      payoutAccount: '1098 4421',
-      dateCreated: '2026-01-28'
-    },
-    {
-      id: 'INV-COOP-002',
-      clientName: 'Metro Grocers Category Planning',
-      skuCode: 'SKU-FMC-002',
-      campaignWeek: 15,
-      campaignName: 'Easter Choc Feature Gondola Display Funding',
-      amountAud: 12500,
-      status: 'Sent (Awaiting Funds)',
-      paymentTerms: 'Net 30 Days + Co-op Display Rebate',
-      payoutBsb: '062-000',
-      payoutAccount: '1098 4421',
-      dateCreated: '2026-04-12'
-    }
-  ]);
+  const [tradeInvoices, setTradeInvoices] = useState<TradeInvoice[]>([]);
 
   // Sync SKU / Week details if Deal is selected
   const handleDealSelect = (dealId: string) => {
@@ -189,121 +119,6 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
         setTradeTerms(acc.creditTerms);
       }
     }
-  };
-
-  const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Format card input to 4-digit blocks
-    const val = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
-    const matches = val.match(/\d{4,16}/g);
-    const match = (matches && matches[0]) || '';
-    const parts = [];
-
-    for (let i = 0, len = match.length; i < len; i += 4) {
-      parts.push(match.substring(i, i + 4));
-    }
-
-    if (parts.length > 0) {
-      setCardNumber(parts.join(' '));
-    } else {
-      setCardNumber(val);
-    }
-  };
-
-  const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
-    if (val.length >= 2) {
-      setCardExpiry(`${val.substring(0, 2)}/${val.substring(2, 4)}`);
-    } else {
-      setCardExpiry(val);
-    }
-  };
-
-  const handleProcessUpgradePay = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !payTarget) return;
-
-    // Direct Form Validations
-    if (paymentGatewaySelected === 'credit_card') {
-      if (cardNumber.replace(/\s+/g, '').length < 16) {
-        showToast('Please enter a valid 16-digit credit card number.', 'info');
-        return;
-      }
-      if (cardExpiry.length < 5) {
-        showToast('Please enter card expiry date (MM/YY).', 'info');
-        return;
-      }
-      if (cardCvv.length < 3) {
-        showToast('Please enter CVV code.', 'info');
-        return;
-      }
-    }
-
-    setCheckoutProcessing(true);
-    setCheckoutStatus('authorizing');
-
-    setTimeout(() => {
-      const targetPlan =
-        payTarget === 'starter_plan'
-          ? 'Starter Plan'
-          : payTarget === 'pro_planner'
-          ? 'Growth Plan'
-          : 'Enterprise Portfolio';
-      const calculatedCost = payTarget === 'starter_plan' ? 59 : payTarget === 'pro_planner' ? 149 : 450;
-
-      const newInv: PlatformInvoice = {
-        id: `INV-2026-0${platformInvoices.length + 1}`,
-        date: new Date().toISOString().slice(0, 10),
-        dueDate: new Date().toISOString().slice(0, 10),
-        itemDescription: `${targetPlan} Monthly Subscription Upgrade (inc. GST)`,
-        amountAud: calculatedCost,
-        paymentMethod: paymentGatewaySelected === 'credit_card' ? 'credit_card' : 'paypal',
-        status: 'Paid',
-        abn: checkoutAbn,
-        gstAmount: Number((calculatedCost / 11).toFixed(2))
-      };
-
-      setPlatformInvoices(prev => [newInv, ...prev]);
-
-      const simulatedPaypalId = paymentGatewaySelected === 'paypal' ? `PP-AU-${Math.floor(10000000 + Math.random() * 90000000)}` : undefined;
-      onLogTransaction(
-        `${targetPlan} Subscription (Invoiced Upgrade, inc. GST)`,
-        'subscription_monthly',
-        calculatedCost,
-        paymentGatewaySelected === 'credit_card' ? 'credit_card' : 'paypal',
-        simulatedPaypalId
-      );
-      trackSubscriptionUpgrade(targetPlan, calculatedCost, payTarget);
-
-      const isEnterprise = payTarget === 'enterprise_tier';
-      const isStarter = payTarget === 'starter_plan';
-      const updatedProfile: UserProfile = {
-        ...user,
-        subscriptionTier: payTarget,
-        subscriptionStatus: 'active',
-        unlimitedAi: isEnterprise,
-        canExportPdf: true,
-        canAutoReslot: !isStarter,
-        maxSkusAllowed: isEnterprise ? 5000 : isStarter ? 150 : 1000,
-        aiGenerationsRemaining: isEnterprise ? 999999 : isStarter ? 30 : 150,
-        aiMonthlyAllowance: isEnterprise ? 999999 : isStarter ? 30 : 150,
-        companyName: user.companyName || 'Active Commercial Partner'
-      };
-
-      onUpgradeSuccess(updatedProfile);
-      setCheckoutProcessing(false);
-      setCheckoutStatus('success');
-
-      showToast(`Subscription upgraded to ${targetPlan}! Invoice ${newInv.id} successfully paid and finalized.`, 'success');
-      
-      setTimeout(() => {
-        setShowPayModal(false);
-        setCheckoutStatus('idle');
-        setCardNumber('');
-        setCardExpiry('');
-        setCardCvv('');
-      }, 1000);
-
-    }, 1500);
   };
 
   const handleGenerateTradeInvoice = (e: React.FormEvent) => {
@@ -345,12 +160,12 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
               <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${
                 isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
               }`}>
-                Secure Finance Control
+                Account
               </span>
-              <span className="text-xs text-slate-500 font-mono">100% ATO GST Compliant</span>
+              <span className="text-xs text-slate-500 font-mono">Billing</span>
             </div>
             <h2 className={`text-xl sm:text-2xl font-black tracking-tight mt-0.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              Secure Payments, GST Invoicing & Co-Op Billing Hub
+              Subscription & Co-Op Billing
             </h2>
           </div>
         </div>
@@ -388,260 +203,13 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
           TAB 1: MY SUBSCRIPTIONS & PLATFORM INVOICING
       ============================================================== */}
       {activeTab === 'my_billing' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Left Column: Plan and Core Subscription Details */}
-          <div className="lg:col-span-1 space-y-6">
-            <div className={`p-6 rounded-3xl border shadow-xs space-y-4 ${
-              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-slate-900/60 border-slate-800 text-slate-100'
-            }`}>
-              <h3 className="font-black text-xs uppercase tracking-wider text-slate-500">Current Subscription</h3>
-              
-              <div className={`p-4 rounded-2xl border space-y-3 ${
-                isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/70 border-slate-800'
-              }`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-sm font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                    {user?.subscriptionTier === 'enterprise_tier'
-                      ? 'Enterprise Portfolio'
-                      : user?.subscriptionTier === 'pro_planner'
-                      ? 'Growth Plan ($149/mo)'
-                      : user?.subscriptionTier === 'starter_plan'
-                      ? 'Starter Plan ($59/mo)'
-                      : 'Free Forever ($0)'}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                    isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                  }`}>
-                    {user?.subscriptionStatus === 'active' ? 'Active' : 'Trialing'}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  {user?.subscriptionTier === 'enterprise_tier'
-                    ? 'Unlimited SKU range, unlimited AI simulations, and custom retail ERP feeds.'
-                    : user?.subscriptionTier === 'pro_planner'
-                    ? 'Up to 1,000 SKUs, 150 AI runs/mo, 1-click Schedule Guard, and un-watermarked JBP exports.'
-                    : user?.subscriptionTier === 'starter_plan'
-                    ? 'Up to 150 SKUs, 30 AI runs/mo, full 52-week planner, and clean Excel & CSV exports.'
-                    : 'Free sandbox with 1 active SKU and 1 AI Scenario run. Upgrade anytime for full exports.'}
-                </p>
-
-                <div className={`pt-2.5 border-t grid grid-cols-2 gap-2 text-xs ${
-                  isLight ? 'border-slate-200' : 'border-slate-800'
-                }`}>
-                  <div>
-                    <div className="text-[10px] text-slate-500 uppercase font-bold">SKU Allowance</div>
-                    <div className={`font-black tabular-nums ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                      {user?.maxSkusAllowed ?? 1} SKUs
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-500 uppercase font-bold">AI Scenario Runs</div>
-                    <div className={`font-black tabular-nums ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}>
-                      {user?.unlimitedAi
-                        ? 'Unlimited'
-                        : `${(user?.aiGenerationsRemaining ?? 1) + (user?.aiTopUpCredits ?? 0)} remaining`}
-                    </div>
-                  </div>
-                </div>
-
-                <div className={`pt-2 border-t flex items-center justify-between text-xs font-mono ${
-                  isLight ? 'border-slate-200' : 'border-slate-800'
-                }`}>
-                  <span className="text-slate-500">ABN Filed</span>
-                  <span className={`font-bold ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>{companyAbn}</span>
-                </div>
-              </div>
-
-              {/* Edit Corporate Details */}
-              <div className="space-y-3">
-                <h4 className="font-black text-xs text-slate-500">Tax Invoice / Billing Details</h4>
-                <div>
-                  <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">Company Registered ABN</label>
-                  <input
-                    type="text"
-                    value={companyAbn}
-                    onChange={(e) => setCompanyAbn(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border text-xs font-mono font-bold focus:outline-none ${
-                      isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-950 border-slate-800 text-white'
-                    }`}
-                    placeholder="e.g. 45 809 237 194"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">Billing Address</label>
-                  <textarea
-                    rows={2}
-                    value={companyAddress}
-                    onChange={(e) => setCompanyAddress(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border text-xs focus:outline-none ${
-                      isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-950 border-slate-800 text-white'
-                    }`}
-                    placeholder="Company tax registration address"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => showToast('Tax billing credentials successfully updated.', 'success')}
-                  className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    isLight ? 'bg-slate-100 hover:bg-slate-200 text-slate-800' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-                  }`}
-                >
-                  Save Invoice Details
-                </button>
-              </div>
-
-              {/* Quick Plan & AI Top-Up Actions */}
-              <div className="pt-2 space-y-2.5">
-                {(!user || user.subscriptionTier === 'free_trial') && (
-                  <button
-                    onClick={() => {
-                      if (onStartCheckout) {
-                        onStartCheckout({
-                          exportId: 'starter_plan',
-                          itemName: 'Starter Plan (A$59/mo inc. GST)',
-                          priceAud: 59,
-                          planType: 'starter_subscription',
-                          billingCycle: 'monthly',
-                          excludesGst: false
-                        });
-                      } else {
-                        setPayTarget('starter_plan');
-                        setShowPayModal(true);
-                      }
-                    }}
-                    className={`w-full py-2.5 px-4 rounded-xl border font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                      isLight
-                        ? 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700'
-                        : 'bg-indigo-950/60 hover:bg-indigo-900/60 border-indigo-700 text-indigo-300'
-                    }`}
-                  >
-                    <span>Upgrade to Starter ($59/mo inc. GST)</span>
-                  </button>
-                )}
-
-                {(!user || user.subscriptionTier === 'free_trial' || user.subscriptionTier === 'starter_plan') && (
-                  <button
-                    onClick={() => {
-                      if (onStartCheckout) {
-                        onStartCheckout({
-                          exportId: 'pro_planner',
-                          itemName: 'Growth Plan (A$149/mo inc. GST)',
-                          priceAud: 149,
-                          planType: 'pro_subscription',
-                          billingCycle: 'monthly',
-                          excludesGst: false
-                        });
-                      } else {
-                        setPayTarget('pro_planner');
-                        setShowPayModal(true);
-                      }
-                    }}
-                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-black text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <Zap className="w-4 h-4 text-amber-300" />
-                    <span>Upgrade to Growth Plan ($149/mo inc. GST)</span>
-                  </button>
-                )}
-
-                <button
-                  onClick={() => {
-                    if (onStartCheckout) {
-                      onStartCheckout({
-                        exportId: 'ai_topup_50',
-                        itemName: '+50 Commercial Insight Credits ($29 inc. GST)',
-                        priceAud: 29,
-                        planType: 'ai_topup',
-                        excludesGst: false
-                      });
-                    } else {
-                      showToast('Select "+50 Commercial Insight Credits" from Plans to purchase credits ($29 inc. GST).', 'info');
-                    }
-                  }}
-                  className={`w-full py-2.5 px-4 rounded-xl border font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                    isLight
-                      ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700'
-                      : 'bg-emerald-950/40 hover:bg-emerald-900/50 border-emerald-800 text-emerald-300'
-                  }`}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Buy +50 Insight Credits ($29 inc. GST)</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Columns: Platform Paid Invoices Ledger */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className={`p-6 rounded-3xl border shadow-xs space-y-4 ${
-              isLight ? 'bg-white border-slate-200' : 'bg-slate-900/60 border-slate-800'
-            }`}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className={`font-black text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>Tax Invoice Ledger</h3>
-                  <p className="text-xs text-slate-500">View, print, and download official Australian GST Tax Invoices.</p>
-                </div>
-                <span className="text-xs font-mono bg-indigo-500/10 text-indigo-600 px-2.5 py-1 rounded-xl border border-indigo-500/20 font-bold">
-                  {platformInvoices.length} Invoices Found
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {platformInvoices.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs transition-colors ${
-                      isLight
-                        ? 'bg-slate-50/70 border-slate-200 hover:border-slate-300'
-                        : 'bg-slate-950 border-slate-800 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-                        isLight ? 'bg-white border-slate-200 text-indigo-600' : 'bg-slate-900 border-slate-800 text-blue-400'
-                      }`}>
-                        <FileText className="w-5 h-5" />
-                      </div>
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{inv.id}</span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-semibold font-mono">
-                            {inv.status}
-                          </span>
-                        </div>
-                        <p className={`font-bold text-xs line-clamp-1 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>{inv.itemDescription}</p>
-                        <div className="text-[11px] text-slate-500 font-mono">
-                          Issued: {inv.date} • Paid via {inv.paymentMethod === 'credit_card' ? 'Visa/Mastercard' : 'PayPal'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className={`flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0 ${
-                      isLight ? 'border-slate-200' : 'border-slate-800'
-                    }`}>
-                      <div className="text-right font-mono tabular-nums">
-                        <div className="font-black text-sm text-emerald-600">{formatAud(inv.amountAud)}</div>
-                        <div className="text-[10px] text-slate-500">inc. GST</div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setViewingPlatformInvoice(inv)}
-                        className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                          isLight ? 'bg-white border border-slate-200 hover:bg-slate-100 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-                        }`}
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Print Invoice</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-        </div>
+        <SubscriptionPanel
+          user={user}
+          onStartCheckout={onStartCheckout}
+          onRequireAuth={onRequireAuth}
+          onChanged={onUpgradeSuccess}
+          showToast={showToast}
+        />
       )}
 
       {/* ==============================================================
@@ -913,294 +481,7 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
       )}
 
       {/* ==============================================================
-          SECURE PAYROLL CHECKOUT MODAL (GATEWAY SIMULATOR)
-      ============================================================== */}
-      <AnimatePresence>
-        {showPayModal && payTarget && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 sm:p-8 space-y-6"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-blue-400 font-bold text-xs">
-                    <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>256-Bit SSL Encrypted Checkout</span>
-                  </div>
-                  <h3 className="text-lg font-black text-white">
-                    Upgrade to {payTarget === 'starter_plan' ? 'Starter Plan' : payTarget === 'pro_planner' ? 'Growth Plan' : 'Enterprise Portfolio'}
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setShowPayModal(false)}
-                  className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {checkoutStatus === 'idle' || checkoutStatus === 'authorizing' ? (
-                <form onSubmit={handleProcessUpgradePay} className="space-y-4">
-                  {/* Select payment method */}
-                  <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentGatewaySelected('credit_card')}
-                      className={`py-2 rounded-lg font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5 ${
-                        paymentGatewaySelected === 'credit_card'
-                          ? 'bg-blue-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Credit Card / Visa</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentGatewaySelected('paypal')}
-                      className={`py-2 rounded-lg font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5 ${
-                        paymentGatewaySelected === 'paypal'
-                          ? 'bg-[#0070ba] text-white shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <span className="italic font-black">PayPal</span>
-                    </button>
-                  </div>
-
-                  {paymentGatewaySelected === 'credit_card' ? (
-                    <div className="space-y-3 animate-fade-in">
-                      <div>
-                        <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Cardholder Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={cardHolder}
-                          onChange={(e) => setCardHolder(e.target.value)}
-                          className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
-                          placeholder="Name printed on card"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Card Number</label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            required
-                            maxLength={19}
-                            value={cardNumber}
-                            onChange={handleCardNumberChange}
-                            className="w-full p-2.5 pl-9 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none"
-                            placeholder="4111 2222 3333 4444"
-                          />
-                          <CreditCard className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Expiry Date</label>
-                          <input
-                            type="text"
-                            required
-                            maxLength={5}
-                            value={cardExpiry}
-                            onChange={handleExpiryChange}
-                            className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none"
-                            placeholder="MM/YY"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">CVV Security Code</label>
-                          <input
-                            type="password"
-                            required
-                            maxLength={4}
-                            value={cardCvv}
-                            onChange={(e) => setCardCvv(e.target.value.replace(/[^0-9]/gi, ''))}
-                            className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none"
-                            placeholder="•••"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-3 animate-fade-in">
-                      <div className="font-bold text-white text-xs">PayPal Instant Check-Out</div>
-                      <p className="text-[11px] text-slate-400">
-                        Securely complete your upgrade using your connected PayPal Account balance, connected debit card, or PayPal Pay in 4.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Corporate invoice details inclusion */}
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
-                    <div>
-                      <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Australian ABN</label>
-                      <input
-                        type="text"
-                        value={checkoutAbn}
-                        onChange={(e) => setCheckoutAbn(e.target.value)}
-                        className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none"
-                        placeholder="ABN for Tax Invoice"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-400 font-bold uppercase mb-1">Price (AUD inc. GST)</label>
-                      <div className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-black text-emerald-400 font-mono">
-                        ${payTarget === 'starter_plan' ? '59.00' : payTarget === 'pro_planner' ? '149.00' : '450.00'} inc. GST
-                      </div>
-                    </div>
-                  </div>
-
-                  {checkoutProcessing ? (
-                    <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800 flex flex-col items-center justify-center gap-2 text-xs font-bold text-amber-400">
-                      <RefreshCw className="w-5 h-5 animate-spin text-blue-400" />
-                      <span>Authorizing payment through Australian Bank network...</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="submit"
-                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
-                    >
-                      <ShieldCheck className="w-4 h-4 text-slate-950" />
-                      <span>Process Secure payment (${payTarget === 'starter_plan' ? '59.00' : payTarget === 'pro_planner' ? '149.00' : '450.00'} inc. GST)</span>
-                    </button>
-                  )}
-                </form>
-              ) : (
-                <div className="p-8 text-center space-y-4 flex flex-col items-center">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <h4 className="text-lg font-black text-white">Payment Securely Completed!</h4>
-                  <p className="text-xs text-slate-400">
-                    Your active commercial planning suite is now upgraded to Growth Plan. Official tax invoice is generated.
-                  </p>
-                </div>
-              )}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ==============================================================
-          TAX INVOICE VIEWER & PRINTING DIALOG
-      ============================================================== */}
-      <AnimatePresence>
-        {viewingPlatformInvoice && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto print:absolute print:inset-0 print:bg-white print:p-0">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-3xl bg-white text-slate-900 rounded-3xl overflow-hidden shadow-2xl p-8 sm:p-10 space-y-8 print:shadow-none print:rounded-none print:w-full print:max-w-none print:p-0"
-            >
-              {/* Top Action Ribbon (Hidden on Print) */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 print:hidden text-xs">
-                <span className="font-bold text-slate-500 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Official GST Tax Invoice (Australian Standard)</span>
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => window.print()}
-                    className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Print Invoice</span>
-                  </button>
-                  <button
-                    onClick={() => setViewingPlatformInvoice(null)}
-                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition-all cursor-pointer"
-                  >
-                    Close Invoice
-                  </button>
-                </div>
-              </div>
-
-              {/* Printable Invoice Header */}
-              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-                <div className="space-y-1">
-                  <div className="text-xl font-black tracking-tight text-blue-900">RangeCraft Retail Group Pty Ltd</div>
-                  <div className="text-xs text-slate-500 font-medium">ABN: 88 123 456 789 • Register # AU441920</div>
-                  <div className="text-xs text-slate-500">Suite 12, Floor 5, 100 Arthur Street, North Sydney NSW 2060</div>
-                  <div className="text-xs text-slate-500">Email: finance@rangecraft.au • Phone: 1300 123 456</div>
-                </div>
-                <div className="text-left sm:text-right space-y-1">
-                  <h1 className="text-2xl font-black text-slate-900">TAX INVOICE</h1>
-                  <div className="font-mono text-xs text-slate-700">Invoice ID: <strong>{viewingPlatformInvoice.id}</strong></div>
-                  <div className="text-xs text-slate-500">Date Issued: {viewingPlatformInvoice.date}</div>
-                  <div className="text-xs text-slate-500">Date Due: {viewingPlatformInvoice.dueDate}</div>
-                  <div className="inline-block mt-2 px-3 py-1 bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-bold rounded">
-                    PAID & SETTLED
-                  </div>
-                </div>
-              </div>
-
-              {/* Bill To Info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">BILLED TO / RECIPIENT</div>
-                  <div className="text-sm font-black text-slate-800 mt-1">{user?.displayName || 'Australian FMCG Merchant'}</div>
-                  <div className="text-xs text-slate-600 mt-0.5">{user?.companyName || 'Corporate Category Client'}</div>
-                  <div className="text-xs text-slate-500 mt-1 max-w-xs">{companyAddress}</div>
-                </div>
-                <div className="sm:text-right">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CLIENT TAX ID</div>
-                  <div className="text-xs font-mono font-bold text-slate-800 mt-1">ABN: {viewingPlatformInvoice.abn}</div>
-                  <div className="text-xs text-slate-500 mt-2">
-                    Payment Method: {viewingPlatformInvoice.paymentMethod === 'credit_card' ? 'Visa Direct Credit' : 'PayPal Instant Settlement'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Items Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b-2 border-slate-200 text-slate-500 uppercase text-[10px] font-bold">
-                      <th className="pb-3 text-left">Product / Service Description</th>
-                      <th className="pb-3 text-right">Qty</th>
-                      <th className="pb-3 text-right">Total AUD (inc. GST)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
-                    <tr>
-                      <td className="py-4 font-bold text-slate-900">{viewingPlatformInvoice.itemDescription}</td>
-                      <td className="py-4 text-right">1</td>
-                      <td className="py-4 text-right font-bold text-slate-900">${viewingPlatformInvoice.amountAud.toFixed(2)} inc. GST</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Bottom Totals */}
-              <div className="flex justify-end pt-4 border-t border-slate-200">
-                <div className="w-64 space-y-2 text-xs font-medium">
-                  <div className="flex justify-between text-sm font-black text-slate-950 pt-2">
-                    <span>Total Paid (inc. GST)</span>
-                    <span className="font-mono">${viewingPlatformInvoice.amountAud.toFixed(2)} AUD</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Compliance Remittance Note */}
-              <div className="text-[10px] text-slate-400 text-center space-y-1">
-                <p>This invoice is electronically certified. All billing satisfies Australian Taxation Office (ATO) GST-inclusive tax invoice criteria.</p>
-                <p>© 2026 RangeCraft AU. All rights reserved.</p>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ==============================================================
-          B2B CLIENT TRADE INVOICE PDF VIEWER MODAL
+          INVOICE VIEWER
       ============================================================== */}
       <AnimatePresence>
         {viewingTradeInvoice && (
@@ -1238,8 +519,8 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
                 <div className="space-y-1">
                   <div className="text-xl font-black tracking-tight text-emerald-800">{user?.displayName || 'Active Category Supplier'}</div>
-                  <div className="text-xs text-slate-500 font-bold">ABN: {companyAbn}</div>
-                  <div className="text-xs text-slate-500">{companyAddress}</div>
+                  <div className="text-xs text-slate-500 font-bold">ABN: {user?.abn || 'Not provided'}</div>
+                  <div className="text-xs text-slate-500">{user?.streetAddress || ''}</div>
                   <div className="text-xs text-slate-500">Contact: {user?.email}</div>
                 </div>
                 <div className="text-left sm:text-right space-y-1">

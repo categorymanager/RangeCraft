@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { ThemeMode, UserProfile } from '../types';
-import { canClaimFreeTrial, hasActivePaidSubscription } from '../utils/entitlements';
+import { canClaimFreeTrial, getTrialCountdown, hasActivePaidSubscription } from '../utils/entitlements';
 
 interface UserAccountMenuProps {
   user?: UserProfile | null;
@@ -45,28 +45,42 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
   const mobilePortalRef = useRef<HTMLDivElement>(null);
 
-  const effectiveEmail = user?.email || userEmail || 'Guest Session';
+  const isGuest = !user || user.uid === 'guest-local';
+  const effectiveEmail = !user
+    ? 'Guest Workspace (Saved Locally)'
+    : user.uid === 'guest-local'
+    ? 'Guest Mode (Unsynced)'
+    : user.email || userEmail || 'Commercial Account';
   const tier = user?.subscriptionTier || 'free_trial';
+  const trialCountdown = getTrialCountdown(user);
 
-  const tierBadge =
-    tier === 'enterprise_tier'
-      ? 'ENTERPRISE'
-      : tier === 'pro_planner'
-      ? 'PRO ACTIVE'
-      : tier === 'starter_plan'
-      ? 'STARTER'
-      : user
-      ? 'FREE FOREVER'
-      : 'GUEST';
+  const tierBadge = trialCountdown.isTrialing
+    ? `TRIAL · ${trialCountdown.badgeLabel.toUpperCase()}`
+    : tier === 'enterprise_tier'
+    ? 'ENTERPRISE'
+    : tier === 'pro_planner'
+    ? isGuest
+      ? 'GUEST · GROWTH'
+      : 'GROWTH ACTIVE'
+    : tier === 'starter_plan'
+    ? isGuest
+      ? 'GUEST · STARTER'
+      : 'STARTER'
+    : isGuest
+    ? 'GUEST MODE'
+    : 'FREE FOREVER';
 
-  const tierTitle =
-    tier === 'enterprise_tier'
-      ? 'Enterprise Portfolio Plan'
-      : tier === 'pro_planner'
-      ? 'Growth Plan ($149/mo inc. GST)'
-      : tier === 'starter_plan'
-      ? 'Starter Plan ($59/mo inc. GST)'
-      : 'Free Forever ($0)';
+  const tierTitle = trialCountdown.isTrialing
+    ? `14-Day Growth Trial · ${trialCountdown.badgeLabel}`
+    : tier === 'enterprise_tier'
+    ? 'Enterprise Portfolio Plan'
+    : tier === 'pro_planner'
+    ? 'Growth Plan ($149/mo inc. GST)'
+    : tier === 'starter_plan'
+    ? 'Starter Plan ($59/mo inc. GST)'
+    : isGuest
+    ? 'Guest Workspace (Local Storage)'
+    : 'Free Forever ($0)';
 
   const aiCreditsTotal = user?.unlimitedAi
     ? 'Unlimited'
@@ -100,21 +114,21 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
     tier === 'enterprise_tier'
       ? [
           { title: 'Up to 5,000+ SKUs', desc: 'Multi-brand teams and shared master calendars' },
-          { title: 'Unlimited AI Scenarios', desc: 'Priority strategist modeling & custom retail feeds' },
-          { title: 'Full JBP PPTX & PDF Exports', desc: 'Un-watermarked executive packs & custom SSO' },
+          { title: '1,000 AI Runs / Month', desc: 'Priority strategist modeling & custom retail feeds' },
+          { title: 'Full JBP PDF & Excel Exports', desc: 'Un-watermarked executive packs' },
         ]
       : tier === 'pro_planner'
       ? [
           { title: '1,000 Active SKUs', desc: 'Full 52-week master planner across categories' },
           { title: '150 AI Scenarios / Month', desc: 'Promo optimisation & Schedule Guard reslotting' },
-          { title: 'Un-watermarked JBP Decks', desc: 'Instant PowerPoint & Executive PDF downloads' },
+          { title: 'Un-watermarked JBP Decks', desc: 'Executive PDF & Excel downloads' },
           { title: '1-Click Schedule Guard', desc: 'Automated minimum hiatus compliance engine' },
         ]
       : tier === 'starter_plan'
       ? [
           { title: '150 Active SKUs', desc: 'Full 52-week promo planner & CSV import/export' },
           { title: '30 AI Scenarios / Month', desc: 'Upgradeable anytime with +50 AI Top-Up packs ($29)' },
-          { title: 'Clean Excel & CSV Exports', desc: 'Watermarked PPTX previews included' },
+          { title: 'Clean Excel & CSV Exports', desc: 'Clean PDF schedule export' },
         ]
       : [
           { title: '1 Active SKU Sandbox', desc: 'Interactive Q1 & Q2 preview & Margin Leak Audit' },
@@ -160,7 +174,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
       period: 'Quote',
       badge: tier === 'enterprise_tier' ? 'CURRENT' : 'Multi-Brand',
       isCurrent: tier === 'enterprise_tier',
-      features: ['Unlimited SKUs & Teams', 'Unlimited AI Scenarios', 'ERP / POS Data Integration'],
+      features: ['Unlimited SKUs & Teams', '1,000 AI Runs / Month', 'ERP / POS Data Integration'],
     },
   ];
 
@@ -175,13 +189,13 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <h4 className="font-bold text-sm tracking-tight truncate text-[#FFFFFF]">
-                {user ? effectiveEmail : 'Not signed in'}
+                {user && !isGuest ? effectiveEmail : 'Guest Workspace'}
               </h4>
               <span className="text-[11px] text-indigo-200 font-medium block truncate">
-                {user?.companyName || 'RangeCraft AU Workspace'}
+                {user?.companyName || (isGuest ? 'Saved locally on this device' : 'RangeCraft AU Workspace')}
               </span>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-[10px] font-bold tabular-nums">
                   <Crown className="w-3 h-3 text-amber-300" />
                   {tierTitle}
                 </span>
@@ -190,6 +204,11 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
                   {aiCreditsTotal}
                 </span>
               </div>
+              {trialCountdown.isTrialing && (
+                <p className="text-[11px] text-emerald-200 font-semibold mt-1.5 tabular-nums">
+                  {trialCountdown.detailLabel}
+                </p>
+              )}
             </div>
           </div>
 
@@ -496,9 +515,9 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
 
         <div className="hidden md:flex flex-col text-left leading-tight pr-1">
           <span className="text-[11px] font-bold truncate max-w-[110px]">
-            {user ? effectiveEmail.split('@')[0] : 'Account'}
+            {isGuest ? 'Guest' : effectiveEmail.split('@')[0]}
           </span>
-          <span className={`text-[9px] font-bold ${isOpen ? 'text-indigo-100' : 'text-emerald-600'}`}>
+          <span className={`text-[9px] font-bold tabular-nums ${isOpen ? 'text-indigo-100' : trialCountdown.urgency === 'warning' ? 'text-amber-600' : 'text-emerald-600'}`}>
             {tierBadge}
           </span>
         </div>

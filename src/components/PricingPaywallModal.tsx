@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { AI_TOPUP_PACK, PRICING_PLANS, upgradeSubscription } from '../lib/firebase';
+import { AI_TOPUP_PACK, PRICING_PLANS } from '../lib/firebase';
 import { UserProfile, SubscriptionTier, ThemeMode, CheckoutPlanType } from '../types';
-import { ONE_OFF_SERVICES } from '../data/adminAnalyticsData';
+import { ONE_OFF_SERVICES } from '../data/services';
 import { canClaimFreeTrial, hasActivePaidSubscription } from '../utils/entitlements';
 import {
   Check,
@@ -21,7 +21,7 @@ interface PricingPaywallModalProps {
   onClose: () => void;
   user: UserProfile | null;
   onUpgradeSuccess: (updatedProfile: UserProfile) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (isTrialIntent?: boolean) => void;
   currentTheme: ThemeMode;
   featureTriggered?: string;
   onLogCreatorTransaction?: (
@@ -55,7 +55,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
 }) => {
   const isLight = currentTheme.includes('light');
   const [modalMode, setModalMode] = useState<'subscriptions' | 'comparison' | 'one_off_services'>('subscriptions');
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
+  const billingCycle = 'monthly' as 'monthly' | 'annual'; // annual billing is not offered yet
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -79,39 +79,24 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
       return;
     }
 
+    if (tier === 'pro_planner' && trialEligible && (!user || user.uid === 'guest-local')) {
+      onClose();
+      onRequireAuth(true);
+      return;
+    }
+
     const planObj = PRICING_PLANS.find((p) => p.id === tier);
-    const priceAud = billingCycle === 'annual' ? (planObj?.annualPriceAud || 590) : (planObj?.priceAud || 59);
+    const priceAud = planObj?.priceAud || 59;
 
-    if (onStartCheckout) {
-      onClose();
-      onStartCheckout({
-        exportId: tier,
-        itemName: planObj?.name || (tier === 'starter_plan' ? 'Starter Plan' : 'Pro'),
-        priceAud,
-        planType: tier === 'starter_plan' ? 'starter_subscription' : 'pro_subscription',
-        billingCycle,
-        excludesGst: false,
-      });
-      return;
-    }
-
-    if (!user) {
-      onClose();
-      onRequireAuth();
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const updated = await upgradeSubscription(user.uid, tier, user.companyName);
-      setSuccessMessage(`Activated ${planObj?.name || 'Commercial Plan'}!`);
-      setTimeout(() => {
-        onUpgradeSuccess(updated);
-        onClose();
-      }, 1000);
-    } finally {
-      setLoading(false);
-    }
+    onClose();
+    onStartCheckout?.({
+      exportId: tier,
+      itemName: planObj?.name || 'Plan',
+      priceAud,
+      planType: tier === 'starter_plan' ? 'starter_subscription' : 'pro_subscription',
+      billingCycle: 'monthly',
+      excludesGst: false,
+    });
   };
 
   const handleBuyTopUp = () => {
@@ -246,41 +231,6 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
           {/* TAB 1: PLANS & AI TOP-UP */}
           {modalMode === 'subscriptions' && (
             <div className="space-y-6">
-              {/* Annual vs Monthly Toggle */}
-              <div className="flex justify-center">
-                <div
-                  className={`inline-flex items-center p-1 rounded-2xl border text-xs font-bold ${
-                    isLight ? 'bg-slate-100 border-slate-200' : 'bg-slate-900 border-slate-800'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle('annual')}
-                    className={`px-4 py-2 rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer ${
-                      billingCycle === 'annual' ? 'bg-[#4F46E5] text-[#FFFFFF]' : subText
-                    }`}
-                  >
-                    <span>Annual Billing</span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#10B981] text-[#FFFFFF] text-[9px] font-black">
-                      2 MONTHS FREE
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle('monthly')}
-                    className={`px-4 py-2 rounded-xl transition-colors cursor-pointer ${
-                      billingCycle === 'monthly'
-                        ? isLight
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'bg-slate-800 text-white'
-                        : subText
-                    }`}
-                  >
-                    Monthly Billing
-                  </button>
-                </div>
-              </div>
-
               {/* Tier Grid */}
               <div className={`grid grid-cols-1 md:grid-cols-2 ${visiblePlans.length <= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-5 items-stretch`}>
                 {visiblePlans.map((plan) => {
@@ -327,9 +277,6 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                                 / {billingCycle === 'annual' ? 'year' : 'mo'} inc. GST
                               </span>
                             </div>
-                            <p className="text-[11px] font-bold text-[#34D399] mt-1">
-                              {billingCycle === 'annual' ? '2 months free ($149/mo standard)' : 'Or $1,490/yr (2 months free)'}
-                            </p>
                           </div>
 
                           <ul className="space-y-2 text-xs text-[#E2E8F0] mb-6">
@@ -394,11 +341,6 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                                   {isFree ? 'inc. GST · Forever' : `/ ${billingCycle === 'annual' ? 'year' : 'mo'} inc. GST`}
                                 </span>
                               </div>
-                              {isStarter && (
-                                <p className="text-[11px] font-bold text-[#059669] dark:text-emerald-400 mt-1">
-                                  {billingCycle === 'annual' ? '2 months free ($59/mo standard)' : 'Or $590/yr (2 months free)'}
-                                </p>
-                              )}
                             </>
                           )}
                         </div>
@@ -469,7 +411,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                       <th className="p-4 font-bold">Capability</th>
                       <th className="p-4 font-bold text-center">Free Forever ($0)</th>
                       <th className="p-4 font-bold text-center text-[#4F46E5]">Starter ($59/mo)</th>
-                      <th className="p-4 font-bold text-center text-emerald-600">Pro ($149/mo)</th>
+                      <th className="p-4 font-bold text-center text-emerald-600">Growth ($149/mo)</th>
                       <th className="p-4 font-bold text-center text-blue-600">Enterprise (Custom)</th>
                     </tr>
                   </thead>
@@ -499,7 +441,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                       <td className="p-4 font-semibold">Exports &amp; Pitch Decks</td>
                       <td className="p-4 text-center">Watermarked PDF</td>
                       <td className="p-4 text-center font-bold">Clean PDF</td>
-                      <td className="p-4 text-center font-bold text-emerald-600">PPTX &amp; PDF JBP Packs</td>
+                      <td className="p-4 text-center font-bold text-emerald-600">PDF &amp; Excel JBP Packs</td>
                       <td className="p-4 text-center font-bold text-blue-600">Retailer Templates</td>
                     </tr>
                     <tr>
@@ -579,8 +521,8 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
               <span>
                 {trialEligible
-                  ? '14-day Pro confidence guarantee · Australian GST tax invoices with ABN generated automatically.'
-                  : 'Instant tier activation · Australian GST tax invoices with ABN generated automatically.'}
+                  ? '14-day Growth trial with no card needed · Payments by PayPal.'
+                  : 'Your plan activates once PayPal confirms payment.'}
               </span>
             </div>
             <span className={`text-[11px] font-semibold shrink-0 ${subText}`}>Major Supermarkets &amp; Chains Ready</span>

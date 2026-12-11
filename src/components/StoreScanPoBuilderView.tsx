@@ -24,31 +24,65 @@ import {
   ClipboardEdit,
   X,
   History,
+  Loader2,
+  ImagePlus,
+  Package,
+  FileText,
+  FileSpreadsheet,
+  Share2,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  Building2,
+  BookmarkCheck,
 } from 'lucide-react';
 import {
   Product,
   ScanCatalogueItem,
+  ScanDiscoverySource,
+  ScanEstimatedFields,
   ScanPoHistoryEntry,
   ScanPoLineItem,
   ScanPoOrderMetadata,
   ScanPoOrderMode,
   ScanSupplierGroup,
+  ScanSupplierProfile,
   ThemeMode,
 } from '../types';
 import {
+  UNASSIGNED_SUPPLIER_LABEL,
   convertRangeProductsToScanCatalogue,
+  findMatchingRangeProductAsScanItem,
+  findMatchingScanCatalogueItem,
+  findSupplierProfile,
   generatePoNumber,
   getDefaultDeliveryDate,
+  getDefaultIssueDate,
+  getSampleScanCatalogue,
   groupPoLinesBySupplier,
+  inferAuGroceryGstStatus,
+  isSameBarcode,
   loadScanCatalogue,
   loadScanPoDraft,
   loadScanPoHistory,
+  loadSupplierProfiles,
   normalizeBarcode,
   recordSupplierPoSnapshot,
   saveScanCatalogue,
   saveScanPoDraft,
   saveScanPoHistory,
+  saveSupplierProfiles,
+  upsertSupplierProfileList,
 } from '../data/scanCatalogueDefaults';
+import {
+  buildScanPoMailtoUrl,
+  buildScanPoShareText,
+  downloadScanPoCsv,
+  downloadScanPoExcel,
+  downloadScanPoPdf,
+} from '../utils/scanPoExport';
+import { markGuestLocalWorkDirty } from '../utils/guestMigration';
+import { safeFetch } from '../utils/api';
 import { ScanCatalogueImportModal } from './ScanCatalogueImportModal';
 import { ScanPoPrintSheet } from './ScanPoPrintSheet';
 import { ScanSupplierOrderHistoryModal } from './ScanSupplierOrderHistoryModal';
@@ -62,6 +96,88 @@ interface StoreScanPoBuilderViewProps {
 const SCAN_READER_ELEMENT_ID = 'rangecraft-html5-qrcode-reader';
 const SCAN_COOLDOWN_MS = 1500;
 
+interface LookupBarcodeResponse {
+  found: boolean;
+  barcode?: string;
+  source?: ScanDiscoverySource;
+  aiEnriched?: boolean;
+  message?: string;
+  item?: ScanCatalogueItem;
+}
+
+interface IdentifyPhotoResponse {
+  found: boolean;
+  source?: ScanDiscoverySource;
+  error?: string;
+  item?: ScanCatalogueItem;
+}
+
+function formatDiscoverySourceLabel(source?: ScanDiscoverySource): string {
+  switch (source) {
+    case 'openfoodfacts':
+      return 'Open Food Facts';
+    case 'upcitemdb':
+      return 'UPCitemdb';
+    case 'gemini_enrichment':
+      return 'AI Commercial Match';
+    case 'gemini_photo':
+      return 'Photo AI Match';
+    case 'rangecraft':
+      return 'RangeCraft Catalog';
+    case 'manual':
+      return 'Manual Entry';
+    case 'local':
+    default:
+      return 'Saved SKU';
+  }
+}
+
+async function compressImageSourceToJpegBase64(
+  source: HTMLVideoElement | Blob
+): Promise<{ imageBase64: string; mimeType: string }> {
+  const MAX_DIM = 1280;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Image processing canvas unavailable');
+  }
+
+  let width = 0;
+  let height = 0;
+
+  if (source instanceof HTMLVideoElement) {
+    width = source.videoWidth || 1280;
+    height = source.videoHeight || 720;
+    const scale = Math.min(1, MAX_DIM / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  } else {
+    const objectUrl = URL.createObjectURL(source);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Could not decode selected image'));
+        el.src = objectUrl;
+      });
+      width = img.naturalWidth || 1280;
+      height = img.naturalHeight || 720;
+      const scale = Math.min(1, MAX_DIM / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  return {
+    imageBase64: canvas.toDataURL('image/jpeg', 0.82),
+    mimeType: 'image/jpeg',
+  };
+}
+
 export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   currentTheme,
   rangeProducts,
@@ -69,24 +185,52 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
 }) => {
   const isLight = currentTheme.includes('light');
 
-  // Persistent Catalogue + PO Draft + Order History State
+  // Persistent Catalogue + PO Draft + Order History + Saved Supplier Directory
   const [catalogue, setCatalogue] = useState<ScanCatalogueItem[]>(() => loadScanCatalogue());
   const initialDraft = useMemo(() => loadScanPoDraft(), []);
   const [metadata, setMetadata] = useState<ScanPoOrderMetadata>(initialDraft.metadata);
   const [lines, setLines] = useState<ScanPoLineItem[]>(initialDraft.lines);
   const [orderHistory, setOrderHistory] = useState<ScanPoHistoryEntry[]>(() => loadScanPoHistory());
+  const [supplierProfiles, setSupplierProfiles] = useState<ScanSupplierProfile[]>(() =>
+    loadSupplierProfiles()
+  );
 
   useEffect(() => {
     saveScanCatalogue(catalogue);
+    if (catalogue.length > 0) {
+      markGuestLocalWorkDirty(true);
+    }
   }, [catalogue]);
 
   useEffect(() => {
     saveScanPoDraft({ metadata, lines });
+    if (lines.length > 0 || metadata.storeName.trim() || metadata.storeEmail.trim()) {
+      markGuestLocalWorkDirty(true);
+    }
   }, [metadata, lines]);
 
   useEffect(() => {
     saveScanPoHistory(orderHistory);
   }, [orderHistory]);
+
+  useEffect(() => {
+    saveSupplierProfiles(supplierProfiles);
+  }, [supplierProfiles]);
+
+  const handleLoadSampleScanCatalogue = () => {
+    const sampleItems = getSampleScanCatalogue();
+    setCatalogue((prev) => {
+      const existing = new Set(prev.map((c) => normalizeBarcode(c.barcode)));
+      const merged = [...prev];
+      sampleItems.forEach((item) => {
+        if (!existing.has(normalizeBarcode(item.barcode))) {
+          merged.push(item);
+        }
+      });
+      return merged;
+    });
+    showToast(`Loaded ${sampleItems.length} Sample Scan SKUs (marked Sample Data).`, 'info');
+  };
 
   // Camera & Audio Scanner Controls
   const [cameraActive, setCameraActive] = useState(false);
@@ -98,6 +242,16 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   const [torchOn, setTorchOn] = useState(false);
   const [audioBeepEnabled, setAudioBeepEnabled] = useState(true);
   const [scanFlashItem, setScanFlashItem] = useState<string | null>(null);
+
+  // Automatic 4-Step Lookup & Photo AI State
+  const [lookingUpBarcode, setLookingUpBarcode] = useState<string | null>(null);
+  const [lookupStageLabel, setLookupStageLabel] = useState<string>('Looking up barcode...');
+  const [lastNotFoundBarcode, setLastNotFoundBarcode] = useState<string | null>(null);
+  const inFlightLookupRef = useRef<Set<string>>(new Set());
+  const isLookupActiveRef = useRef(false);
+  const lookupSeqRef = useRef(0);
+  const activeLookupAbortRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const html5QrRef = useRef<Html5Qrcode | null>(null);
   const lastScannedRef = useRef<{ barcode: string; ts: number }>({ barcode: '', ts: 0 });
@@ -111,11 +265,28 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   const [quickBarcode, setQuickBarcode] = useState('');
   const [quickSku, setQuickSku] = useState('');
   const [quickName, setQuickName] = useState('');
+  const [quickBrand, setQuickBrand] = useState('');
+  const [quickUom, setQuickUom] = useState('');
   const [quickSupplier, setQuickSupplier] = useState('');
   const [quickSupplierEmail, setQuickSupplierEmail] = useState('');
-  const [quickPackSize, setQuickPackSize] = useState('12');
+  const [quickSupplierFax, setQuickSupplierFax] = useState('');
+  const [quickSupplierPhone, setQuickSupplierPhone] = useState('');
+  const [quickSupplierAbn, setQuickSupplierAbn] = useState('');
+  const [quickPackSize, setQuickPackSize] = useState('');
   const [quickUnitCost, setQuickUnitCost] = useState('');
   const [quickGst, setQuickGst] = useState(true);
+
+  // Inline draft buffers so supplier/cost/pack typing never loses focus mid-keystroke
+  const [supplierDrafts, setSupplierDrafts] = useState<Record<string, string>>({});
+  const [unitCostDrafts, setUnitCostDrafts] = useState<Record<string, string>>({});
+  const [packSizeDrafts, setPackSizeDrafts] = useState<Record<string, string>>({});
+
+  // Collapsible Buyer & Supplier Details + Save/Share menus
+  const [showMoreBuyerFields, setShowMoreBuyerFields] = useState(false);
+  const [expandedSupplierDetails, setExpandedSupplierDetails] = useState<Record<string, boolean>>({});
+  const [groupSupplierNameDrafts, setGroupSupplierNameDrafts] = useState<Record<string, string>>({});
+  const [shareMenuTarget, setShareMenuTarget] = useState<string | null>(null);
+  const [showAllShareMenu, setShowAllShareMenu] = useState(false);
 
   // Import Modal + History Modal + Supplier Tabs + Print/Email Popover
   const [isImporterOpen, setIsImporterOpen] = useState(false);
@@ -128,8 +299,25 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   // Refs for clean latest-state access inside scanner callback
   const catalogueRef = useRef(catalogue);
   catalogueRef.current = catalogue;
+  const rangeProductsRef = useRef(rangeProducts);
+  rangeProductsRef.current = rangeProducts;
   const audioBeepRef = useRef(audioBeepEnabled);
   audioBeepRef.current = audioBeepEnabled;
+  const supplierProfilesRef = useRef(supplierProfiles);
+  supplierProfilesRef.current = supplierProfiles;
+
+  // Known suppliers across saved supplier directory, on-device catalogue, PO lines, and RangeCraft SKUs
+  const knownSuppliers = useMemo(() => {
+    const set = new Set<string>();
+    supplierProfiles.forEach((p) => p.supplierName?.trim() && set.add(p.supplierName.trim()));
+    catalogue.forEach((c) => c.supplierName?.trim() && set.add(c.supplierName.trim()));
+    lines.forEach((l) => l.supplierName?.trim() && set.add(l.supplierName.trim()));
+    rangeProducts.forEach((p) => p.supplierBrand?.trim() && set.add(p.supplierBrand.trim()));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [supplierProfiles, catalogue, lines, rangeProducts]);
+
+  const knownSuppliersRef = useRef<string[]>(knownSuppliers);
+  knownSuppliersRef.current = knownSuppliers;
 
   // Auto-focus manual/HID scanner field on desktop mount (avoid hijacking mobile virtual keyboard unnecessarily)
   useEffect(() => {
@@ -175,12 +363,31 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     }, 1800);
   }, []);
 
+  const upsertCatalogueItem = useCallback((item: ScanCatalogueItem) => {
+    const normalized = normalizeBarcode(item.barcode);
+    const stamped: ScanCatalogueItem = {
+      ...item,
+      barcode: normalized,
+      updatedAt: new Date().toISOString(),
+    };
+    setCatalogue((prev) => {
+      const idx = prev.findIndex((i) => isSameBarcode(i.barcode, normalized));
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...prev[idx], ...stamped };
+        return next;
+      }
+      return [stamped, ...prev];
+    });
+  }, []);
+
   const addCatalogueItemToPo = useCallback(
-    (item: ScanCatalogueItem) => {
+    (item: ScanCatalogueItem, customToast?: string) => {
+      const savedSup = item.supplierName
+        ? findSupplierProfile(supplierProfilesRef.current, item.supplierName)
+        : undefined;
       setLines((prev) => {
-        const existingIdx = prev.findIndex(
-          (l) => normalizeBarcode(l.barcode) === normalizeBarcode(item.barcode)
-        );
+        const existingIdx = prev.findIndex((l) => isSameBarcode(l.barcode, item.barcode));
         if (existingIdx >= 0) {
           const next = [...prev];
           next[existingIdx] = {
@@ -194,18 +401,32 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
           barcode: item.barcode,
           sku: item.sku,
           name: item.name,
-          supplierName: item.supplierName,
-          supplierEmail: item.supplierEmail || '',
+          brand: item.brand,
+          uomLabel: item.uomLabel,
+          category: item.category,
+          imageUrl: item.imageUrl,
+          supplierName: item.supplierName?.trim() || '',
+          supplierEmail: item.supplierEmail || savedSup?.supplierEmail || '',
+          supplierFax: item.supplierFax || savedSup?.supplierFax || '',
+          supplierPhone: item.supplierPhone || savedSup?.supplierPhone || '',
+          supplierAbn: item.supplierAbn || savedSup?.supplierAbn || '',
+          supplierContact: item.supplierContact || savedSup?.supplierContact || '',
+          supplierAccountNumber:
+            item.supplierAccountNumber || savedSup?.supplierAccountNumber || '',
+          supplierAddress: item.supplierAddress || savedSup?.supplierAddress || '',
           packSize: Math.max(1, item.packSize || 1),
           unitCostExGst: Math.max(0, item.unitCostExGst || 0),
           cartonQty: 1,
           gstApplicable: item.gstApplicable,
+          source: item.source,
+          estimatedFields: item.estimatedFields,
+          aiNotes: item.aiNotes,
         };
         return [newLine, ...prev];
       });
       playBeep();
       triggerScanFlash(item.name);
-      showToast(`Added +1 ctn: ${item.name}`, 'success');
+      showToast(customToast || `Added +1 ctn: ${item.name}`, 'success');
     },
     [playBeep, triggerScanFlash, showToast]
   );
@@ -215,23 +436,50 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     setQuickBarcode(normalized);
     setQuickSku(normalized ? `SKU-${normalized.slice(-5)}` : '');
     setQuickName('');
+    setQuickBrand('');
+    setQuickUom('');
     setQuickSupplier('');
     setQuickSupplierEmail('');
-    setQuickPackSize('12');
+    setQuickSupplierFax('');
+    setQuickSupplierPhone('');
+    setQuickSupplierAbn('');
+    setQuickPackSize('');
     setQuickUnitCost('');
     setQuickGst(true);
     setShowQuickAdd(true);
   }, []);
 
+  const cancelActiveLookup = useCallback(() => {
+    const barcodeToPreFill = lookingUpBarcode;
+    lookupSeqRef.current += 1;
+    try {
+      activeLookupAbortRef.current?.abort();
+    } catch {}
+    activeLookupAbortRef.current = null;
+    inFlightLookupRef.current.clear();
+    isLookupActiveRef.current = false;
+    setLookingUpBarcode(null);
+    if (barcodeToPreFill && barcodeToPreFill !== 'Product Photo') {
+      setLastNotFoundBarcode(barcodeToPreFill);
+      openQuickAddForBarcode(barcodeToPreFill);
+    }
+    showToast('Barcode lookup cancelled — you can retry, use Photo AI, or add manually.', 'info');
+  }, [lookingUpBarcode, openQuickAddForBarcode, showToast]);
+
   const processScannedBarcode = useCallback(
-    (rawCode: string, fromCamera: boolean) => {
+    async (rawCode: string, fromCamera: boolean) => {
       const normalized = normalizeBarcode(rawCode);
       if (!normalized) return;
+
+      // Do not queue extra camera frame decodes while an external lookup is actively running
+      if (fromCamera && isLookupActiveRef.current) {
+        return;
+      }
 
       if (fromCamera) {
         const now = Date.now();
         if (
-          lastScannedRef.current.barcode === normalized &&
+          isSameBarcode(lastScannedRef.current.barcode, normalized) &&
           now - lastScannedRef.current.ts < SCAN_COOLDOWN_MS
         ) {
           return;
@@ -239,20 +487,225 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
         lastScannedRef.current = { barcode: normalized, ts: now };
       }
 
-      const match = catalogueRef.current.find(
-        (c) => normalizeBarcode(c.barcode) === normalized || c.sku.toLowerCase() === normalized.toLowerCase()
-      );
+      // STEP 1A: Fastest check — saved on-device catalogue (EAN-13 / EAN-8 / UPC-A / leading zeros)
+      const localMatch = findMatchingScanCatalogueItem(catalogueRef.current, normalized);
+      if (localMatch) {
+        setLastNotFoundBarcode(null);
+        addCatalogueItemToPo(localMatch);
+        return;
+      }
 
-      if (match) {
-        addCatalogueItemToPo(match);
-      } else {
-        playBeep();
+      // STEP 1B: Live RangeCraft product catalog check (even if user has not manually clicked Sync yet)
+      const rangeMatch = findMatchingRangeProductAsScanItem(rangeProductsRef.current, normalized);
+      if (rangeMatch) {
+        setLastNotFoundBarcode(null);
+        upsertCatalogueItem(rangeMatch);
+        addCatalogueItemToPo(
+          rangeMatch,
+          `Matched ${rangeMatch.name} from RangeCraft Catalog & added to PO.`
+        );
+        return;
+      }
+
+      // Guard against duplicate in-flight API calls
+      if (inFlightLookupRef.current.has(normalized) || isLookupActiveRef.current) {
+        return;
+      }
+
+      const seq = ++lookupSeqRef.current;
+      const controller = new AbortController();
+      activeLookupAbortRef.current = controller;
+      isLookupActiveRef.current = true;
+      inFlightLookupRef.current.add(normalized);
+      playBeep();
+      setLastNotFoundBarcode(null);
+      setLookingUpBarcode(normalized);
+      setLookupStageLabel('Looking up product name, brand, UOM & barcode...');
+
+      try {
+        // STEP 2 & STEP 3: Public Barcode DB Lookup + Packaging Normalization (No Unconfirmed Supplier Guessing)
+        const result = await safeFetch<LookupBarcodeResponse>('/api/scan/lookup-barcode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          timeoutMs: 12000,
+          signal: controller.signal,
+          body: JSON.stringify({
+            barcode: normalized,
+          }),
+        });
+
+        if (lookupSeqRef.current !== seq) return;
+
+        if (result.found && result.item) {
+          const discoveredItem: ScanCatalogueItem = {
+            ...result.item,
+            barcode: normalizeBarcode(result.item.barcode || normalized),
+            supplierName: '',
+            supplierEmail: '',
+            supplierFax: '',
+            supplierPhone: '',
+            supplierAbn: '',
+            supplierContact: '',
+            supplierAccountNumber: '',
+            supplierAddress: '',
+            packSize: Math.max(1, result.item.packSize || 1),
+            unitCostExGst: 0,
+            source: result.source || result.item.source || 'openfoodfacts',
+            estimatedFields: result.item.estimatedFields || {
+              supplier: true,
+              unitCost: true,
+              packSize: true,
+              gst: true,
+            },
+            updatedAt: new Date().toISOString(),
+          };
+
+          // STEP 4: Auto-save discovered barcode & identity to device DB & add to PO with blank supplier/cost fields
+          upsertCatalogueItem(discoveredItem);
+          const sourceLabel = formatDiscoverySourceLabel(discoveredItem.source);
+          addCatalogueItemToPo(
+            discoveredItem,
+            `Added ${discoveredItem.name} (${sourceLabel}) — enter supplier & cost to finish PO.`
+          );
+          setShowQuickAdd(false);
+          setLastNotFoundBarcode(null);
+          return;
+        }
+
+        // Not found in public barcode registries -> offer Photo AI + pre-filled Quick Add
+        setLastNotFoundBarcode(normalized);
         openQuickAddForBarcode(normalized);
-        showToast(`Barcode ${normalized} not found — complete Quick Add below.`, 'info');
+        showToast(
+          result.message ||
+            `Barcode ${normalized} isn't in public registries — snap a product photo for AI or complete Quick Add.`,
+          'info'
+        );
+      } catch (err: any) {
+        if (lookupSeqRef.current !== seq) return;
+        setLastNotFoundBarcode(normalized);
+        openQuickAddForBarcode(normalized);
+        showToast(
+          err?.message || `Lookup failed for ${normalized} — snap a photo or add details manually.`,
+          'info'
+        );
+      } finally {
+        inFlightLookupRef.current.delete(normalized);
+        if (lookupSeqRef.current === seq) {
+          activeLookupAbortRef.current = null;
+          isLookupActiveRef.current = false;
+          setLookingUpBarcode(null);
+        }
       }
     },
-    [addCatalogueItemToPo, openQuickAddForBarcode, playBeep, showToast]
+    [
+      addCatalogueItemToPo,
+      openQuickAddForBarcode,
+      playBeep,
+      showToast,
+      upsertCatalogueItem,
+    ]
   );
+
+  const runPhotoIdentification = useCallback(
+    async (imageSource: HTMLVideoElement | Blob, targetBarcode?: string) => {
+      const labelCode = targetBarcode || 'Product Photo';
+      const seq = ++lookupSeqRef.current;
+      try {
+        activeLookupAbortRef.current?.abort();
+      } catch {}
+      const controller = new AbortController();
+      activeLookupAbortRef.current = controller;
+      isLookupActiveRef.current = true;
+      setLookingUpBarcode(labelCode);
+      setLookupStageLabel('Analyzing product label with Gemini Vision AI...');
+
+      try {
+        const { imageBase64, mimeType } = await compressImageSourceToJpegBase64(imageSource);
+        const result = await safeFetch<IdentifyPhotoResponse>('/api/scan/identify-photo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          timeoutMs: 20000,
+          signal: controller.signal,
+          body: JSON.stringify({
+            imageBase64,
+            mimeType,
+            barcode: targetBarcode || undefined,
+          }),
+        });
+
+        if (lookupSeqRef.current !== seq) return;
+
+        if (result.found && result.item) {
+          const identifiedItem: ScanCatalogueItem = {
+            ...result.item,
+            barcode: normalizeBarcode(result.item.barcode || targetBarcode || `PHOTO-${Date.now().toString().slice(-8)}`),
+            supplierName: '',
+            supplierEmail: '',
+            supplierFax: '',
+            supplierPhone: '',
+            supplierAbn: '',
+            supplierContact: '',
+            supplierAccountNumber: '',
+            supplierAddress: '',
+            packSize: Math.max(1, result.item.packSize || 1),
+            unitCostExGst: 0,
+            source: 'gemini_photo',
+            estimatedFields: result.item.estimatedFields || {
+              supplier: true,
+              unitCost: true,
+              packSize: true,
+              gst: true,
+            },
+            updatedAt: new Date().toISOString(),
+          };
+          upsertCatalogueItem(identifiedItem);
+          addCatalogueItemToPo(
+            identifiedItem,
+            `Identified ${identifiedItem.name} — enter supplier & unit cost below.`
+          );
+          setShowQuickAdd(false);
+          setLastNotFoundBarcode(null);
+        } else {
+          showToast(
+            result.error || 'Could not identify the product from that photo. Try a clearer front-label shot.',
+            'info'
+          );
+        }
+      } catch (err: any) {
+        if (lookupSeqRef.current !== seq) return;
+        showToast(
+          err?.message || 'Photo identification failed. Check connection or enter details in Quick Add.',
+          'info'
+        );
+      } finally {
+        if (lookupSeqRef.current === seq) {
+          activeLookupAbortRef.current = null;
+          isLookupActiveRef.current = false;
+          setLookingUpBarcode(null);
+        }
+      }
+    },
+    [addCatalogueItemToPo, showToast, upsertCatalogueItem]
+  );
+
+  const handleCaptureCameraPhoto = async () => {
+    const readerEl = document.getElementById(SCAN_READER_ELEMENT_ID);
+    const videoEl = readerEl?.querySelector('video');
+    if (!videoEl || videoEl.readyState < 2) {
+      showToast('Camera feed is still warming up — or use Upload / Photo AI instead.', 'info');
+      return;
+    }
+    const hintBarcode = lastNotFoundBarcode || normalizeBarcode(quickBarcode) || undefined;
+    await runPhotoIdentification(videoEl, hintBarcode);
+  };
+
+  const handlePhotoFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const hintBarcode = lastNotFoundBarcode || normalizeBarcode(quickBarcode) || undefined;
+    await runPhotoIdentification(file, hintBarcode);
+  };
 
   const stopCamera = useCallback(async () => {
     const qr = html5QrRef.current;
@@ -288,18 +741,28 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
       await stopCamera();
       return;
     }
+    if (cameraStatus === 'starting') return;
 
+    await stopCamera();
     setCameraErrorMsg('');
     setCameraStatus('starting');
 
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setCameraStatus('restricted');
-      setCameraErrorMsg('Camera access unavailable in this browser or iframe preview.');
+      setCameraErrorMsg(
+        'Camera API unavailable in this browser context. Allow camera access or use Upload Product Photo (AI ID) below.'
+      );
       return;
     }
 
-    try {
-      const qr = new Html5Qrcode(SCAN_READER_ELEMENT_ID, {
+    const scanConfig = {
+      fps: 10,
+      qrbox: { width: 250, height: 130 },
+      aspectRatio: 1.6,
+    };
+
+    const createQrInstance = () =>
+      new Html5Qrcode(SCAN_READER_ELEMENT_ID, {
         formatsToSupport: [
           Html5QrcodeSupportedFormats.EAN_13,
           Html5QrcodeSupportedFormats.EAN_8,
@@ -309,25 +772,50 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
         ],
         verbose: false,
       });
-      html5QrRef.current = qr;
 
-      await qr.start(
-        { facingMode: 'environment' },
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 130 },
-          aspectRatio: 1.6,
-        },
-        (decodedText) => {
-          processScannedBarcode(decodedText, true);
-        },
-        () => {
-          // Per-frame non-match is normal while scanning
+    const onDecode = (decodedText: string) => {
+      processScannedBarcode(decodedText, true);
+    };
+
+    let qr = createQrInstance();
+    html5QrRef.current = qr;
+
+    try {
+      try {
+        await qr.start({ facingMode: 'environment' }, scanConfig, onDecode, () => {});
+      } catch (primaryErr: any) {
+        const primaryMsg = String(primaryErr?.message || primaryErr || '').toLowerCase();
+        const isExplicitDeny =
+          primaryMsg.includes('notallowed') ||
+          primaryMsg.includes('permission denied') ||
+          primaryMsg.includes('dismissed');
+
+        if (isExplicitDeny) {
+          throw primaryErr;
         }
-      );
+
+        // Fallback for laptops/devices without a rear 'environment' camera
+        try {
+          qr.clear();
+        } catch {}
+        qr = createQrInstance();
+        html5QrRef.current = qr;
+
+        const devices = await Html5Qrcode.getCameras().catch(() => []);
+        if (devices && devices.length > 0) {
+          const preferred =
+            devices.find((d) => /back|rear|environment/i.test(d.label)) || devices[0];
+          await qr.start(preferred.id, scanConfig, onDecode, () => {});
+        } else {
+          await qr.start({ facingMode: 'user' }, scanConfig, onDecode, () => {});
+        }
+      }
 
       setCameraActive(true);
       setCameraStatus('active');
+      try {
+        localStorage.setItem('rangecraft_camera_granted', 'true');
+      } catch {}
 
       // Inspect torch capability safely
       try {
@@ -339,134 +827,181 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
       }
     } catch (err: any) {
       const msg = String(err?.message || err || '');
-      const isPermissionOrIframe =
-        msg.toLowerCase().includes('permission') ||
-        msg.toLowerCase().includes('notallowed') ||
-        msg.toLowerCase().includes('denied') ||
-        msg.toLowerCase().includes('policy') ||
-        msg.toLowerCase().includes('notfound');
-      setCameraStatus(isPermissionOrIframe ? 'restricted' : 'error');
-      setCameraErrorMsg(
-        isPermissionOrIframe
-          ? 'Camera blocked by browser permission or preview iframe. Use Bluetooth/Manual search or Simulate Scan below.'
-          : msg || 'Unable to start camera viewfinder.'
-      );
+      const lower = msg.toLowerCase();
+      const isPermissionOrPolicy =
+        lower.includes('permission') ||
+        lower.includes('notallowed') ||
+        lower.includes('denied') ||
+        lower.includes('policy');
+      const isNoCamera = lower.includes('notfound') || lower.includes('requested device not found');
+
+      try {
+        qr.clear();
+      } catch {}
       html5QrRef.current = null;
       setCameraActive(false);
+      setCameraStatus(isPermissionOrPolicy || isNoCamera ? 'restricted' : 'error');
+      setCameraErrorMsg(
+        isPermissionOrPolicy
+          ? 'Camera permission is currently denied in browser settings. Click the camera icon in your address bar to allow access, then tap Start Camera again.'
+          : isNoCamera
+          ? 'No camera device detected. Connect a webcam or use Bluetooth/Manual search or Upload Product Photo below.'
+          : msg || 'Unable to start camera viewfinder.'
+      );
     }
   };
 
-  const handleToggleTorch = async () => {
-    const qr = html5QrRef.current;
-    if (!qr || !torchSupported) return;
+  // Auto-start camera on mount if permission was previously granted and saved in memory
+  useEffect(() => {
+    let t: number | undefined;
     try {
-      const caps = qr.getRunningTrackCameraCapabilities();
-      const torchFeature = caps?.torchFeature?.();
-      if (torchFeature?.isSupported?.()) {
-        const nextState = !torchOn;
-        await torchFeature.apply(nextState);
-        setTorchOn(nextState);
+      if (localStorage.getItem('rangecraft_camera_granted') === 'true') {
+        t = window.setTimeout(() => {
+          startCamera();
+        }, 500);
       }
-    } catch {
-      showToast('Torch control is not supported on this device camera.', 'info');
-    }
-  };
+    } catch {}
+    return () => {
+      if (t) window.clearTimeout(t);
+      stopCamera();
+    };
+  }, [stopCamera]);
 
-  // Search Dropdown Results
-  const searchMatches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return catalogue.slice(0, 6);
-    return catalogue
-      .filter(
-        (item) =>
-          item.barcode.toLowerCase().includes(q) ||
-          item.sku.toLowerCase().includes(q) ||
-          item.name.toLowerCase().includes(q) ||
-          item.supplierName.toLowerCase().includes(q)
-      )
-      .slice(0, 8);
-  }, [catalogue, searchQuery]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = searchQuery.trim();
-    if (!raw) return;
-
-    const exactBarcodeOrSku = catalogue.find(
-      (c) => normalizeBarcode(c.barcode) === normalizeBarcode(raw) || c.sku.toLowerCase() === raw.toLowerCase()
-    );
-
-    if (exactBarcodeOrSku) {
-      addCatalogueItemToPo(exactBarcodeOrSku);
-      setSearchQuery('');
-      return;
-    }
-
-    if (searchMatches.length === 1) {
-      addCatalogueItemToPo(searchMatches[0]);
-      setSearchQuery('');
-      return;
-    }
-
-    if (/^\d{6,14}$/.test(normalizeBarcode(raw))) {
-      processScannedBarcode(raw, false);
-      setSearchQuery('');
-      return;
-    }
-
-    if (searchMatches.length > 0) {
-      addCatalogueItemToPo(searchMatches[0]);
-      setSearchQuery('');
-    } else {
-      openQuickAddForBarcode(raw);
-      setSearchQuery('');
-    }
-  };
-
-  const handleSimulateRandomScan = () => {
-    if (catalogue.length === 0) return;
-    const picked = catalogue[Math.floor(Math.random() * catalogue.length)];
-    addCatalogueItemToPo(picked);
-  };
-
-  const handleSaveQuickAdd = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveQuickAdd = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     const barcode = normalizeBarcode(quickBarcode);
-    const name = quickName.trim();
-    const supplierName = quickSupplier.trim();
-    const unitCostExGst = parseFloat(quickUnitCost);
-    const packSize = Math.max(1, parseInt(quickPackSize, 10) || 1);
-
-    if (!barcode || !name || !supplierName || Number.isNaN(unitCostExGst)) {
-      showToast('Please enter Barcode, Product Name, Supplier Name, and Unit Cost.', 'info');
+    if (!barcode) {
+      showToast('Please provide a valid barcode.', 'info');
       return;
+    }
+    const sku = quickSku.trim() || `SKU-${barcode.slice(-5)}`;
+    const baseName = quickName.trim() || `Item ${sku}`;
+    const uom = quickUom.trim();
+    const name = uom && !baseName.toLowerCase().includes(uom.toLowerCase()) ? `${baseName} ${uom}` : baseName;
+    const packRaw = Number(quickPackSize);
+    const packSize = quickPackSize.trim() && !isNaN(packRaw) && packRaw >= 1 ? Math.round(packRaw) : 1;
+    const parsedCost = quickUnitCost.trim() === '' ? 0 : parseFloat(quickUnitCost);
+    if (isNaN(parsedCost) || parsedCost < 0) {
+      showToast('Please enter a valid unit cost.', 'info');
+      return;
+    }
+
+    const trimmedSupplier = quickSupplier.trim();
+    const savedSup = trimmedSupplier ? findSupplierProfile(supplierProfiles, trimmedSupplier) : undefined;
+    const resolvedEmail = quickSupplierEmail.trim() || savedSup?.supplierEmail || '';
+    const resolvedFax = quickSupplierFax.trim() || savedSup?.supplierFax || '';
+    const resolvedPhone = quickSupplierPhone.trim() || savedSup?.supplierPhone || '';
+    const resolvedAbn = quickSupplierAbn.trim() || savedSup?.supplierAbn || '';
+
+    if (trimmedSupplier) {
+      setSupplierProfiles((prev) =>
+        upsertSupplierProfileList(prev, {
+          supplierName: trimmedSupplier,
+          supplierEmail: resolvedEmail,
+          supplierFax: resolvedFax,
+          supplierPhone: resolvedPhone,
+          supplierAbn: resolvedAbn,
+        })
+      );
     }
 
     const newItem: ScanCatalogueItem = {
       barcode,
-      sku: quickSku.trim() || barcode,
+      sku,
       name,
-      supplierName,
-      supplierEmail: quickSupplierEmail.trim(),
+      brand: quickBrand.trim() || undefined,
+      uomLabel: uom || undefined,
+      supplierName: trimmedSupplier,
+      supplierEmail: resolvedEmail,
+      supplierFax: resolvedFax,
+      supplierPhone: resolvedPhone,
+      supplierAbn: resolvedAbn,
       packSize,
-      unitCostExGst: Math.max(0, Number(unitCostExGst.toFixed(2))),
+      unitCostExGst: Math.max(0, Number(parsedCost.toFixed(2))),
       gstApplicable: quickGst,
+      source: 'manual',
+      estimatedFields:
+        !trimmedSupplier || quickUnitCost.trim() === '' || quickPackSize.trim() === ''
+          ? {
+              supplier: !trimmedSupplier,
+              unitCost: quickUnitCost.trim() === '',
+              packSize: quickPackSize.trim() === '',
+            }
+          : undefined,
       updatedAt: new Date().toISOString(),
     };
 
-    setCatalogue((prev) => {
-      const idx = prev.findIndex((i) => normalizeBarcode(i.barcode) === barcode);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = newItem;
-        return next;
-      }
-      return [newItem, ...prev];
-    });
-
-    addCatalogueItemToPo(newItem);
+    upsertCatalogueItem(newItem);
+    addCatalogueItemToPo(newItem, `Saved & added to PO: ${newItem.name}`);
     setShowQuickAdd(false);
+    setLastNotFoundBarcode(null);
     setQuickBarcode('');
+  };
+
+  const handleToggleTorch = async () => {
+    const qr = html5QrRef.current;
+    if (!qr || !cameraActive) return;
+    try {
+      const nextState = !torchOn;
+      await qr.applyVideoConstraints({
+        advanced: [{ torch: nextState } as any],
+      });
+      setTorchOn(nextState);
+    } catch {
+      showToast('Torch mode not supported on this device/camera.', 'info');
+    }
+  };
+
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return catalogue.slice(0, 20);
+    return catalogue.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.sku.toLowerCase().includes(q) ||
+        c.barcode.toLowerCase().includes(q) ||
+        (c.brand && c.brand.toLowerCase().includes(q)) ||
+        (c.supplierName && c.supplierName.toLowerCase().includes(q))
+    );
+  }, [catalogue, searchQuery]);
+
+  const handleSearchSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+
+    const normalizedQ = normalizeBarcode(q);
+    // Run full 4-step pipeline when code looks like a barcode/SKU or has no spaces
+    if (/^[\d-]+$/.test(normalizedQ) || q.split(/\s+/).length === 1) {
+      setSearchQuery('');
+      await processScannedBarcode(q, false);
+      return;
+    }
+
+    // Text name search fallback: match top search result if unambiguous, otherwise open Quick Add with query as product name
+    const topMatch = searchMatches[0];
+    if (topMatch) {
+      addCatalogueItemToPo(topMatch);
+      setSearchQuery('');
+    } else {
+      const gstGuess = inferAuGroceryGstStatus(q);
+      setQuickBarcode(`MANUAL-${Date.now().toString().slice(-6)}`);
+      setQuickSku('');
+      setQuickName(q);
+      setQuickBrand('');
+      setQuickUom('');
+      setQuickGst(gstGuess.gstApplicable);
+      setShowQuickAdd(true);
+    }
+  };
+
+  const handleSimulateRandomScan = () => {
+    if (catalogue.length === 0) {
+      showToast('No items in catalogue to simulate scan. Add a product first.', 'info');
+      return;
+    }
+    const rand = catalogue[Math.floor(Math.random() * catalogue.length)];
+    processScannedBarcode(rand.barcode, false);
   };
 
   // Catalogue Merge/Replace & RangeCraft Sync
@@ -516,8 +1051,11 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     showToast(`Synced ${converted.length} RangeCraft SKUs into Scan & Order catalogue.`, 'success');
   };
 
-  // Supplier Auto-Grouping & Totals
-  const supplierGroups = useMemo<ScanSupplierGroup[]>(() => groupPoLinesBySupplier(lines), [lines]);
+  // Supplier Auto-Grouping & Totals (merges saved local supplier directory details)
+  const supplierGroups = useMemo<ScanSupplierGroup[]>(
+    () => groupPoLinesBySupplier(lines, supplierProfiles),
+    [lines, supplierProfiles]
+  );
 
   useEffect(() => {
     if (
@@ -549,7 +1087,281 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     );
   }, [supplierGroups]);
 
-  // Line Item Mutations
+  // Line Item Mutations + Catalogue & Supplier Directory Sync
+  const syncLineUpdatesToCatalogue = useCallback(
+    (
+      targetLine: ScanPoLineItem,
+      updates: Partial<ScanPoLineItem>,
+      nextEstimated: ScanEstimatedFields | undefined
+    ) => {
+      setCatalogue((prev) =>
+        prev.map((item) => {
+          if (!isSameBarcode(item.barcode, targetLine.barcode)) return item;
+          return {
+            ...item,
+            supplierName: updates.supplierName !== undefined ? updates.supplierName : item.supplierName,
+            supplierEmail:
+              updates.supplierEmail !== undefined ? updates.supplierEmail : item.supplierEmail,
+            supplierFax:
+              updates.supplierFax !== undefined ? updates.supplierFax : item.supplierFax,
+            supplierPhone:
+              updates.supplierPhone !== undefined ? updates.supplierPhone : item.supplierPhone,
+            supplierAbn:
+              updates.supplierAbn !== undefined ? updates.supplierAbn : item.supplierAbn,
+            supplierContact:
+              updates.supplierContact !== undefined ? updates.supplierContact : item.supplierContact,
+            supplierAccountNumber:
+              updates.supplierAccountNumber !== undefined
+                ? updates.supplierAccountNumber
+                : item.supplierAccountNumber,
+            supplierAddress:
+              updates.supplierAddress !== undefined ? updates.supplierAddress : item.supplierAddress,
+            packSize: updates.packSize !== undefined ? updates.packSize : item.packSize,
+            unitCostExGst:
+              updates.unitCostExGst !== undefined ? updates.unitCostExGst : item.unitCostExGst,
+            gstApplicable:
+              updates.gstApplicable !== undefined ? updates.gstApplicable : item.gstApplicable,
+            estimatedFields: nextEstimated,
+            updatedAt: new Date().toISOString(),
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const updateLineFields = useCallback(
+    (
+      id: string,
+      updates: Partial<ScanPoLineItem>,
+      confirmedKeys: Array<keyof ScanEstimatedFields>
+    ) => {
+      let targetLine: ScanPoLineItem | undefined;
+      const resolvedUpdates: Partial<ScanPoLineItem> = { ...updates };
+      let nextEstimated: ScanEstimatedFields | undefined;
+
+      // Auto-populate ONLY from saved local Supplier Directory or saved device catalogue (never guessed)
+      if (updates.supplierName !== undefined) {
+        const cleanSup = updates.supplierName.trim();
+        resolvedUpdates.supplierName = cleanSup;
+        if (cleanSup) {
+          const profile = findSupplierProfile(supplierProfilesRef.current, cleanSup);
+          const matchedCat = catalogueRef.current.find(
+            (c) => c.supplierName.trim().toLowerCase() === cleanSup.toLowerCase()
+          );
+          if (profile) {
+            if (!updates.supplierEmail && profile.supplierEmail) {
+              resolvedUpdates.supplierEmail = profile.supplierEmail;
+            }
+            if (!updates.supplierFax && profile.supplierFax) {
+              resolvedUpdates.supplierFax = profile.supplierFax;
+            }
+            if (!updates.supplierPhone && profile.supplierPhone) {
+              resolvedUpdates.supplierPhone = profile.supplierPhone;
+            }
+            if (!updates.supplierAbn && profile.supplierAbn) {
+              resolvedUpdates.supplierAbn = profile.supplierAbn;
+            }
+            if (!updates.supplierContact && profile.supplierContact) {
+              resolvedUpdates.supplierContact = profile.supplierContact;
+            }
+            if (!updates.supplierAccountNumber && profile.supplierAccountNumber) {
+              resolvedUpdates.supplierAccountNumber = profile.supplierAccountNumber;
+            }
+            if (!updates.supplierAddress && profile.supplierAddress) {
+              resolvedUpdates.supplierAddress = profile.supplierAddress;
+            }
+          } else if (matchedCat) {
+            if (!updates.supplierEmail && matchedCat.supplierEmail) {
+              resolvedUpdates.supplierEmail = matchedCat.supplierEmail;
+            }
+            if (!updates.supplierFax && matchedCat.supplierFax) {
+              resolvedUpdates.supplierFax = matchedCat.supplierFax;
+            }
+            if (!updates.supplierPhone && matchedCat.supplierPhone) {
+              resolvedUpdates.supplierPhone = matchedCat.supplierPhone;
+            }
+            if (!updates.supplierAbn && matchedCat.supplierAbn) {
+              resolvedUpdates.supplierAbn = matchedCat.supplierAbn;
+            }
+          }
+        }
+      }
+
+      setLines((prev) =>
+        prev.map((l) => {
+          if (l.id !== id) return l;
+          targetLine = l;
+          const mergedEst: ScanEstimatedFields = { ...(l.estimatedFields || {}) };
+          confirmedKeys.forEach((k) => {
+            delete mergedEst[k];
+          });
+          nextEstimated = Object.values(mergedEst).some(Boolean) ? mergedEst : undefined;
+          return {
+            ...l,
+            ...resolvedUpdates,
+            estimatedFields: nextEstimated,
+          };
+        })
+      );
+
+      if (targetLine) {
+        syncLineUpdatesToCatalogue(targetLine, resolvedUpdates, nextEstimated);
+      }
+    },
+    [syncLineUpdatesToCatalogue]
+  );
+
+  // Edit Supplier Details (Email, Fax, Phone, ABN, Contact, Account#, Address, Payment Terms, or assign Supplier Name)
+  const updateSupplierGroupDetails = useCallback(
+    (
+      groupSupplierName: string,
+      updates: Partial<ScanSupplierProfile>,
+      options?: { commitRename?: boolean }
+    ) => {
+      const isUnassigned = groupSupplierName === UNASSIGNED_SUPPLIER_LABEL;
+      const requestedName =
+        updates.supplierName !== undefined ? updates.supplierName.trim() : groupSupplierName;
+      const nextSupplierName = options?.commitRename
+        ? requestedName
+        : isUnassigned
+        ? ''
+        : groupSupplierName;
+
+      const savedProfile =
+        options?.commitRename && requestedName
+          ? findSupplierProfile(supplierProfilesRef.current, requestedName)
+          : !isUnassigned
+          ? findSupplierProfile(supplierProfilesRef.current, groupSupplierName)
+          : undefined;
+
+      const resolvedEmail =
+        updates.supplierEmail !== undefined
+          ? updates.supplierEmail
+          : options?.commitRename && savedProfile?.supplierEmail
+          ? savedProfile.supplierEmail
+          : undefined;
+      const resolvedFax =
+        updates.supplierFax !== undefined
+          ? updates.supplierFax
+          : options?.commitRename && savedProfile?.supplierFax
+          ? savedProfile.supplierFax
+          : undefined;
+      const resolvedPhone =
+        updates.supplierPhone !== undefined
+          ? updates.supplierPhone
+          : options?.commitRename && savedProfile?.supplierPhone
+          ? savedProfile.supplierPhone
+          : undefined;
+      const resolvedAbn =
+        updates.supplierAbn !== undefined
+          ? updates.supplierAbn
+          : options?.commitRename && savedProfile?.supplierAbn
+          ? savedProfile.supplierAbn
+          : undefined;
+      const resolvedContact =
+        updates.supplierContact !== undefined
+          ? updates.supplierContact
+          : options?.commitRename && savedProfile?.supplierContact
+          ? savedProfile.supplierContact
+          : undefined;
+      const resolvedAccount =
+        updates.supplierAccountNumber !== undefined
+          ? updates.supplierAccountNumber
+          : options?.commitRename && savedProfile?.supplierAccountNumber
+          ? savedProfile.supplierAccountNumber
+          : undefined;
+      const resolvedAddress =
+        updates.supplierAddress !== undefined
+          ? updates.supplierAddress
+          : options?.commitRename && savedProfile?.supplierAddress
+          ? savedProfile.supplierAddress
+          : undefined;
+
+      const affectedBarcodes = new Set<string>();
+      setLines((prev) =>
+        prev.map((l) => {
+          const lineGroupKey = l.supplierName.trim() || UNASSIGNED_SUPPLIER_LABEL;
+          if (lineGroupKey !== groupSupplierName) return l;
+          affectedBarcodes.add(normalizeBarcode(l.barcode));
+          const mergedEst = l.estimatedFields ? { ...l.estimatedFields } : undefined;
+          if (mergedEst && nextSupplierName) {
+            delete mergedEst.supplier;
+          }
+          const cleanedEst =
+            mergedEst && Object.values(mergedEst).some(Boolean) ? mergedEst : undefined;
+
+          return {
+            ...l,
+            supplierName: options?.commitRename ? nextSupplierName : l.supplierName,
+            supplierEmail: resolvedEmail !== undefined ? resolvedEmail : l.supplierEmail,
+            supplierFax: resolvedFax !== undefined ? resolvedFax : l.supplierFax,
+            supplierPhone: resolvedPhone !== undefined ? resolvedPhone : l.supplierPhone,
+            supplierAbn: resolvedAbn !== undefined ? resolvedAbn : l.supplierAbn,
+            supplierContact: resolvedContact !== undefined ? resolvedContact : l.supplierContact,
+            supplierAccountNumber:
+              resolvedAccount !== undefined ? resolvedAccount : l.supplierAccountNumber,
+            supplierAddress: resolvedAddress !== undefined ? resolvedAddress : l.supplierAddress,
+            estimatedFields: cleanedEst,
+          };
+        })
+      );
+
+      if (affectedBarcodes.size > 0) {
+        setCatalogue((prev) =>
+          prev.map((c) => {
+            if (!affectedBarcodes.has(normalizeBarcode(c.barcode))) return c;
+            return {
+              ...c,
+              supplierName: options?.commitRename ? nextSupplierName : c.supplierName,
+              supplierEmail: resolvedEmail !== undefined ? resolvedEmail : c.supplierEmail,
+              supplierFax: resolvedFax !== undefined ? resolvedFax : c.supplierFax,
+              supplierPhone: resolvedPhone !== undefined ? resolvedPhone : c.supplierPhone,
+              supplierAbn: resolvedAbn !== undefined ? resolvedAbn : c.supplierAbn,
+              supplierContact: resolvedContact !== undefined ? resolvedContact : c.supplierContact,
+              supplierAccountNumber:
+                resolvedAccount !== undefined ? resolvedAccount : c.supplierAccountNumber,
+              supplierAddress: resolvedAddress !== undefined ? resolvedAddress : c.supplierAddress,
+              updatedAt: new Date().toISOString(),
+            };
+          })
+        );
+      }
+
+      const targetProfileName = (options?.commitRename ? nextSupplierName : groupSupplierName).trim();
+      if (targetProfileName && targetProfileName !== UNASSIGNED_SUPPLIER_LABEL) {
+        setSupplierProfiles((prev) =>
+          upsertSupplierProfileList(prev, {
+            supplierName: targetProfileName,
+            supplierEmail: resolvedEmail,
+            supplierFax: resolvedFax,
+            supplierPhone: resolvedPhone,
+            supplierAbn: resolvedAbn,
+            supplierContact: resolvedContact,
+            supplierAccountNumber: resolvedAccount,
+            supplierAddress: resolvedAddress,
+            paymentTerms: updates.paymentTerms,
+          })
+        );
+      }
+
+      if (options?.commitRename && nextSupplierName && nextSupplierName !== groupSupplierName) {
+        setExpandedSupplierDetails((prev) => {
+          const next = { ...prev };
+          if (next[groupSupplierName]) {
+            next[nextSupplierName] = true;
+            delete next[groupSupplierName];
+          }
+          return next;
+        });
+        if (activeSupplierTab === groupSupplierName) {
+          setActiveSupplierTab(nextSupplierName);
+        }
+      }
+    },
+    [activeSupplierTab]
+  );
+
   const updateLineCartons = (id: string, delta: number) => {
     setLines((prev) =>
       prev.map((l) => (l.id === id ? { ...l, cartonQty: Math.max(1, l.cartonQty + delta) } : l))
@@ -557,9 +1369,9 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   };
 
   const toggleLineGst = (id: string) => {
-    setLines((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, gstApplicable: !l.gstApplicable } : l))
-    );
+    const existing = lines.find((l) => l.id === id);
+    if (!existing) return;
+    updateLineFields(id, { gstApplicable: !existing.gstApplicable }, ['gst']);
   };
 
   const deleteLine = (id: string) => {
@@ -568,7 +1380,11 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
 
   const handleClearPo = () => {
     setLines([]);
-    setMetadata((prev) => ({ ...prev, poNumber: generatePoNumber() }));
+    setMetadata((prev) => ({
+      ...prev,
+      poNumber: generatePoNumber(),
+      issueDate: getDefaultIssueDate(),
+    }));
     showToast('Cleared active Purchase Order lines and issued a fresh PO number.', 'info');
   };
 
@@ -588,6 +1404,25 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     showToast(`Saved ${targetGroup.supplierName} (${metadata.poNumber}) to Order History.`, 'success');
   };
 
+  const handleSaveAllToHistory = () => {
+    if (supplierGroups.length === 0) {
+      showToast('Scan or add at least one product before saving to Order History.', 'info');
+      return;
+    }
+    setOrderHistory((prev) =>
+      supplierGroups.reduce(
+        (acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'manual'),
+        prev
+      )
+    );
+    setShowAllShareMenu(false);
+    setShareMenuTarget(null);
+    showToast(
+      `Saved ${supplierGroups.length} supplier PO${supplierGroups.length === 1 ? '' : 's'} to Order History.`,
+      'success'
+    );
+  };
+
   const handleLoadHistoryTemplate = (
     entry: ScanPoHistoryEntry,
     mode: 'fresh_draft' | 'merge'
@@ -603,9 +1438,15 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
         ...prev,
         orderMode: entry.orderMode,
         poNumber: generatePoNumber(),
+        issueDate: getDefaultIssueDate(),
         storeName: entry.storeName || prev.storeName,
         storeAbn: entry.storeAbn ?? prev.storeAbn,
         storeEmail: entry.storeEmail || prev.storeEmail,
+        storePhone: entry.storePhone ?? prev.storePhone,
+        storeAddress: entry.storeAddress ?? prev.storeAddress,
+        deliveryAddress: entry.deliveryAddress ?? prev.deliveryAddress,
+        buyerContact: entry.buyerContact ?? prev.buyerContact,
+        paymentTerms: entry.paymentTerms ?? prev.paymentTerms,
         deliveryDate: getDefaultDeliveryDate(),
         notes: entry.notes || prev.notes,
       }));
@@ -647,80 +1488,97 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     showToast('Removed order from history.', 'info');
   };
 
-  // Print / Email / CSV Export Helpers
+  // Multi-Format Save & Share Helpers (PDF, Print/Fax, Excel .xlsx, CSV, Email, Share/Copy)
+  const resolveTargetGroups = (target: 'all' | string): ScanSupplierGroup[] =>
+    target === 'all'
+      ? supplierGroups
+      : supplierGroups.filter((g) => g.supplierName === target);
+
   const triggerPrint = (supplier: 'all' | string) => {
-    if (lines.length === 0) {
+    const groupsToRecord = resolveTargetGroups(supplier);
+    if (groupsToRecord.length === 0) {
       showToast('Scan or add at least one product before printing a PO.', 'info');
       return;
     }
-    const groupsToRecord =
-      supplier === 'all'
-        ? supplierGroups
-        : supplierGroups.filter((g) => g.supplierName === supplier);
-    if (groupsToRecord.length > 0) {
-      setOrderHistory((prev) =>
-        groupsToRecord.reduce(
-          (acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'print'),
-          prev
-        )
-      );
-    }
+    setOrderHistory((prev) =>
+      groupsToRecord.reduce(
+        (acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'print'),
+        prev
+      )
+    );
+    setShowAllShareMenu(false);
+    setShareMenuTarget(null);
     setPrintTargetSupplier(supplier);
     window.setTimeout(() => {
       window.print();
     }, 80);
   };
 
-  const handleEmailPo = (group: ScanSupplierGroup, recipientMode: 'supplier' | 'store' | 'both') => {
-    const supplierEmail = group.supplierEmail?.trim() || '';
-    const storeEmail = metadata.storeEmail?.trim() || '';
-
-    let toList: string[] = [];
-    if (recipientMode === 'supplier' && supplierEmail) toList = [supplierEmail];
-    else if (recipientMode === 'store' && storeEmail) toList = [storeEmail];
-    else if (recipientMode === 'both') {
-      toList = [supplierEmail, storeEmail].filter(Boolean);
+  const handleDownloadPdf = (target: 'all' | string) => {
+    const targetGroups = resolveTargetGroups(target);
+    if (targetGroups.length === 0) {
+      showToast('Scan or add at least one product before downloading a PDF.', 'info');
+      return;
     }
+    downloadScanPoPdf(metadata, targetGroups);
+    setOrderHistory((prev) =>
+      targetGroups.reduce((acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'pdf'), prev)
+    );
+    setShowAllShareMenu(false);
+    setShareMenuTarget(null);
+    showToast(
+      targetGroups.length === 1
+        ? `Downloaded A4 Purchase Order PDF for ${targetGroups[0].supplierName}.`
+        : `Downloaded multi-supplier Purchase Order PDF (${targetGroups.length} POs).`,
+      'success'
+    );
+  };
 
-    const orderTypeLabel =
-      metadata.orderMode === 'rep_draft' ? 'Rep Replenishment Draft (Pending Store Approval)' : 'Firm Order';
-    const subject = `Purchase Order ${metadata.poNumber} - ${metadata.storeName || 'Store'} (${group.supplierName})`;
+  const handleDownloadExcel = (target: 'all' | string) => {
+    const targetGroups = resolveTargetGroups(target);
+    if (targetGroups.length === 0) {
+      showToast('Scan or add at least one product before downloading Excel.', 'info');
+      return;
+    }
+    downloadScanPoExcel(metadata, targetGroups);
+    setOrderHistory((prev) =>
+      targetGroups.reduce((acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'xlsx'), prev)
+    );
+    setShowAllShareMenu(false);
+    setShareMenuTarget(null);
+    showToast(
+      targetGroups.length === 1
+        ? `Downloaded Excel (.xlsx) workbook for ${targetGroups[0].supplierName}.`
+        : `Downloaded Excel (.xlsx) workbook for ${targetGroups.length} supplier POs.`,
+      'success'
+    );
+  };
 
-    const tableRows = group.lines.map((l) => {
-      const units = l.cartonQty * l.packSize;
-      const lineEx = units * l.unitCostExGst;
-      return `${l.sku} | ${l.barcode} | ${l.name} | ${l.packSize}/ctn | ${l.cartonQty} ctn (${units} u) | $${l.unitCostExGst.toFixed(2)} | ${l.gstApplicable ? '10% GST' : 'GST-Free'} | $${lineEx.toFixed(2)}`;
-    });
+  const handleDownloadCsv = (target: 'all' | string) => {
+    const targetGroups = resolveTargetGroups(target);
+    if (targetGroups.length === 0) {
+      showToast('Scan or add at least one product before downloading CSV.', 'info');
+      return;
+    }
+    downloadScanPoCsv(metadata, targetGroups);
+    setOrderHistory((prev) =>
+      targetGroups.reduce((acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'csv'), prev)
+    );
+    setShowAllShareMenu(false);
+    setShareMenuTarget(null);
+    showToast(
+      targetGroups.length === 1
+        ? `Downloaded PO CSV for ${targetGroups[0].supplierName}.`
+        : `Downloaded PO CSV for ${targetGroups.length} suppliers.`,
+      'success'
+    );
+  };
 
-    const bodyLines = [
-      `PURCHASE ORDER: ${metadata.poNumber}`,
-      `Order Type: ${orderTypeLabel}`,
-      `Store: ${metadata.storeName || 'Retail Store'}${metadata.storeAbn ? ` (ABN/Acc: ${metadata.storeAbn})` : ''}`,
-      `Supplier: ${group.supplierName}`,
-      `Requested Delivery Date: ${metadata.deliveryDate || 'ASAP'}`,
-      '',
-      'SKU | Barcode | Product | Pack | Qty | Unit Cost (ex GST) | GST | Line Total (ex GST)',
-      '------------------------------------------------------------------------------------',
-      ...tableRows,
-      '------------------------------------------------------------------------------------',
-      `Subtotal (ex GST): $${group.subtotalExGst.toFixed(2)} AUD`,
-      `GST (10%): $${group.gstAmount.toFixed(2)} AUD`,
-      `Total Payable (inc GST): $${group.totalIncGst.toFixed(2)} AUD`,
-      '',
-      metadata.notes ? `Order Notes: ${metadata.notes}` : '',
-      metadata.orderMode === 'rep_draft'
-        ? '\nNOTE: This is a Rep Replenishment Draft pending Store Manager approval.'
-        : '',
-    ]
-      .filter((line, i, arr) => line !== '' || (i > 0 && arr[i - 1] !== ''))
-      .join('\n');
-
-    const mailtoUrl = `mailto:${encodeURIComponent(toList.join(','))}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(bodyLines)}`;
-
+  const handleEmailPo = (group: ScanSupplierGroup, recipientMode: 'supplier' | 'store' | 'both') => {
+    const { mailtoUrl, toList } = buildScanPoMailtoUrl(metadata, group, recipientMode);
     setOrderHistory((prev) => recordSupplierPoSnapshot(prev, metadata, group, 'email'));
     setEmailPopoverSupplier(null);
+    setShareMenuTarget(null);
     window.location.href = mailtoUrl;
 
     if (toList.length === 0) {
@@ -730,68 +1588,38 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
     }
   };
 
-  const handleDownloadSupplierCsv = (group: ScanSupplierGroup) => {
-    const header = [
-      'PO Number',
-      'Order Mode',
-      'Store Name',
-      'Store ABN',
-      'Delivery Date',
-      'Supplier Name',
-      'SKU',
-      'Barcode',
-      'Product Name',
-      'Pack Size',
-      'Carton Qty',
-      'Total Units',
-      'Unit Cost (ex GST)',
-      'GST Rate',
-      'Line Total (ex GST)',
-      'Line GST',
-      'Line Total (inc GST)',
-    ];
+  const handleShareOrCopyPo = async (target: 'all' | string, mode: 'copy' | 'native') => {
+    const targetGroups = resolveTargetGroups(target);
+    if (targetGroups.length === 0) {
+      showToast('Scan or add at least one product before sharing a PO.', 'info');
+      return;
+    }
+    const summaryText = buildScanPoShareText(metadata, targetGroups);
+    setOrderHistory((prev) =>
+      targetGroups.reduce((acc, g) => recordSupplierPoSnapshot(acc, metadata, g, 'share'), prev)
+    );
+    setShowAllShareMenu(false);
+    setShareMenuTarget(null);
 
-    const rows = group.lines.map((l) => {
-      const units = l.cartonQty * l.packSize;
-      const lineEx = units * l.unitCostExGst;
-      const gst = l.gstApplicable ? lineEx * 0.1 : 0;
-      return [
-        metadata.poNumber,
-        metadata.orderMode === 'rep_draft' ? 'Rep Draft - Pending Store Approval' : 'Firm Order',
-        metadata.storeName,
-        metadata.storeAbn,
-        metadata.deliveryDate,
-        group.supplierName,
-        l.sku,
-        l.barcode,
-        l.name,
-        l.packSize,
-        l.cartonQty,
-        units,
-        l.unitCostExGst.toFixed(2),
-        l.gstApplicable ? '10%' : '0%',
-        lineEx.toFixed(2),
-        gst.toFixed(2),
-        (lineEx + gst).toFixed(2),
-      ];
-    });
+    if (mode === 'native' && typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `Purchase Order ${metadata.poNumber}`,
+          text: summaryText,
+        });
+        showToast('Shared Purchase Order summary.', 'success');
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
 
-    const csvContent = [header, ...rows]
-      .map((cols) => cols.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const safeSupplier = group.supplierName.replace(/[^a-z0-9]/gi, '_');
-    a.href = url;
-    a.download = `${metadata.poNumber}_${safeSupplier}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    setOrderHistory((prev) => recordSupplierPoSnapshot(prev, metadata, group, 'csv'));
-    showToast(`Downloaded PO CSV for ${group.supplierName}.`, 'success');
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      showToast('Copied formatted Purchase Order summary to clipboard.', 'success');
+    } catch {
+      showToast('Could not access clipboard automatically — use PDF or Excel download.', 'info');
+    }
   };
 
   // Shared Styling Tokens
@@ -829,6 +1657,20 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {catalogue.length === 0 && (
+              <button
+                type="button"
+                onClick={handleLoadSampleScanCatalogue}
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                  isLight
+                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                    : 'bg-amber-950/40 border-amber-700/70 text-amber-200 hover:bg-amber-900/50'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Load Sample Scan SKUs</span>
+              </button>
+            )}
             {rangeProducts.length > 0 && (
               <button
                 type="button"
@@ -1003,11 +1845,116 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                 </button>
               </div>
 
+              {/* Hidden file input for mobile/desktop Product Photo AI Recognition */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handlePhotoFileSelected}
+                className="hidden"
+              />
+
+              {/* Product Photo AI Identification Bar (Step 3 fallback for any unlabelled or obscure item) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {cameraActive && (
+                  <button
+                    type="button"
+                    disabled={Boolean(lookingUpBarcode)}
+                    onClick={handleCaptureCameraPhoto}
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Camera className="w-4 h-4 shrink-0" />
+                    <span>Snap Product Photo (AI ID)</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={Boolean(lookingUpBarcode)}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors ${
+                    cameraActive ? '' : 'sm:col-span-2'
+                  } ${
+                    isLight
+                      ? 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
+                      : 'bg-blue-950/40 border-blue-800 text-blue-300 hover:bg-blue-900/50'
+                  }`}
+                >
+                  <ImagePlus className="w-4 h-4 shrink-0" />
+                  <span>Snap / Upload Product Photo (AI ID)</span>
+                </button>
+              </div>
+
+              {/* Step 2 / Step 3 Active Lookup Loading Banner */}
+              {lookingUpBarcode && (
+                <div
+                  className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${
+                    isLight
+                      ? 'bg-blue-50/80 border-blue-200 text-blue-950'
+                      : 'bg-blue-950/40 border-blue-800 text-blue-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Loader2 className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">
+                        Looking up barcode {lookingUpBarcode}...
+                      </p>
+                      <p className={`text-[11px] truncate ${mutedText}`}>{lookupStageLabel}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={cancelActiveLookup}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer shrink-0 ${
+                      isLight
+                        ? 'bg-white border-blue-300 text-blue-800 hover:bg-blue-100'
+                        : 'bg-slate-900 border-blue-700 text-blue-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+
+              {/* Public Registry Miss Banner — 1-Click Photo AI Prompt */}
+              {!lookingUpBarcode && lastNotFoundBarcode && (
+                <div
+                  className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                    isLight
+                      ? 'bg-amber-50 border-amber-200 text-amber-950'
+                      : 'bg-amber-950/30 border-amber-800 text-amber-100'
+                  }`}
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold">
+                        Barcode <span className="font-mono">{lastNotFoundBarcode}</span> not in public DB
+                      </p>
+                      <p className="text-[11px] opacity-85">
+                        Take a photo of the front label to auto-fill with AI, or complete Quick Add below.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      cameraActive ? handleCaptureCameraPhoto() : fileInputRef.current?.click()
+                    }
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>Photo AI</span>
+                  </button>
+                </div>
+              )}
+
               {/* Manual Barcode / Bluetooth HID Input + Live Dropdown */}
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
                 <form onSubmit={handleSearchSubmit} className="relative space-y-2">
                   <label className="block text-xs font-bold">
-                    Manual Barcode / SKU / Product Search (Bluetooth HID Ready)
+                    Any Shelf Barcode / SKU / Product Search (Auto-Lookup Ready)
                   </label>
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
@@ -1019,17 +1966,24 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                         onFocus={() => setIsSearchFocused(true)}
                         onBlur={() => window.setTimeout(() => setIsSearchFocused(false), 180)}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Scan barcode or search SKU / product..."
+                        placeholder="Scan or type any barcode (e.g. 9300605121225)..."
                         className={`w-full min-h-[44px] pl-9 pr-3 rounded-xl border text-sm font-mono focus:outline-none ${inputCls}`}
                       />
                     </div>
                     <button
                       type="submit"
-                      className="min-h-[44px] px-4 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                      disabled={Boolean(lookingUpBarcode)}
+                      className="min-h-[44px] px-4 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
                     >
-                      Add
+                      {lookingUpBarcode ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : null}
+                      <span>{lookingUpBarcode ? 'Looking up...' : 'Add'}</span>
                     </button>
                   </div>
+                  <p className={`text-[11px] ${mutedText}`}>
+                    Checks local SKUs &amp; RangeCraft first, then Open Food Facts / UPCitemdb &amp; AI enrichment.
+                  </p>
 
                   {/* Live Matching Dropdown */}
                   {(isSearchFocused || searchQuery.trim().length > 0) && searchMatches.length > 0 && (
@@ -1056,12 +2010,15 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                           <div className="min-w-0">
                             <p className="text-xs font-bold truncate">{item.name}</p>
                             <p className={`text-[11px] font-mono truncate ${mutedText}`}>
-                              {item.barcode} · {item.sku} · {item.supplierName}
+                              {item.barcode} · {item.sku} ·{' '}
+                              {item.supplierName?.trim() || 'Supplier not assigned'}
                             </p>
                           </div>
                           <div className="text-right shrink-0 tabular-nums">
                             <p className="text-xs font-mono font-bold">
-                              ${item.unitCostExGst.toFixed(2)}
+                              {item.unitCostExGst > 0
+                                ? `$${item.unitCostExGst.toFixed(2)}`
+                                : 'Cost blank'}
                             </p>
                             <p className={`text-[10px] ${mutedText}`}>{item.packSize}/ctn</p>
                           </div>
@@ -1098,7 +2055,7 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                     }`}
                   >
                     <Plus className="w-4 h-4 shrink-0" />
-                    <span>+ Quick Add Unknown Barcode</span>
+                    <span>Quick Add Barcode</span>
                   </button>
                 </div>
               </div>
@@ -1111,9 +2068,9 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                     isLight ? 'bg-slate-50 border-slate-300' : 'bg-slate-900/80 border-slate-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                      Quick Add Unknown Barcode to PO &amp; Catalogue
+                      Quick Add Product to PO &amp; Device DB
                     </h3>
                     <button
                       type="button"
@@ -1159,13 +2116,35 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold mb-1">Supplier Name *</label>
+                      <label className="block text-[11px] font-semibold mb-1">Brand (optional)</label>
                       <input
                         type="text"
-                        required
+                        value={quickBrand}
+                        onChange={(e) => setQuickBrand(e.target.value)}
+                        placeholder="e.g. Kellogg's"
+                        className={`w-full min-h-[40px] px-3 rounded-lg border text-xs ${inputCls}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">Net Weight / UOM</label>
+                      <input
+                        type="text"
+                        value={quickUom}
+                        onChange={(e) => setQuickUom(e.target.value)}
+                        placeholder="e.g. 375g, 1L, 12-pack"
+                        className={`w-full min-h-[40px] px-3 rounded-lg border text-xs ${inputCls}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Supplier Name (optional)
+                      </label>
+                      <input
+                        type="text"
+                        list="rangecraft-known-suppliers"
                         value={quickSupplier}
                         onChange={(e) => setQuickSupplier(e.target.value)}
-                        placeholder="e.g. Northern Rivers Foods"
+                        placeholder="Leave blank or enter supplier..."
                         className={`w-full min-h-[40px] px-3 rounded-lg border text-xs ${inputCls}`}
                       />
                     </div>
@@ -1180,32 +2159,65 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold mb-1">Pack Size (units/ctn) *</label>
+                      <label className="block text-[11px] font-semibold mb-1">Supplier Fax</label>
                       <input
-                        type="number"
-                        min={1}
-                        required
-                        value={quickPackSize}
-                        onChange={(e) => setQuickPackSize(e.target.value)}
+                        type="text"
+                        value={quickSupplierFax}
+                        onChange={(e) => setQuickSupplierFax(e.target.value)}
+                        placeholder="(03) 9000 1234"
                         className={`w-full min-h-[40px] px-3 rounded-lg border text-xs font-mono ${inputCls}`}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold mb-1">Unit Cost ex GST ($) *</label>
+                      <label className="block text-[11px] font-semibold mb-1">Supplier Phone</label>
+                      <input
+                        type="text"
+                        value={quickSupplierPhone}
+                        onChange={(e) => setQuickSupplierPhone(e.target.value)}
+                        placeholder="1300 000 000"
+                        className={`w-full min-h-[40px] px-3 rounded-lg border text-xs font-mono ${inputCls}`}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold mb-1">Supplier ABN</label>
+                      <input
+                        type="text"
+                        value={quickSupplierAbn}
+                        onChange={(e) => setQuickSupplierAbn(e.target.value)}
+                        placeholder="e.g. 53 004 085 616 (optional)"
+                        className={`w-full min-h-[40px] px-3 rounded-lg border text-xs font-mono ${inputCls}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Pack Size (u/ctn, optional)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={quickPackSize}
+                        onChange={(e) => setQuickPackSize(e.target.value)}
+                        placeholder="1"
+                        className={`w-full min-h-[40px] px-3 rounded-lg border text-xs font-mono ${inputCls}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Unit Cost ex GST ($)
+                      </label>
                       <input
                         type="number"
                         step="0.01"
                         min={0}
-                        required
                         value={quickUnitCost}
                         onChange={(e) => setQuickUnitCost(e.target.value)}
-                        placeholder="3.50"
+                        placeholder="Leave blank if unknown"
                         className={`w-full min-h-[40px] px-3 rounded-lg border text-xs font-mono ${inputCls}`}
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setQuickGst((v) => !v)}
@@ -1280,7 +2292,7 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                 </div>
               </div>
 
-              {/* Order Metadata Grid */}
+              {/* Order Metadata Grid (All Buyer / ATO Commercial Details Optional) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">PO Number</label>
@@ -1312,6 +2324,20 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">
+                    PO Issue Date
+                  </label>
+                  <input
+                    type="date"
+                    value={metadata.issueDate || ''}
+                    onChange={(e) =>
+                      setMetadata((prev) => ({ ...prev, issueDate: e.target.value }))
+                    }
+                    className={`w-full min-h-[42px] px-3 rounded-xl border text-xs font-mono ${inputCls}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">
                     Requested Delivery Date
                   </label>
                   <input
@@ -1325,14 +2351,31 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1">Store Name *</label>
+                  <label className="block text-[11px] font-semibold mb-1">
+                    Payment Terms (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={metadata.paymentTerms || ''}
+                    onChange={(e) =>
+                      setMetadata((prev) => ({ ...prev, paymentTerms: e.target.value }))
+                    }
+                    placeholder="e.g. Net 30 Days, Net 14, COD"
+                    className={`w-full min-h-[42px] px-3 rounded-xl border text-xs ${inputCls}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">
+                    Store / Buyer Business Name
+                  </label>
                   <input
                     type="text"
                     value={metadata.storeName}
                     onChange={(e) =>
                       setMetadata((prev) => ({ ...prev, storeName: e.target.value }))
                     }
-                    placeholder="Melbourne Central Market Store"
+                    placeholder="e.g. Melbourne Central Market Pty Ltd"
                     className={`w-full min-h-[42px] px-3 rounded-xl border text-xs ${inputCls}`}
                   />
                 </div>
@@ -1347,7 +2390,7 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                     onChange={(e) =>
                       setMetadata((prev) => ({ ...prev, storeAbn: e.target.value }))
                     }
-                    placeholder="e.g. 53 004 085 616 / ACC-402"
+                    placeholder="e.g. 53 004 085 616 (ATO $1k+ orders)"
                     className={`w-full min-h-[42px] px-3 rounded-xl border text-xs font-mono ${inputCls}`}
                   />
                 </div>
@@ -1366,6 +2409,88 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                     className={`w-full min-h-[42px] px-3 rounded-xl border text-xs ${inputCls}`}
                   />
                 </div>
+
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreBuyerFields((v) => !v)}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      isLight
+                        ? 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    {showMoreBuyerFields ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      More Buyer &amp; Delivery Details (Contact, Phone, Billing &amp; Delivery Address)
+                    </span>
+                  </button>
+                </div>
+
+                {showMoreBuyerFields && (
+                  <>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Buyer Contact / Ordered By
+                      </label>
+                      <input
+                        type="text"
+                        value={metadata.buyerContact || ''}
+                        onChange={(e) =>
+                          setMetadata((prev) => ({ ...prev, buyerContact: e.target.value }))
+                        }
+                        placeholder="Store Manager / Buyer name"
+                        className={`w-full min-h-[42px] px-3 rounded-xl border text-xs ${inputCls}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Store Phone
+                      </label>
+                      <input
+                        type="text"
+                        value={metadata.storePhone || ''}
+                        onChange={(e) =>
+                          setMetadata((prev) => ({ ...prev, storePhone: e.target.value }))
+                        }
+                        placeholder="(03) 9000 0000"
+                        className={`w-full min-h-[42px] px-3 rounded-xl border text-xs font-mono ${inputCls}`}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Billing Street Address
+                      </label>
+                      <input
+                        type="text"
+                        value={metadata.storeAddress || ''}
+                        onChange={(e) =>
+                          setMetadata((prev) => ({ ...prev, storeAddress: e.target.value }))
+                        }
+                        placeholder="123 Elizabeth St, Melbourne VIC 3000"
+                        className={`w-full min-h-[42px] px-3 rounded-xl border text-xs ${inputCls}`}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold mb-1">
+                        Delivery / Receiving Dock Address
+                      </label>
+                      <input
+                        type="text"
+                        value={metadata.deliveryAddress || ''}
+                        onChange={(e) =>
+                          setMetadata((prev) => ({ ...prev, deliveryAddress: e.target.value }))
+                        }
+                        placeholder="Loading Dock B, Rear Lane (if different from billing)"
+                        className={`w-full min-h-[42px] px-3 rounded-xl border text-xs ${inputCls}`}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold mb-1">Order Notes</label>
@@ -1394,16 +2519,116 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 relative">
                   {supplierGroups.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => triggerPrint('all')}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>Print All POs</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPdf('all')}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Download PDF</span>
+                      </button>
+
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllShareMenu((v) => !v)}
+                          className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                            isLight
+                              ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                              : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
+                          }`}
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>Save &amp; Share</span>
+                          <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                        </button>
+
+                        {showAllShareMenu && (
+                          <div
+                            className={`absolute right-0 top-full mt-1.5 w-60 rounded-xl border shadow-xl p-1.5 z-40 space-y-1 ${
+                              isLight
+                                ? 'bg-white border-slate-200 text-slate-900'
+                                : 'bg-slate-950 border-slate-700 text-slate-100'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadPdf('all')}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                              <span>Download PDF (All POs)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => triggerPrint('all')}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                              <span>Print / Fax-Ready Sheet</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadExcel('all')}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>Download Excel (.xlsx)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadCsv('all')}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                              <span>Download CSV</span>
+                            </button>
+                            <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                            <button
+                              type="button"
+                              onClick={() => handleShareOrCopyPo('all', 'copy')}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <Copy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                              <span>Copy PO Text Summary</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleShareOrCopyPo('all', 'native')}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <Share2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                              <span>Share Summary...</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSaveAllToHistory}
+                              className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                              }`}
+                            >
+                              <BookmarkCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>Save Snapshot to History</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </>
                   )}
                   {lines.length > 0 && (
                     <button
@@ -1447,6 +2672,10 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                         className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border transition-colors tabular-nums ${
                           active
                             ? 'bg-blue-600 border-blue-600 text-white'
+                            : group.isUnassigned
+                            ? isLight
+                              ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                              : 'bg-amber-950/30 border-amber-700 text-amber-200 hover:bg-amber-900/40'
                             : isLight
                             ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                             : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
@@ -1477,6 +2706,28 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                   <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
                     <button
                       type="button"
+                      onClick={() => setIsImporterOpen(true)}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>Import Catalogue CSV</span>
+                    </button>
+                    {catalogue.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={handleLoadSampleScanCatalogue}
+                        className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                          isLight
+                            ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                            : 'bg-amber-950/40 border-amber-700 text-amber-200 hover:bg-amber-900/50'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        <span>Load Sample Scan SKUs</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
                       onClick={() => openSupplierHistoryModal(null)}
                       className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
                         isLight
@@ -1491,39 +2742,94 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                 </div>
               ) : (
                 <div className="space-y-5">
-                  {visibleGroups.map((group) => (
-                    <div
-                      key={group.supplierName}
-                      className={`rounded-2xl border overflow-hidden ${
-                        isLight ? 'border-slate-200 bg-slate-50/40' : 'border-slate-800 bg-slate-900/30'
-                      }`}
-                    >
-                      {/* Supplier Group Header + Separate Export Actions */}
+                  {visibleGroups.map((group) => {
+                    const isSupExpanded =
+                      Boolean(expandedSupplierDetails[group.supplierName]) || Boolean(group.isUnassigned);
+                    const supplierHistoryCount = orderHistory.filter(
+                      (h) => h.supplierName.toLowerCase() === group.supplierName.toLowerCase()
+                    ).length;
+                    const contactSummary = [
+                      group.supplierEmail ? `Email: ${group.supplierEmail}` : '',
+                      group.supplierFax ? `Fax: ${group.supplierFax}` : '',
+                      group.supplierPhone ? `Ph: ${group.supplierPhone}` : '',
+                      group.supplierAbn ? `ABN: ${group.supplierAbn}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    const groupNameDraft =
+                      groupSupplierNameDrafts[group.supplierName] !== undefined
+                        ? groupSupplierNameDrafts[group.supplierName]
+                        : group.isUnassigned
+                        ? ''
+                        : group.supplierName;
+
+                    return (
                       <div
-                        className={`p-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                          isLight ? 'bg-slate-100/80 border-slate-200' : 'bg-slate-900 border-slate-800'
+                        key={group.supplierName}
+                        className={`rounded-2xl border overflow-visible ${
+                          group.isUnassigned
+                            ? isLight
+                              ? 'border-amber-300 bg-amber-50/20'
+                              : 'border-amber-800/80 bg-amber-950/10'
+                            : isLight
+                            ? 'border-slate-200 bg-slate-50/40'
+                            : 'border-slate-800 bg-slate-900/30'
                         }`}
                       >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-extrabold truncate">
-                              {group.supplierName}
-                            </h3>
-                            <span className={`text-xs tabular-nums ${mutedText}`}>
-                              {group.lines.length} lines · {group.totalCartons} ctn ({group.totalUnits} units)
-                            </span>
-                          </div>
-                          <p className={`text-[11px] mt-0.5 truncate ${mutedText}`}>
-                            {group.supplierEmail || 'No supplier email mapped'}
-                          </p>
-                        </div>
+                        {/* Supplier Group Header + Expand Supplier Details + Separate Save/Share Actions */}
+                        <div
+                          className={`p-3.5 border-b flex flex-col gap-3 rounded-t-2xl ${
+                            group.isUnassigned
+                              ? isLight
+                                ? 'bg-amber-50/80 border-amber-200'
+                                : 'bg-amber-950/30 border-amber-800/70'
+                              : isLight
+                              ? 'bg-slate-100/80 border-slate-200'
+                              : 'bg-slate-900 border-slate-800'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-sm font-extrabold truncate">
+                                  {group.supplierName}
+                                </h3>
+                                <span className={`text-xs tabular-nums ${mutedText}`}>
+                                  {group.lines.length} lines · {group.totalCartons} ctn ({group.totalUnits}{' '}
+                                  units)
+                                </span>
+                              </div>
+                              <p className={`text-[11px] mt-0.5 truncate ${mutedText}`}>
+                                {group.isUnassigned
+                                  ? 'Assign a supplier below to group these scanned items into a supplier Purchase Order.'
+                                  : contactSummary ||
+                                    'No supplier email, fax, or ABN saved yet — add details below'}
+                              </p>
+                            </div>
 
-                        <div className="flex flex-wrap items-center gap-2 relative">
-                          {(() => {
-                            const supplierHistoryCount = orderHistory.filter(
-                              (h) => h.supplierName.toLowerCase() === group.supplierName.toLowerCase()
-                            ).length;
-                            return (
+                            <div className="flex flex-wrap items-center gap-2 relative">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedSupplierDetails((prev) => ({
+                                    ...prev,
+                                    [group.supplierName]: !isSupExpanded,
+                                  }))
+                                }
+                                className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                                  isSupExpanded
+                                    ? 'bg-blue-600 border-blue-600 text-white'
+                                    : isLight
+                                    ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                                    : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
+                                }`}
+                              >
+                                <Building2 className="w-3.5 h-3.5" />
+                                <span>
+                                  {group.isUnassigned ? 'Assign Supplier' : 'Supplier Details'}
+                                </span>
+                              </button>
+
                               <button
                                 type="button"
                                 onClick={() => openSupplierHistoryModal(group.supplierName)}
@@ -1535,244 +2841,754 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                               >
                                 <History className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                                 <span>
-                                  View Order History
-                                  {supplierHistoryCount > 0 ? ` (${supplierHistoryCount})` : ''}
+                                  History{supplierHistoryCount > 0 ? ` (${supplierHistoryCount})` : ''}
                                 </span>
                               </button>
-                            );
-                          })()}
 
-                          <button
-                            type="button"
-                            onClick={() => triggerPrint(group.supplierName)}
-                            className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                              isLight
-                                ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-                                : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
-                            }`}
-                          >
-                            <Printer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                            <span>Print / Save PDF</span>
-                          </button>
-
-                          <div className="relative">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setEmailPopoverSupplier((curr) =>
-                                  curr === group.supplierName ? null : group.supplierName
-                                )
-                              }
-                              className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                                isLight
-                                  ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-                                  : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
-                              }`}
-                            >
-                              <Mail className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                              <span>Email PO</span>
-                            </button>
-
-                            {emailPopoverSupplier === group.supplierName && (
-                              <div
-                                className={`absolute right-0 top-full mt-1.5 w-52 rounded-xl border shadow-xl p-1.5 z-30 space-y-1 ${
-                                  isLight
-                                    ? 'bg-white border-slate-200 text-slate-900'
-                                    : 'bg-slate-950 border-slate-700 text-slate-100'
-                                }`}
-                              >
+                              <div className="relative">
                                 <button
                                   type="button"
-                                  onClick={() => handleEmailPo(group, 'supplier')}
-                                  className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold cursor-pointer ${
-                                    isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
-                                  }`}
-                                >
-                                  Email Supplier
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleEmailPo(group, 'store')}
-                                  className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold cursor-pointer ${
-                                    isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
-                                  }`}
-                                >
-                                  Email Store
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleEmailPo(group, 'both')}
-                                  className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-bold cursor-pointer text-blue-600 dark:text-blue-400 ${
-                                    isLight ? 'hover:bg-blue-50' : 'hover:bg-blue-950/40'
-                                  }`}
-                                >
-                                  Email Both
-                                </button>
-                              </div>
-                            )}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadSupplierCsv(group)}
-                            className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                              isLight
-                                ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-                                : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
-                            }`}
-                          >
-                            <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                            <span>Download PO CSV</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Line Items */}
-                      <div className="divide-y divide-slate-200 dark:divide-slate-800">
-                        {group.lines.map((line) => {
-                          const cartonCostExGst = line.unitCostExGst * Math.max(1, line.packSize);
-                          const totalUnits = line.cartonQty * Math.max(1, line.packSize);
-                          const lineExGst = totalUnits * line.unitCostExGst;
-
-                          return (
-                            <div
-                              key={line.id}
-                              className={`p-3.5 space-y-3 ${
-                                isLight ? 'bg-white' : 'bg-[#111726]'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0 space-y-1">
-                                  <p className="text-sm font-bold leading-snug">{line.name}</p>
-                                  <div
-                                    className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono ${mutedText}`}
-                                  >
-                                    <span>SKU {line.sku}</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span>EAN {line.barcode}</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-sans font-semibold text-blue-600 dark:text-blue-400">
-                                      {line.supplierName}
-                                    </span>
-                                  </div>
-                                  <div
-                                    className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums ${mutedText}`}
-                                  >
-                                    <span>{line.packSize} units/ctn</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-mono">
-                                      Unit ${line.unitCostExGst.toFixed(2)}
-                                    </span>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="font-mono">
-                                      Carton ${cartonCostExGst.toFixed(2)} ex GST
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  onClick={() => deleteLine(line.id)}
-                                  className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl cursor-pointer transition-colors shrink-0 ${
+                                  onClick={() =>
+                                    setEmailPopoverSupplier((curr) =>
+                                      curr === group.supplierName ? null : group.supplierName
+                                    )
+                                  }
+                                  className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                                     isLight
-                                      ? 'text-slate-500 hover:bg-rose-50 hover:text-rose-600'
-                                      : 'text-slate-400 hover:bg-rose-950/40 hover:text-rose-400'
+                                      ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                                      : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
                                   }`}
-                                  aria-label={`Remove ${line.name}`}
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Mail className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                  <span>Email PO</span>
                                 </button>
+
+                                {emailPopoverSupplier === group.supplierName && (
+                                  <div
+                                    className={`absolute right-0 top-full mt-1.5 w-52 rounded-xl border shadow-xl p-1.5 z-40 space-y-1 ${
+                                      isLight
+                                        ? 'bg-white border-slate-200 text-slate-900'
+                                        : 'bg-slate-950 border-slate-700 text-slate-100'
+                                    }`}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => handleEmailPo(group, 'supplier')}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      Email Supplier
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleEmailPo(group, 'store')}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      Email Store
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleEmailPo(group, 'both')}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-bold cursor-pointer text-blue-600 dark:text-blue-400 ${
+                                        isLight ? 'hover:bg-blue-50' : 'hover:bg-blue-950/40'
+                                      }`}
+                                    >
+                                      Email Both
+                                    </button>
+                                  </div>
+                                )}
                               </div>
 
-                              {/* Controls Row: Carton Stepper + GST Toggle + Line Total */}
-                              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => updateLineCartons(line.id, -1)}
-                                    className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border cursor-pointer ${
-                                      isLight
-                                        ? 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
-                                        : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
-                                    }`}
-                                    aria-label="Decrease carton quantity"
-                                  >
-                                    <Minus className="w-4 h-4" />
-                                  </button>
-                                  <div className="min-w-[68px] text-center tabular-nums">
-                                    <p className="text-base font-mono font-extrabold leading-none">
-                                      {line.cartonQty}
-                                    </p>
-                                    <p className={`text-[10px] mt-0.5 ${mutedText}`}>
-                                      ctn ({totalUnits} u)
-                                    </p>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => updateLineCartons(line.id, 1)}
-                                    className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border cursor-pointer ${
-                                      isLight
-                                        ? 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
-                                        : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
-                                    }`}
-                                    aria-label="Increase carton quantity"
-                                  >
-                                    <Plus className="w-4 h-4" />
-                                  </button>
-                                </div>
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setShareMenuTarget((curr) =>
+                                      curr === group.supplierName ? null : group.supplierName
+                                    )
+                                  }
+                                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>Export / Share</span>
+                                  <ChevronDown className="w-3.5 h-3.5 opacity-85" />
+                                </button>
 
-                                <div className="flex items-center gap-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleLineGst(line.id)}
-                                    className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                                      line.gstApplicable
-                                        ? isLight
-                                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                          : 'bg-emerald-950/40 border-emerald-700 text-emerald-300'
-                                        : isLight
-                                        ? 'bg-slate-100 border-slate-300 text-slate-700'
-                                        : 'bg-slate-800 border-slate-700 text-slate-300'
+                                {shareMenuTarget === group.supplierName && (
+                                  <div
+                                    className={`absolute right-0 top-full mt-1.5 w-56 rounded-xl border shadow-xl p-1.5 z-40 space-y-1 ${
+                                      isLight
+                                        ? 'bg-white border-slate-200 text-slate-900'
+                                        : 'bg-slate-950 border-slate-700 text-slate-100'
                                     }`}
                                   >
-                                    {line.gstApplicable ? '10% GST' : 'GST-Free'}
-                                  </button>
-
-                                  <div className="text-right tabular-nums min-w-[84px]">
-                                    <p className="text-sm font-mono font-extrabold">
-                                      ${lineExGst.toFixed(2)}
-                                    </p>
-                                    <p className={`text-[10px] ${mutedText}`}>ex GST</p>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadPdf(group.supplierName)}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                                      <span>Download PDF</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => triggerPrint(group.supplierName)}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                                      <span>Print / Fax Sheet</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadExcel(group.supplierName)}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                      <span>Download Excel (.xlsx)</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadCsv(group.supplierName)}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                                      <span>Download CSV</span>
+                                    </button>
+                                    <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleShareOrCopyPo(group.supplierName, 'copy')}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <Copy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                                      <span>Copy Text Summary</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleShareOrCopyPo(group.supplierName, 'native')}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <Share2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                                      <span>Share...</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOrderHistory((prev) =>
+                                          recordSupplierPoSnapshot(prev, metadata, group, 'manual')
+                                        );
+                                        setShareMenuTarget(null);
+                                        showToast(
+                                          `Saved ${group.supplierName} (${metadata.poNumber}) to Order History.`,
+                                          'success'
+                                        );
+                                      }}
+                                      className={`w-full min-h-[38px] px-3 py-1.5 rounded-lg text-left text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                                        isLight ? 'hover:bg-slate-100' : 'hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <BookmarkCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                      <span>Save to History</span>
+                                    </button>
                                   </div>
-                                </div>
+                                )}
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
+                          </div>
 
-                      {/* Supplier Subtotal Bar */}
-                      <div
-                        className={`p-3.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums ${
-                          isLight
-                            ? 'bg-slate-50 border-slate-200 text-slate-800'
-                            : 'bg-slate-900/70 border-slate-800 text-slate-200'
-                        }`}
-                      >
-                        <span>
-                          Subtotal ex GST: <strong className="font-mono">${group.subtotalExGst.toFixed(2)}</strong>
-                          <span className="mx-2" aria-hidden="true">·</span>
-                          GST: <strong className="font-mono">${group.gstAmount.toFixed(2)}</strong>
-                        </span>
-                        <span className="text-sm font-extrabold">
-                          {group.supplierName} Total:{' '}
-                          <span className="font-mono text-blue-600 dark:text-blue-400">
-                            ${group.totalIncGst.toFixed(2)} inc GST
+                          {/* Expandable Supplier Details Editor (All Optional & Remembered Locally) */}
+                          {isSupExpanded && (
+                            <div
+                              className={`rounded-xl border p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${
+                                isLight
+                                  ? 'bg-white border-slate-200'
+                                  : 'bg-slate-950/90 border-slate-800'
+                              }`}
+                            >
+                              <div className="sm:col-span-2">
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Supplier / Wholesaler Name
+                                </label>
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    list="rangecraft-known-suppliers"
+                                    value={groupNameDraft}
+                                    onChange={(e) =>
+                                      setGroupSupplierNameDrafts((prev) => ({
+                                        ...prev,
+                                        [group.supplierName]: e.target.value,
+                                      }))
+                                    }
+                                    onBlur={() => {
+                                      const val = (groupSupplierNameDrafts[group.supplierName] ?? '').trim();
+                                      setGroupSupplierNameDrafts((prev) => {
+                                        const next = { ...prev };
+                                        delete next[group.supplierName];
+                                        return next;
+                                      });
+                                      if (val && val !== group.supplierName) {
+                                        updateSupplierGroupDetails(
+                                          group.supplierName,
+                                          { supplierName: val },
+                                          { commitRename: true }
+                                        );
+                                      }
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        (e.currentTarget as HTMLInputElement).blur();
+                                      }
+                                    }}
+                                    placeholder="Enter supplier name (e.g. Metcash, Bidfood, Direct Farm)"
+                                    className={`flex-1 min-h-[38px] px-2.5 rounded-lg border text-xs font-semibold ${inputCls}`}
+                                  />
+                                  {group.isUnassigned && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const val = (groupSupplierNameDrafts[group.supplierName] ?? '').trim();
+                                        if (!val) {
+                                          showToast('Type a supplier name first.', 'info');
+                                          return;
+                                        }
+                                        updateSupplierGroupDetails(
+                                          group.supplierName,
+                                          { supplierName: val },
+                                          { commitRename: true }
+                                        );
+                                      }}
+                                      className="min-h-[38px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                                    >
+                                      Assign
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Supplier ABN
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.supplierAbn || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierAbn: e.target.value,
+                                    })
+                                  }
+                                  placeholder="e.g. 53 004 085 616"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-mono ${inputCls}`}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Order Email
+                                </label>
+                                <input
+                                  type="email"
+                                  value={group.supplierEmail || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierEmail: e.target.value,
+                                    })
+                                  }
+                                  placeholder="orders@supplier.com.au"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs ${inputCls}`}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Order Fax
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.supplierFax || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierFax: e.target.value,
+                                    })
+                                  }
+                                  placeholder="(03) 9000 1234"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-mono ${inputCls}`}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Supplier Phone
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.supplierPhone || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierPhone: e.target.value,
+                                    })
+                                  }
+                                  placeholder="1300 000 000"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-mono ${inputCls}`}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Rep / Contact Person
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.supplierContact || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierContact: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Account Manager"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs ${inputCls}`}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Customer Account #
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.supplierAccountNumber || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierAccountNumber: e.target.value,
+                                    })
+                                  }
+                                  placeholder="ACC-1042"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-mono ${inputCls}`}
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Payment Terms
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.paymentTerms || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      paymentTerms: e.target.value,
+                                    })
+                                  }
+                                  placeholder={metadata.paymentTerms || 'Net 30 Days'}
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs ${inputCls}`}
+                                />
+                              </div>
+
+                              <div className="sm:col-span-3">
+                                <label className="block text-[10px] font-semibold mb-1">
+                                  Supplier Business Address
+                                </label>
+                                <input
+                                  type="text"
+                                  value={group.supplierAddress || ''}
+                                  onChange={(e) =>
+                                    updateSupplierGroupDetails(group.supplierName, {
+                                      supplierAddress: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Warehouse / head office street address"
+                                  className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs ${inputCls}`}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Line Items */}
+                        <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                          {group.lines.map((line) => {
+                            const cartonCostExGst = line.unitCostExGst * Math.max(1, line.packSize);
+                            const totalUnits = line.cartonQty * Math.max(1, line.packSize);
+                            const lineExGst = totalUnits * line.unitCostExGst;
+                            const est = line.estimatedFields;
+                            const needsSupplierOrCost =
+                              !line.supplierName.trim() ||
+                              (line.unitCostExGst === 0 && Boolean(est?.unitCost));
+                            const supplierDraftVal =
+                              supplierDrafts[line.id] !== undefined
+                                ? supplierDrafts[line.id]
+                                : line.supplierName;
+                            const packDraftVal =
+                              packSizeDrafts[line.id] !== undefined
+                                ? packSizeDrafts[line.id]
+                                : String(line.packSize);
+                            const costDraftVal =
+                              unitCostDrafts[line.id] !== undefined
+                                ? unitCostDrafts[line.id]
+                                : line.unitCostExGst === 0 && est?.unitCost
+                                ? ''
+                                : String(line.unitCostExGst);
+                            const blankPromptInputCls = isLight
+                              ? 'bg-amber-50/60 border-amber-300 text-slate-900 placeholder:text-amber-700/70 focus:border-amber-500 focus:bg-white'
+                              : 'bg-amber-950/20 border-amber-700/80 text-slate-100 placeholder:text-amber-300/60 focus:border-amber-500';
+
+                            return (
+                              <div
+                                key={line.id}
+                                className={`p-3.5 space-y-3 ${
+                                  isLight ? 'bg-white' : 'bg-[#111726]'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex items-start gap-3 min-w-0">
+                                    {/* Optional Product Thumbnail */}
+                                    <div
+                                      className={`w-11 h-11 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 ${
+                                        isLight
+                                          ? 'bg-slate-50 border-slate-200'
+                                          : 'bg-slate-900 border-slate-800'
+                                      }`}
+                                    >
+                                      {line.imageUrl ? (
+                                        <img
+                                          src={line.imageUrl}
+                                          alt={line.name}
+                                          className="w-full h-full object-contain p-0.5"
+                                          onError={(e) => {
+                                            (e.currentTarget as HTMLImageElement).style.display = 'none';
+                                          }}
+                                        />
+                                      ) : (
+                                        <Package className={`w-4 h-4 ${mutedText}`} />
+                                      )}
+                                    </div>
+
+                                    <div className="min-w-0 space-y-1">
+                                      <p className="text-sm font-bold leading-snug">{line.name}</p>
+                                      <div
+                                        className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono ${mutedText}`}
+                                      >
+                                        <span>SKU {line.sku}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>EAN {line.barcode}</span>
+                                        {line.uomLabel && (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="font-sans font-semibold">
+                                              {line.uomLabel}
+                                            </span>
+                                          </>
+                                        )}
+                                        {line.source && line.source !== 'local' && (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="font-sans font-semibold text-blue-600 dark:text-blue-400">
+                                              {formatDiscoverySourceLabel(line.source)}
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                      {(line.brand || line.category) && (
+                                        <p className={`text-[11px] truncate ${mutedText}`}>
+                                          {[line.brand, line.category].filter(Boolean).join(' · ')}
+                                        </p>
+                                      )}
+                                      {needsSupplierOrCost ? (
+                                        <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                                          Enter missing supplier or cost below
+                                          {line.aiNotes ? ` · ${line.aiNotes}` : ''}
+                                        </p>
+                                      ) : line.aiNotes ? (
+                                        <p className={`text-[11px] truncate ${mutedText}`}>
+                                          {line.aiNotes}
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteLine(line.id)}
+                                    className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl cursor-pointer transition-colors shrink-0 ${
+                                      isLight
+                                        ? 'text-slate-500 hover:bg-rose-50 hover:text-rose-600'
+                                        : 'text-slate-400 hover:bg-rose-950/40 hover:text-rose-400'
+                                    }`}
+                                    aria-label={`Remove ${line.name}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+
+                                {/* Inline Commercial Details Editor (Supplier, Pack Size, Unit Cost ex GST) */}
+                                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                  <div className="sm:col-span-6">
+                                    <label className="flex items-center justify-between text-[10px] font-semibold mb-1">
+                                      <span className={mutedText}>Supplier</span>
+                                      {!line.supplierName.trim() && (
+                                        <span className="text-amber-700 dark:text-amber-400 font-bold">
+                                          Blank
+                                        </span>
+                                      )}
+                                    </label>
+                                    <input
+                                      type="text"
+                                      list="rangecraft-known-suppliers"
+                                      value={supplierDraftVal}
+                                      placeholder="Enter supplier name..."
+                                      onChange={(e) =>
+                                        setSupplierDrafts((prev) => ({
+                                          ...prev,
+                                          [line.id]: e.target.value,
+                                        }))
+                                      }
+                                      onBlur={() => {
+                                        const trimmed = (
+                                          supplierDrafts[line.id] ?? line.supplierName
+                                        ).trim();
+                                        setSupplierDrafts((prev) => {
+                                          const next = { ...prev };
+                                          delete next[line.id];
+                                          return next;
+                                        });
+                                        if (trimmed !== line.supplierName) {
+                                          updateLineFields(
+                                            line.id,
+                                            { supplierName: trimmed },
+                                            ['supplier']
+                                          );
+                                        }
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          (e.currentTarget as HTMLInputElement).blur();
+                                        }
+                                      }}
+                                      className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-medium ${
+                                        !line.supplierName.trim() ? blankPromptInputCls : inputCls
+                                      }`}
+                                    />
+                                  </div>
+
+                                  <div className="sm:col-span-3">
+                                    <label className="flex items-center justify-between text-[10px] font-semibold mb-1">
+                                      <span className={mutedText}>Pack (u/ctn)</span>
+                                      {est?.packSize && (
+                                        <span className="text-amber-700 dark:text-amber-400 font-bold">
+                                          Default
+                                        </span>
+                                      )}
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      value={packDraftVal}
+                                      placeholder="1"
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setPackSizeDrafts((prev) => ({ ...prev, [line.id]: val }));
+                                        const parsed = Number(val);
+                                        if (val !== '' && !isNaN(parsed) && parsed >= 1) {
+                                          updateLineFields(
+                                            line.id,
+                                            { packSize: Math.round(parsed) },
+                                            ['packSize']
+                                          );
+                                        }
+                                      }}
+                                      onBlur={() => {
+                                        const raw = packSizeDrafts[line.id];
+                                        if (raw !== undefined) {
+                                          const parsed = Number(raw);
+                                          const finalPack =
+                                            !isNaN(parsed) && parsed >= 1 ? Math.round(parsed) : 1;
+                                          updateLineFields(
+                                            line.id,
+                                            { packSize: finalPack },
+                                            ['packSize']
+                                          );
+                                          setPackSizeDrafts((prev) => {
+                                            const next = { ...prev };
+                                            delete next[line.id];
+                                            return next;
+                                          });
+                                        }
+                                      }}
+                                      className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-mono tabular-nums ${inputCls}`}
+                                    />
+                                  </div>
+
+                                  <div className="sm:col-span-3">
+                                    <label className="flex items-center justify-between text-[10px] font-semibold mb-1">
+                                      <span className={mutedText}>Unit Cost ($)</span>
+                                      {line.unitCostExGst === 0 && est?.unitCost && (
+                                        <span className="text-amber-700 dark:text-amber-400 font-bold">
+                                          Blank
+                                        </span>
+                                      )}
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      step="0.01"
+                                      value={costDraftVal}
+                                      placeholder="Enter cost"
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setUnitCostDrafts((prev) => ({ ...prev, [line.id]: val }));
+                                        if (val === '') {
+                                          updateLineFields(
+                                            line.id,
+                                            { unitCostExGst: 0 },
+                                            ['unitCost']
+                                          );
+                                        } else {
+                                          const parsed = parseFloat(val);
+                                          if (!isNaN(parsed) && parsed >= 0) {
+                                            updateLineFields(
+                                              line.id,
+                                              { unitCostExGst: Number(parsed.toFixed(2)) },
+                                              ['unitCost']
+                                            );
+                                          }
+                                        }
+                                      }}
+                                      onBlur={() => {
+                                        setUnitCostDrafts((prev) => {
+                                          const next = { ...prev };
+                                          delete next[line.id];
+                                          return next;
+                                        });
+                                      }}
+                                      className={`w-full min-h-[38px] px-2.5 rounded-lg border text-xs font-mono tabular-nums ${
+                                        line.unitCostExGst === 0 && est?.unitCost
+                                          ? blankPromptInputCls
+                                          : inputCls
+                                      }`}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Controls Row: Carton Stepper + Carton Cost + GST Toggle + Line Total */}
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => updateLineCartons(line.id, -1)}
+                                      className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border cursor-pointer ${
+                                        isLight
+                                          ? 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                                          : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
+                                      }`}
+                                      aria-label="Decrease carton quantity"
+                                    >
+                                      <Minus className="w-4 h-4" />
+                                    </button>
+                                    <div className="min-w-[68px] text-center tabular-nums">
+                                      <p className="text-base font-mono font-extrabold leading-none">
+                                        {line.cartonQty}
+                                      </p>
+                                      <p className={`text-[10px] mt-0.5 ${mutedText}`}>
+                                        ctn ({totalUnits} u)
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => updateLineCartons(line.id, 1)}
+                                      className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border cursor-pointer ${
+                                        isLight
+                                          ? 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                                          : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
+                                      }`}
+                                      aria-label="Increase carton quantity"
+                                    >
+                                      <Plus className="w-4 h-4" />
+                                    </button>
+                                    <span
+                                      className={`text-[11px] font-mono tabular-nums hidden sm:inline ${mutedText}`}
+                                    >
+                                      Ctn ${cartonCostExGst.toFixed(2)} ex GST
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleLineGst(line.id)}
+                                      title={line.aiNotes || 'Click to toggle AU GST status'}
+                                      className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                                        est?.gst
+                                          ? isLight
+                                            ? 'bg-amber-50 border-amber-300 text-amber-800'
+                                            : 'bg-amber-950/30 border-amber-700 text-amber-300'
+                                          : line.gstApplicable
+                                          ? isLight
+                                            ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                            : 'bg-emerald-950/40 border-emerald-700 text-emerald-300'
+                                          : isLight
+                                          ? 'bg-slate-100 border-slate-300 text-slate-700'
+                                          : 'bg-slate-800 border-slate-700 text-slate-300'
+                                      }`}
+                                    >
+                                      {line.gstApplicable ? '10% GST' : 'GST-Free'}
+                                      {est?.gst ? ' (Est.)' : ''}
+                                    </button>
+
+                                    <div className="text-right tabular-nums min-w-[84px]">
+                                      <p className="text-sm font-mono font-extrabold">
+                                        ${lineExGst.toFixed(2)}
+                                      </p>
+                                      <p className={`text-[10px] ${mutedText}`}>ex GST</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Supplier Subtotal Bar */}
+                        <div
+                          className={`p-3.5 border-t rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums ${
+                            isLight
+                              ? 'bg-slate-50 border-slate-200 text-slate-800'
+                              : 'bg-slate-900/70 border-slate-800 text-slate-200'
+                          }`}
+                        >
+                          <span>
+                            Subtotal ex GST:{' '}
+                            <strong className="font-mono">${group.subtotalExGst.toFixed(2)}</strong>
+                            <span className="mx-2" aria-hidden="true">
+                              ·
+                            </span>
+                            GST: <strong className="font-mono">${group.gstAmount.toFixed(2)}</strong>
                           </span>
-                        </span>
+                          <span className="text-sm font-extrabold">
+                            {group.supplierName} Total:{' '}
+                            <span className="font-mono text-blue-600 dark:text-blue-400">
+                              ${group.totalIncGst.toFixed(2)} inc GST
+                            </span>
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -1802,15 +3618,45 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={lines.length === 0}
-            onClick={() => triggerPrint(activeSupplierTab)}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Printer className="w-4 h-4" />
-            <span>{activeSupplierTab === 'all' ? 'Print / Save PDF' : 'Print Supplier PO'}</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={lines.length === 0}
+              onClick={() => handleDownloadExcel(activeSupplierTab)}
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold hidden sm:inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap ${
+                isLight
+                  ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                  : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
+              }`}
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Excel (.xlsx)</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={lines.length === 0}
+              onClick={() => triggerPrint(activeSupplierTab)}
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold hidden md:inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap ${
+                isLight
+                  ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
+                  : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
+              }`}
+            >
+              <Printer className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+              <span>Print / Fax</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={lines.length === 0}
+              onClick={() => handleDownloadPdf(activeSupplierTab)}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <FileText className="w-4 h-4" />
+              <span>{activeSupplierTab === 'all' ? 'Download PDF' : 'Supplier PDF'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1842,6 +3688,13 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
         onLoadTemplate={handleLoadHistoryTemplate}
         onDeleteHistoryEntry={handleDeleteHistoryEntry}
       />
+
+      {/* Known Suppliers Autocomplete Datalist */}
+      <datalist id="rangecraft-known-suppliers">
+        {knownSuppliers.map((supplier) => (
+          <option key={supplier} value={supplier} />
+        ))}
+      </datalist>
 
       {/* A4 Australian Purchase Order Print Layout */}
       <ScanPoPrintSheet

@@ -166,8 +166,8 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
               <ChevronRight className="w-4 h-4 text-slate-900 shrink-0" />
             </button>
 
-            {/* Action 3: Auto-Build (Only active when products exist) */}
-            {hasProducts && (
+            {/* Action 3: Auto-Build (Active when products exist) or Load Example Demo Range (When empty) */}
+            {hasProducts ? (
               <button
                 onClick={onOpenAutoBuildModal}
                 className="min-h-[44px] flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-bold text-xs transition-colors cursor-pointer text-left group"
@@ -180,6 +180,21 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-blue-500 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onLoadBenchmarkPortfolio}
+                className="min-h-[44px] flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs transition-colors cursor-pointer text-left group"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-bold truncate">Load Example Range</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal truncate">5 demo starter SKUs</div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </button>
             )}
           </div>

@@ -10,9 +10,15 @@ import {
   MechanicType,
   CaseDealType,
   SchedulePreferences,
-  AiParsedConstraints
+  AiParsedConstraints,
+  CustomRulesSettings
 } from '../types';
 import { AUSTRALIAN_52_WEEKS, AustralianWeekEvent } from '../data/calendarEvents';
+import {
+  isWeekOffSeasonForProduct,
+  getWeekMeta,
+  getWeekSeasonalRecommendations,
+} from './seasonalRecommendationEngine';
 
 // -------------------------------------------------------------
 // FINANCIAL & ELASTICITY MODELING ENGINE
@@ -306,28 +312,7 @@ export function calculateWeekMultiSkuFinancials(
  * Checks if a product matches the Australian seasonal window
  */
 function isProductSeasonallyAppropriate(product: Product, weekNum: number): boolean {
-  const isSummer = weekNum >= 48 || weekNum <= 8;
-  const isWinter = weekNum >= 18 && weekNum <= 28;
-  const subcat = (product.subcategory || '').toLowerCase();
-  const cat = (product.category || '').toLowerCase();
-  const name = (product.name || '').toLowerCase();
-  const peak = (product.seasonalPeak || '').toLowerCase();
-
-  // Strict winter apparel & heavy heaters in peak Australian summer
-  if (isSummer) {
-    if (subcat.includes('winter') || subcat.includes('puffer') || subcat.includes('indoor heating') || name.includes('puffer') || name.includes('winter parka')) {
-      return false;
-    }
-  }
-
-  // Strict beach cabanas & cooling fans in deep winter
-  if (isWinter) {
-    if (subcat.includes('beach') || subcat.includes('cooling') || name.includes('beach cabana') || name.includes('pedestal fan')) {
-      return false;
-    }
-  }
-
-  return true;
+  return !isWeekOffSeasonForProduct(product, weekNum).isOffSeason;
 }
 
 // -------------------------------------------------------------
@@ -711,9 +696,11 @@ export function autoReslotAndFixClashes(
       weekNumber: wNum,
       quarter: wNum <= 13 ? 'Q1' : wNum <= 26 ? 'Q2' : wNum <= 39 ? 'Q3' : 'Q4',
       month: 'Month',
+      season: wNum <= 9 || wNum >= 49 ? 'summer' : wNum <= 22 ? 'autumn' : wNum <= 35 ? 'winter' : 'spring',
       startDate: '',
       endDate: '',
       eventName: '',
+      holidays: [],
       isMajorRetailMoment: false,
       defaultTheme: `Week ${wNum} Promotional Feature`,
       seasonalContext: '',
@@ -974,9 +961,11 @@ export function generateOptimalScheduleWithPreferences(
       weekNumber: wNum,
       quarter: wNum <= 13 ? 'Q1' : wNum <= 26 ? 'Q2' : wNum <= 39 ? 'Q3' : 'Q4',
       month: 'Month',
+      season: wNum <= 9 || wNum >= 49 ? 'summer' : wNum <= 22 ? 'autumn' : wNum <= 35 ? 'winter' : 'spring',
       startDate: '',
       endDate: '',
       eventName: '',
+      holidays: [],
       isMajorRetailMoment: false,
       defaultTheme: `Week ${wNum} Promotional Feature`,
       seasonalContext: '',
@@ -1186,8 +1175,16 @@ export function generateOptimalScheduleWithPreferences(
 // CLASH & REGULATORY AUDIT ENGINE
 // -------------------------------------------------------------
 
-export function auditClashes(promotions: WeekPromotion[], products: Product[]): WeekPromotion[] {
+export function auditClashes(
+  promotions: WeekPromotion[],
+  products: Product[],
+  customRules?: CustomRulesSettings
+): WeekPromotion[] {
   const getProduct = (sku: string) => products.find(p => p.sku === sku);
+  const globalMinHiatus = customRules?.minHiatusWeeks ?? 4;
+  const globalMarginFloor = customRules?.minMarginFloorPercent ?? 20;
+  const checkCategory = customRules?.enforceCategoryCannibalization ?? true;
+  const checkSeasonality = customRules?.enforceSeasonalityCheck ?? true;
 
   return promotions.map((promo, idx) => {
     if (promo.isPromoSkipped || !promo.heroSku) {
@@ -1202,22 +1199,24 @@ export function auditClashes(promotions: WeekPromotion[], products: Product[]): 
     if (!heroProduct) return { ...promo, clashWarnings: [] };
 
     // 1. Category / Subcategory Cannibalization Clash
-    const subcategoryCounts: { [sub: string]: string[] } = {};
-    for (const p of allWeekProds) {
-      if (!subcategoryCounts[p.subcategory]) subcategoryCounts[p.subcategory] = [];
-      subcategoryCounts[p.subcategory].push(p.sku);
-    }
+    if (checkCategory) {
+      const subcategoryCounts: { [sub: string]: string[] } = {};
+      for (const p of allWeekProds) {
+        if (!subcategoryCounts[p.subcategory]) subcategoryCounts[p.subcategory] = [];
+        subcategoryCounts[p.subcategory].push(p.sku);
+      }
 
-    for (const [sub, skus] of Object.entries(subcategoryCounts)) {
-      if (skus.length > 1 && promo.mechanic.discountValue >= 20) {
-        clashes.push({
-          id: `cat-clash-w${promo.weekNumber}-${sub}`,
-          weekNumber: promo.weekNumber,
-          type: 'category_cannibalization',
-          severity: 'warning',
-          message: `Category cannibalization: Multiple items in '${sub}' featured concurrently in Week ${promo.weekNumber} (${skus.join(', ')}).`,
-          affectedSkus: skus
-        });
+      for (const [sub, skus] of Object.entries(subcategoryCounts)) {
+        if (skus.length > 1 && promo.mechanic.discountValue >= 20) {
+          clashes.push({
+            id: `cat-clash-w${promo.weekNumber}-${sub}`,
+            weekNumber: promo.weekNumber,
+            type: 'category_cannibalization',
+            severity: 'warning',
+            message: `Category cannibalization: Multiple items in '${sub}' featured concurrently in Week ${promo.weekNumber} (${skus.join(', ')}).`,
+            affectedSkus: skus
+          });
+        }
       }
     }
 
@@ -1263,9 +1262,9 @@ export function auditClashes(promotions: WeekPromotion[], products: Product[]): 
       }
     }
 
-    // 2. Hiatus / Frequency Rule Check (Custom 4-Week Hiatus & Baseline Margin Protection) across all promoted SKUs
+    // 2. Hiatus / Frequency Rule Check (Custom Hiatus & Baseline Margin Protection) across all promoted SKUs
     for (const weekProd of allWeekProds) {
-      const requiredGap = weekProd.minPromoGapWeeks || 4;
+      const requiredGap = Math.max(globalMinHiatus, weekProd.minPromoGapWeeks || 4);
       for (let prevIdx = Math.max(0, idx - requiredGap); prevIdx < idx; prevIdx++) {
         const pastPromo = promotions[prevIdx];
         if (pastPromo && !pastPromo.isPromoSkipped && (pastPromo.heroSku === weekProd.sku || (pastPromo.secondarySkus || []).includes(weekProd.sku))) {
@@ -1276,8 +1275,8 @@ export function auditClashes(promotions: WeekPromotion[], products: Product[]): 
               id,
               weekNumber: promo.weekNumber,
               type: 'hiatus_breach',
-              severity: gap < 3 ? 'critical' : 'warning',
-              message: `Hiatus breach: '${weekProd.name}' was featured in Week ${pastPromo.weekNumber} (${gap} weeks ago). Minimum recommended hiatus is ${requiredGap} weeks to protect baseline sales and satisfy custom scheduling rules.`,
+              severity: gap < Math.max(2, requiredGap - 1) ? 'critical' : 'warning',
+              message: `Hiatus breach: '${weekProd.name}' was featured in Week ${pastPromo.weekNumber} (${gap} weeks ago). Minimum configured hiatus is ${requiredGap} weeks to protect baseline sales.`,
               affectedSkus: [weekProd.sku]
             });
           }
@@ -1286,40 +1285,31 @@ export function auditClashes(promotions: WeekPromotion[], products: Product[]): 
       }
     }
 
-    // 3. Seasonality Mismatch Check
-    const isSummerWeek = promo.weekNumber >= 48 || promo.weekNumber <= 8;
-    const isWinterWeek = promo.weekNumber >= 18 && promo.weekNumber <= 28;
-
-    if (heroProduct.subcategory === 'Winter Jackets & Puffer' && isSummerWeek && promo.mechanic.type !== 'clearance_markdown') {
-      clashes.push({
-        id: `season-clash-w${promo.weekNumber}-${heroProduct.sku}`,
-        weekNumber: promo.weekNumber,
-        type: 'seasonality_mismatch',
-        severity: 'critical',
-        message: `Seasonality mismatch: Winter down jackets scheduled during peak Australian summer (Week ${promo.weekNumber}) without a clearance flag.`,
-        affectedSkus: [heroProduct.sku]
-      });
-    }
-
-    if (heroProduct.subcategory === 'Beach Gear' && isWinterWeek && promo.mechanic.type !== 'clearance_markdown') {
-      clashes.push({
-        id: `season-clash-w${promo.weekNumber}-${heroProduct.sku}`,
-        weekNumber: promo.weekNumber,
-        type: 'seasonality_mismatch',
-        severity: 'warning',
-        message: `Seasonality mismatch: Beach gear / shade shelters promoted during deep Australian winter (Week ${promo.weekNumber}).`,
-        affectedSkus: [heroProduct.sku]
-      });
+    // 3. Multi-signal Seasonality Mismatch Check across all active week SKUs (skipped if clearance_markdown)
+    if (checkSeasonality && promo.mechanic?.type !== 'clearance_markdown') {
+      for (const weekProd of allWeekProds) {
+        const offCheck = isWeekOffSeasonForProduct(weekProd, promo.weekNumber);
+        if (offCheck.isOffSeason) {
+          clashes.push({
+            id: `season-clash-w${promo.weekNumber}-${weekProd.sku}`,
+            weekNumber: promo.weekNumber,
+            type: 'seasonality_mismatch',
+            severity: weekProd.sku === heroProduct.sku ? 'critical' : 'warning',
+            message: offCheck.reason || `Seasonality mismatch: '${weekProd.name}' scheduled out of season in Week ${promo.weekNumber}.`,
+            affectedSkus: [weekProd.sku]
+          });
+        }
+      }
     }
 
     // 4. Low Margin Dilution Check
-    if (promo.projectedMarginPercent < 28 && promo.mechanic.supplierFundingPerUnit === 0) {
+    if (promo.projectedMarginPercent < globalMarginFloor && promo.mechanic.supplierFundingPerUnit === 0) {
       clashes.push({
         id: `margin-clash-w${promo.weekNumber}`,
         weekNumber: promo.weekNumber,
         type: 'margin_dilution',
         severity: 'warning',
-        message: `Low promo margin alert: Projected gross margin (${promo.projectedMarginPercent}%) is below 28% target with 0% vendor scan funding.`,
+        message: `Low promo margin alert: Projected gross margin (${promo.projectedMarginPercent}%) is below ${globalMarginFloor}% floor with $0 vendor scan funding.`,
         affectedSkus: [heroProduct.sku]
       });
     }
@@ -1699,6 +1689,198 @@ export function auditAcccCompliance(promotions: WeekPromotion[], products: Produ
     consecutiveRunBreaches,
     violations,
     recommendations
+  };
+}
+
+/**
+ * Converts unflagged off-season promotions into `clearance_markdown`
+ * so seasonal residual inventory can be promoted legitimately without a clash.
+ */
+export function convertOffSeasonPromotionsToClearance(
+  promotions: WeekPromotion[],
+  products: Product[]
+): { updatedPromotions: WeekPromotion[]; convertedCount: number } {
+  const productMap = new Map<string, Product>();
+  products.forEach((p) => productMap.set(p.sku, p));
+
+  let convertedCount = 0;
+
+  const nextPromotions = promotions.map((promo) => {
+    if (promo.isPromoSkipped || !promo.heroSku) return promo;
+    if (promo.mechanic?.type === 'clearance_markdown') return promo;
+
+    const weekSkus = Array.from(new Set([promo.heroSku, ...(promo.secondarySkus || [])].filter(Boolean)));
+    const hasOffSeason = weekSkus.some((sku) => {
+      const prod = productMap.get(sku);
+      return prod ? isWeekOffSeasonForProduct(prod, promo.weekNumber).isOffSeason : false;
+    });
+
+    if (!hasOffSeason) return promo;
+
+    const hero = productMap.get(promo.heroSku);
+    if (!hero) return promo;
+
+    convertedCount++;
+    const clearanceRrp = Number((hero.rrp * 0.6).toFixed(2));
+    const clearanceMechanic: PromoMechanic = {
+      ...promo.mechanic,
+      type: 'clearance_markdown',
+      discountValue: 40,
+      promoRrp: clearanceRrp,
+      label: `Seasonal Clearance 40% Off ($${clearanceRrp.toFixed(2)})`,
+    };
+
+    const secondaryProds = (promo.secondarySkus || [])
+      .map((s) => productMap.get(s))
+      .filter((p): p is Product => Boolean(p));
+
+    const fin = calculateWeekMultiSkuFinancials(
+      hero,
+      secondaryProds,
+      clearanceMechanic,
+      promo.isMajorRetailMoment,
+      promo.skuCaseDeals
+    );
+
+    return {
+      ...promo,
+      strategicObjective: 'clearance' as const,
+      campaignTheme: promo.campaignTheme.includes('Clearance')
+        ? promo.campaignTheme
+        : `${promo.campaignTheme} · Seasonal Clearance`,
+      mechanic: clearanceMechanic,
+      projectedUnits: fin.projectedUnits,
+      projectedRevenueAud: fin.projectedRevenueAud,
+      projectedMarginAud: fin.projectedMarginAud,
+      projectedMarginPercent: fin.projectedMarginPercent,
+      tradeSpendAud: fin.tradeSpendAud,
+    };
+  });
+
+  return {
+    updatedPromotions: auditClashes(nextPromotions, products),
+    convertedCount,
+  };
+}
+
+/**
+ * Aligns all 52 weeks with Australian seasons & national holidays while preserving hiatus/clash rules.
+ * Replaces off-season placements with clean in-season holiday matches, or converts to clearance if
+ * the active catalog has no in-season alternative.
+ */
+export function autoAlignCalendarWithSeasons(
+  promotions: WeekPromotion[],
+  products: Product[]
+): { alignedPromotions: WeekPromotion[]; swappedWeeks: number; clearanceConvertedWeeks: number } {
+  if (products.length === 0) {
+    return { alignedPromotions: promotions, swappedWeeks: 0, clearanceConvertedWeeks: 0 };
+  }
+
+  const productMap = new Map<string, Product>();
+  products.forEach((p) => productMap.set(p.sku, p));
+
+  let swappedWeeks = 0;
+  let clearanceConvertedWeeks = 0;
+  const working = promotions.map((p) => ({ ...p }));
+
+  for (let i = 0; i < working.length; i++) {
+    const promo = working[i];
+    if (promo.isPromoSkipped || !promo.heroSku) continue;
+    const weekMeta = getWeekMeta(promo.weekNumber);
+
+    const heroProd = productMap.get(promo.heroSku);
+    const heroOffCheck = heroProd ? isWeekOffSeasonForProduct(heroProd, promo.weekNumber) : { isOffSeason: false };
+
+    const validSecondary = (promo.secondarySkus || []).filter((sku) => {
+      const sp = productMap.get(sku);
+      return sp ? !isWeekOffSeasonForProduct(sp, promo.weekNumber).isOffSeason : true;
+    });
+
+    const secChanged = validSecondary.length !== (promo.secondarySkus || []).length;
+
+    if (!heroOffCheck.isOffSeason && !weekMeta.isMajorRetailMoment) {
+      if (secChanged && heroProd) {
+        const secProds = validSecondary.map((s) => productMap.get(s)).filter((p): p is Product => Boolean(p));
+        const fin = calculateWeekMultiSkuFinancials(heroProd, secProds, promo.mechanic, promo.isMajorRetailMoment, promo.skuCaseDeals);
+        working[i] = {
+          ...promo,
+          secondarySkus: validSecondary,
+          projectedUnits: fin.projectedUnits,
+          projectedRevenueAud: fin.projectedRevenueAud,
+          projectedMarginAud: fin.projectedMarginAud,
+          projectedMarginPercent: fin.projectedMarginPercent,
+          tradeSpendAud: fin.tradeSpendAud,
+        };
+      }
+      continue;
+    }
+
+    const candidates = getWeekSeasonalRecommendations(promo.weekNumber, products, working);
+    const bestClean = candidates.find(
+      (c) => c.fitTier !== 'off_season_clash' && c.clashStatus === 'clean' && c.score >= 55
+    );
+
+    if (
+      bestClean &&
+      (heroOffCheck.isOffSeason || (weekMeta.isMajorRetailMoment && bestClean.score >= 78 && bestClean.product.sku !== promo.heroSku))
+    ) {
+      const nextHero = bestClean.product;
+      const opt = determineOptimalMechanicForSku(nextHero, weekMeta, i > 0 ? working[i - 1]?.mechanic?.type : undefined, true);
+      const filteredSec = validSecondary.filter((s) => {
+        if (s === nextHero.sku) return false;
+        const sp = productMap.get(s);
+        if (!sp) return true;
+        return sp.subcategory !== nextHero.subcategory;
+      });
+      const secProds = filteredSec.map((s) => productMap.get(s)).filter((p): p is Product => Boolean(p));
+      const fin = calculateWeekMultiSkuFinancials(nextHero, secProds, opt.mechanic, promo.isMajorRetailMoment, promo.skuCaseDeals);
+
+      working[i] = {
+        ...promo,
+        heroSku: nextHero.sku,
+        secondarySkus: filteredSec,
+        campaignTheme: `${weekMeta.defaultTheme} — ${opt.themeModifier}`,
+        strategicObjective: opt.objective,
+        mechanic: opt.mechanic,
+        cataloguePlacement: opt.placement,
+        activeChannels: opt.channels,
+        projectedUnits: fin.projectedUnits,
+        projectedRevenueAud: fin.projectedRevenueAud,
+        projectedMarginAud: fin.projectedMarginAud,
+        projectedMarginPercent: fin.projectedMarginPercent,
+        tradeSpendAud: fin.tradeSpendAud,
+      };
+      swappedWeeks++;
+    } else if (heroOffCheck.isOffSeason && promo.mechanic?.type !== 'clearance_markdown' && heroProd) {
+      const clearanceRrp = Number((heroProd.rrp * 0.6).toFixed(2));
+      const clearanceMechanic: PromoMechanic = {
+        ...promo.mechanic,
+        type: 'clearance_markdown',
+        discountValue: 40,
+        promoRrp: clearanceRrp,
+        label: `Seasonal Clearance 40% Off ($${clearanceRrp.toFixed(2)})`,
+      };
+      const secProds = validSecondary.map((s) => productMap.get(s)).filter((p): p is Product => Boolean(p));
+      const fin = calculateWeekMultiSkuFinancials(heroProd, secProds, clearanceMechanic, promo.isMajorRetailMoment, promo.skuCaseDeals);
+      working[i] = {
+        ...promo,
+        secondarySkus: validSecondary,
+        strategicObjective: 'clearance',
+        mechanic: clearanceMechanic,
+        projectedUnits: fin.projectedUnits,
+        projectedRevenueAud: fin.projectedRevenueAud,
+        projectedMarginAud: fin.projectedMarginAud,
+        projectedMarginPercent: fin.projectedMarginPercent,
+        tradeSpendAud: fin.tradeSpendAud,
+      };
+      clearanceConvertedWeeks++;
+    }
+  }
+
+  return {
+    alignedPromotions: auditClashes(working, products),
+    swappedWeeks,
+    clearanceConvertedWeeks,
   };
 }
 

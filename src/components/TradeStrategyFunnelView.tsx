@@ -135,28 +135,29 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
     return auditAcccCompliance(scenarioPromos, products);
   }, [scenarioPromos, products]);
 
-  // Selected sample product for live interactive sandbox
+  // Selected SKU for live interactive sandbox (null when catalog is empty — zero fake defaults)
   const sampleProduct = useMemo(() => {
-    return products[0] || {
-      sku: 'SKU-SAMPLE-101',
-      name: 'Sample Brand Hero SKU 500g',
-      category: 'Grocery & FMCG',
-      subcategory: 'Pantry Essentials',
-      rrp: 12.00,
-      cost: 5.50,
-      marginPercent: 54.2,
-      weeklyUnitsBaseline: 450,
-      performanceTier: 'tier1_hero',
-      seasonalPeak: 'All Year',
-      targetWeeks: [4, 18, 26, 42, 50],
-      tags: ['Hero', 'Core Range'],
-      minPromoGapWeeks: 4
-    };
+    return products[0] || null;
   }, [products]);
 
   // Real-time Net Margin & Dead Net Cost Calculation
-  const livePromoPrice = Number((sampleProduct.rrp * (1 - interactiveDiscountDepth / 100)).toFixed(2));
+  const livePromoPrice = sampleProduct
+    ? Number((sampleProduct.rrp * (1 - interactiveDiscountDepth / 100)).toFixed(2))
+    : 0;
   const liveDeadNet = useMemo(() => {
+    if (!sampleProduct) {
+      return {
+        deadNetCostAud: 0,
+        retailerMarginPercent: 0,
+        supplierMarginPercent: 0,
+        supplierNetInvoiceAud: 0,
+        supplierProfitAud: 0,
+        listInvoiceCostAud: 0,
+        scanRebateAud: 0,
+        settlementDiscountAud: 0,
+        supplierNetProfitAud: 0,
+      };
+    }
     return calculateDeadNetCost(sampleProduct, livePromoPrice, interactiveScanRebateAud, 2.5, 0.25);
   }, [sampleProduct, livePromoPrice, interactiveScanRebateAud]);
 
@@ -200,7 +201,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
         performanceTier: 'tier1_hero',
         seasonalPeak: 'Winter Warmers / Autumn',
         targetWeeks: [4, 12, 20, 26, 36, 48],
-        tags: ['Hero SKU', 'Australian Made', 'Pantry'],
+        tags: ['Example Data', 'Hero SKU', 'Australian Made', 'Pantry'],
         minPromoGapWeeks: 4
       },
       {
@@ -215,7 +216,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
         performanceTier: 'tier1_hero',
         seasonalPeak: 'Summer & Footy Finals',
         targetWeeks: [4, 16, 26, 38, 44, 51],
-        tags: ['Entertaining', 'High Velocity', 'Snack'],
+        tags: ['Example Data', 'Entertaining', 'High Velocity', 'Snack'],
         minPromoGapWeeks: 4
       },
       {
@@ -230,7 +231,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
         performanceTier: 'tier2_margin',
         seasonalPeak: 'Summer / Australia Day',
         targetWeeks: [2, 6, 18, 42, 50],
-        tags: ['Beverage', 'Summer Hero', '4-Pack'],
+        tags: ['Example Data', 'Beverage', 'Summer Hero', '4-Pack'],
         minPromoGapWeeks: 4
       },
       {
@@ -245,7 +246,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
         performanceTier: 'tier1_hero',
         seasonalPeak: 'New Year / Back-to-Gym',
         targetWeeks: [1, 3, 14, 22, 34, 46],
-        tags: ['On-The-Go', 'Healthy Snack', 'High Repeat'],
+        tags: ['Example Data', 'On-The-Go', 'Healthy Snack', 'High Repeat'],
         minPromoGapWeeks: 4
       }
     ];
@@ -607,6 +608,36 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
           </div>
 
           {/* Interactive Margin Safety Floor Gauge & Sandbox */}
+          {!sampleProduct ? (
+            <div className={`rounded-2xl border border-dashed p-8 text-center space-y-4 ${
+              isLight ? 'bg-slate-50 border-slate-300 text-slate-800' : 'bg-slate-950/60 border-slate-800 text-slate-200'
+            }`}>
+              <h3 className="text-base font-bold">No SKUs in Your Range Yet</h3>
+              <p className={`text-xs max-w-lg mx-auto ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                Your workspace starts completely blank. Import your product CSV, add an SKU, or load the optional 4-SKU Australian FMCG sample range to test margin safety floors.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('catalog')}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Add SKU or Import CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLoadSampleCatalog}
+                  className={`min-h-[40px] px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
+                    isLight
+                      ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                      : 'bg-amber-950/40 border-amber-700 text-amber-200 hover:bg-amber-900/50'
+                  }`}
+                >
+                  Load Sample FMCG Data
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Left Column: Live Interactive Slider Controls */}
@@ -621,7 +652,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
                 <span className={`text-[10px] font-mono ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Live Recalculation</span>
               </div>
 
-              {/* Sample SKU Selected */}
+              {/* Tested SKU Selected */}
               <div className={`p-3 rounded-xl border ${
                 isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'
               }`}>
@@ -786,6 +817,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
               </div>
             </div>
           </div>
+          )}
 
           {/* Step 2 Actions */}
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4">
@@ -838,7 +870,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
                 className="w-full sm:w-auto min-h-[44px] px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/30 cursor-pointer transition-all flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>1-Click Auto-Reslot &amp; Fix Clashes</span>
+                <span>1-Click Auto-Reslot &amp; Apply Custom Rules</span>
               </button>
             </div>
           </div>

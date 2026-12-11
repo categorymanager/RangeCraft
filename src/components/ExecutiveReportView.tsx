@@ -1,8 +1,10 @@
+import { SampleDataNotice } from './SampleDataNotice';
 import React, { useState, useMemo } from 'react';
 import { AppTab, WeekPromotion, Product, StrategyKPIs, ThemeMode, UserProfile } from '../types';
 import { safeFetch } from '../utils/api';
 import { formatAud, formatNumber, formatPrice } from '../utils/formatters';
 import { WorkspacePageHero } from './WorkspacePageHero';
+import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
 import { 
   FileText, 
   Sparkles, 
@@ -41,6 +43,9 @@ interface ExecutiveReportViewProps {
   currentTheme?: ThemeMode;
   onSelectTab?: (tab: AppTab) => void;
   onOpenPricingModal?: () => void;
+  onAddSku?: () => void;
+  onImportCsv?: () => void;
+  onLoadExample?: () => void;
 }
 
 export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
@@ -53,13 +58,16 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
   onUnlockExport,
   currentTheme = 'light',
   onSelectTab,
+  onAddSku,
+  onImportCsv,
+  onLoadExample,
 }) => {
   const isLight = currentTheme.includes('light');
 
   const isPro = userProfile?.subscriptionTier === 'pro_planner' || userProfile?.subscriptionTier === 'enterprise_tier';
   const isUnlockedPdf = isPro || userProfile?.unlockedExports?.includes('white_label_pdf');
   const isUnlockedExcel = isPro || userProfile?.unlockedExports?.includes('excel_trade_planner');
-  const isUnlockedDeck = isPro || userProfile?.unlockedExports?.includes('pitch_deck_pptx');
+  const isUnlockedDeck = isPro || userProfile?.unlockedExports?.includes('white_label_pdf');
 
   // Strategic memo configuration state
   const [strategicObjective, setStrategicObjective] = useState<string>('Balanced Growth & Margin Governance');
@@ -215,7 +223,8 @@ ${(aiBriefing?.keyObjectives || [
 |---|---|---|---|---|---|---|---|---|---|
 ${promotions.map(p => {
   const hero = productMap.get(p.heroSku);
-  return `| W${p.weekNumber} | ${p.startDate} | ${p.australianEvent || p.campaignTheme} | ${hero?.name || p.heroSku} | $${hero?.rrp || 0} | $${p.mechanic?.promoRrp || 0} | ${p.mechanic?.discountPercent || 0}% | ${p.projectedUnits} | $${p.projectedRevenueAud} | ${p.projectedMarginPercent}% |`;
+  const discPct = p.mechanic?.discountValue ?? (hero && hero.rrp > 0 ? Math.round(((hero.rrp - (p.mechanic?.promoRrp || hero.rrp)) / hero.rrp) * 100) : 0);
+  return `| W${p.weekNumber} | ${p.startDate} | ${p.australianEvent || p.campaignTheme} | ${hero?.name || p.heroSku} | $${hero?.rrp || 0} | $${p.mechanic?.promoRrp || 0} | ${discPct}% | ${p.projectedUnits} | $${p.projectedRevenueAud} | ${p.projectedMarginPercent}% |`;
 }).join('\n')}
 `.trim();
 
@@ -251,7 +260,7 @@ ${promotions.map(p => {
 
   const handleExportPitchDeck = () => {
     if (!isUnlockedDeck && onUnlockExport) {
-      onUnlockExport('pitch_deck_pptx', 'Retailer Review Board Pitch Deck Briefing', 19);
+      onUnlockExport('white_label_pdf', 'JBP Executive Strategy PDF', 19);
       return;
     }
     handleDownloadMarkdown();
@@ -292,6 +301,20 @@ ${promotions.map(p => {
           }
         />
       </div>
+
+      {products.length === 0 && (
+        <div className="print:hidden">
+          <EmptyRangeNoticeCard
+            title="Add SKUs to build your Executive JBP Pitch Deck"
+            description="Add at least one SKU or load the clearly marked example dataset to populate promotional financials, category review memos, and buyer exports."
+            currentTheme={currentTheme}
+            onAddSku={onAddSku}
+            onImportCsv={onImportCsv}
+            onLoadExample={onLoadExample}
+            compact
+          />
+        </div>
+      )}
 
       {/* EXPORT PACKAGES CARDS & MICROCOPY */}
       <div className={`border rounded-3xl p-4 sm:p-5 shadow-sm space-y-4 print:hidden transition-colors ${
@@ -409,7 +432,7 @@ ${promotions.map(p => {
         }`}>
           <span className={`flex items-center gap-1 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
             <Lock className="w-3 h-3 text-emerald-500" />
-            Secured by Stripe
+            Payments by PayPal
           </span>
           <span className="text-slate-300 dark:text-slate-700">•</span>
           <span className={`flex items-center gap-1 ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
@@ -597,6 +620,8 @@ ${promotions.map(p => {
           </div>
         </div>
       </div>
+
+      {aiBriefing?.isSample && <SampleDataNotice />}
 
       {error && (
         <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
@@ -988,7 +1013,7 @@ ${promotions.map(p => {
                 }`}>
                   {filteredPromotions.map(promo => {
                     const hero = productMap.get(promo.heroSku);
-                    const discount = promo.mechanic?.discountPercent || (hero ? Math.round(((hero.rrp - (promo.mechanic?.promoRrp || hero.rrp)) / hero.rrp) * 100) : 0);
+                    const discount = promo.mechanic?.discountValue ?? (hero && hero.rrp > 0 ? Math.round(((hero.rrp - (promo.mechanic?.promoRrp || hero.rrp)) / hero.rrp) * 100) : 0);
 
                     return (
                       <tr 

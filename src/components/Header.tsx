@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { StrategyKPIs, ThemeMode, UserProfile, AppTab } from '../types';
 import { useActiveCurrency, CURRENCY_CONFIGS } from '../utils/currency';
-import { canClaimFreeTrial, hasActivePaidSubscription } from '../utils/entitlements';
+import { canClaimFreeTrial, getTrialCountdown, hasActivePaidSubscription } from '../utils/entitlements';
 import {
   Building2,
   ShieldCheck,
@@ -18,6 +18,7 @@ import {
   Calendar,
   FileText,
   Lock,
+  Clock,
   CheckCircle2,
   TrendingUp,
   BarChart3,
@@ -192,7 +193,7 @@ export const TOOL_SUITES: ToolSuiteGroup[] = [
         icon: Calendar,
       },
       {
-        name: 'Custom Rules & Clash Radar',
+        name: 'Custom Rules & Schedule Guard',
         description: 'Automated gap audit & custom scheduling thresholds',
         tab: 'clashes',
         badge: 'Rules',
@@ -305,24 +306,23 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenEditRange,
   currentTheme,
   onSelectTheme,
-  productsCount = 0,
 }) => {
   const isLight = currentTheme.includes('light');
-  const isRangeLocked = productsCount === 0;
+  const trialCountdown = getTrialCountdown(user);
   const { currency, setCurrency } = useActiveCurrency();
 
   const [isSuitesDropdownOpen, setIsSuitesDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<'overview' | 'workspaces'>(user ? 'workspaces' : 'overview');
+  const [drawerTab, setDrawerTab] = useState<'overview' | 'workspaces'>(activeTab === 'overview' && !user ? 'overview' : 'workspaces');
 
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (user) {
+    if (user || activeTab !== 'overview') {
       setDrawerTab('workspaces');
     }
-  }, [user]);
+  }, [user, activeTab]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -683,7 +683,6 @@ export const Header: React.FC<HeaderProps> = ({
                           <LayoutGrid className="w-4 h-4" />
                         </button>
                         {primaryLinks.slice(1).map((link) => {
-                          const locked = isRangeLocked && link.tab !== 'catalog' && link.tab !== 'scan-order';
                           return (
                             <button
                               key={link.tab}
@@ -699,7 +698,6 @@ export const Header: React.FC<HeaderProps> = ({
                             >
                               <span className="flex items-center gap-2">
                                 {link.tab === 'scan-order' && <ScanBarcode className="w-3.5 h-3.5 shrink-0" />}
-                                {locked && <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                                 <span>{link.label}</span>
                               </span>
                               <ArrowRight className="w-3.5 h-3.5 opacity-60" />
@@ -709,7 +707,6 @@ export const Header: React.FC<HeaderProps> = ({
                         <div className="pt-2 space-y-1.5">
                           {TOOL_SUITES.flatMap(s => s.items).map((item) => {
                             const ItemIcon = item.icon;
-                            const locked = isRangeLocked && item.tab !== 'catalog' && item.tab !== 'scan-order';
                             return (
                               <button
                                 key={item.name}
@@ -727,7 +724,6 @@ export const Header: React.FC<HeaderProps> = ({
                                   <ItemIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                                   <span className="truncate">{item.name}</span>
                                 </span>
-                                {locked && <Lock className="w-3 h-3 text-slate-400 shrink-0" />}
                               </button>
                             );
                           })}
@@ -742,11 +738,26 @@ export const Header: React.FC<HeaderProps> = ({
                       isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090d16] border-slate-800'
                     }`}
                   >
+                    {trialCountdown.isTrialing && (
+                      <div
+                        className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 tabular-nums ${
+                          trialCountdown.urgency === 'warning'
+                            ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-300'
+                            : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          <span>14-Day Growth Trial</span>
+                        </span>
+                        <span>{trialCountdown.badgeLabel}</span>
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
                         setIsMobileDrawerOpen(false);
-                        user ? navigateTo('billing') : onOpenAuthModal();
+                        user && user.uid !== 'guest-local' ? navigateTo('billing') : onOpenAuthModal();
                       }}
                       className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl border text-xs font-bold cursor-pointer ${
                         isLight
@@ -754,7 +765,7 @@ export const Header: React.FC<HeaderProps> = ({
                           : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
                       }`}
                     >
-                      {user ? 'Open My Account & Billing' : 'Sign In / Create Free Account'}
+                      {user && user.uid !== 'guest-local' ? 'Open My Account & Billing' : 'Sign In / Sync Local Work'}
                     </button>
                     <button
                       type="button"
@@ -769,7 +780,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {hasActivePaidSubscription(user)
                           ? 'Manage Billing & Plan'
                           : canClaimFreeTrial(user)
-                          ? 'Start 14-Day Growth Trial'
+                          ? 'Start 14-Day Free Trial'
                           : 'Upgrade Plan'}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -870,13 +881,12 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 primaryLinks.map((link) => {
                   const isActive = activeTab === link.tab;
-                  const locked = isRangeLocked && link.tab !== 'catalog' && link.tab !== 'scan-order';
                   return (
                     <button
                       key={link.tab}
                       type="button"
                       onClick={() => navigateTo(link.tab)}
-                      title={locked ? 'Add or import at least 1 SKU first' : link.label}
+                      title={link.label}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isActive
                           ? 'bg-[#2563EB] text-white shadow-xs'
@@ -886,7 +896,6 @@ export const Header: React.FC<HeaderProps> = ({
                       }`}
                     >
                       {link.tab === 'scan-order' && <ScanBarcode className="w-3.5 h-3.5 shrink-0" />}
-                      {locked && <Lock className={`w-3 h-3 ${isActive ? 'text-white' : 'text-slate-400'}`} />}
                       <span>{link.label}</span>
                     </button>
                   );
@@ -1084,7 +1093,29 @@ export const Header: React.FC<HeaderProps> = ({
                 <Sparkles className="w-4 h-4" />
               </button>
 
-              {/* Primary CTA: Manage Plan / Upgrade Plan / Start Free Trial */}
+              {/* 14-Day Free Trial Status / Countdown Badge */}
+              {trialCountdown.isTrialing && (
+                <button
+                  id="header-trial-countdown-badge"
+                  type="button"
+                  onClick={() => navigateTo('billing')}
+                  title={trialCountdown.detailLabel}
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    trialCountdown.urgency === 'warning'
+                      ? isLight
+                        ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                        : 'bg-amber-950/60 border-amber-700 text-amber-300 hover:bg-amber-900/60'
+                      : isLight
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                      : 'bg-emerald-950/50 border-emerald-800 text-emerald-300 hover:bg-emerald-900/50'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>14-Day Trial · {trialCountdown.badgeLabel}</span>
+                </button>
+              )}
+
+              {/* Primary CTA: Manage Plan / Upgrade Plan / Start 14-Day Free Trial */}
               <button
                 id="header-primary-trial-cta"
                 type="button"
@@ -1095,8 +1126,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <span>
                   {hasActivePaidSubscription(user)
                     ? 'Manage Plan'
+                    : trialCountdown.isTrialing
+                    ? 'Upgrade Plan'
                     : canClaimFreeTrial(user)
-                    ? 'Start Free Trial'
+                    ? 'Start 14-Day Free Trial'
                     : 'Upgrade Plan'}
                 </span>
               </button>

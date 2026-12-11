@@ -70,6 +70,8 @@ interface ProductCatalogViewProps {
   onClearAllProducts?: () => void;
   onOpenUploadModal: () => void;
   onAutoGeneratePlanFromRange: () => void;
+  onLoadExamplePortfolio?: () => void;
+  openAddSkuTrigger?: number;
   onUnlockExport?: (exportId: string, itemName: string, priceAud: number) => void;
   onOpenPricingModal?: () => void;
   userProfile?: UserProfile | null;
@@ -125,6 +127,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   onClearAllProducts,
   onOpenUploadModal,
   onAutoGeneratePlanFromRange,
+  onLoadExamplePortfolio,
+  openAddSkuTrigger,
   onUnlockExport,
   onOpenPricingModal,
   userProfile,
@@ -146,6 +150,13 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   useEffect(() => {
     setRangeSubTab(initialSubTab);
   }, [initialSubTab]);
+
+  useEffect(() => {
+    if (openAddSkuTrigger && openAddSkuTrigger > 0) {
+      setRangeSubTab('catalog');
+      setIsAddModalOpen(true);
+    }
+  }, [openAddSkuTrigger]);
 
   useEffect(() => {
     setDrawerStockDraft(
@@ -1562,14 +1573,37 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
               {filteredProducts.length === 0 ? (
                 <div className="py-12 px-4 text-center text-slate-500 dark:text-slate-400">
                   <Package className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-600 mb-2 opacity-70" />
-                  <p className="font-semibold text-slate-700 dark:text-slate-300 text-sm">No SKUs match your filters.</p>
-                  <button
-                    type="button"
-                    onClick={handleResetFilters}
-                    className="mt-3 min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
-                  >
-                    Reset Filters
-                  </button>
+                  <p className="font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                    {products.length === 0 ? 'Your catalog range is empty.' : 'No SKUs match your filters.'}
+                  </p>
+                  {products.length === 0 ? (
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddModalOpen(true)}
+                        className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        Add Single SKU
+                      </button>
+                      {onLoadExamplePortfolio && (
+                        <button
+                          type="button"
+                          onClick={onLoadExamplePortfolio}
+                          className="min-h-[40px] px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs font-bold cursor-pointer"
+                        >
+                          Load Example Range
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="mt-3 min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1759,8 +1793,14 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                     <tr>
                       <td colSpan={12} className="py-12 text-center text-slate-500 dark:text-slate-400 font-sans">
                         <Package className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-600 mb-2 opacity-60" />
-                        <p className="font-semibold text-slate-700 dark:text-slate-300">No SKUs match the current range and filter criteria.</p>
-                        <p className="text-xs text-slate-500 mt-1">Try resetting your filters or adding a new SKU to this range.</p>
+                        <p className="font-semibold text-slate-700 dark:text-slate-300">
+                          {products.length === 0 ? 'No SKUs in your active range yet.' : 'No SKUs match the current range and filter criteria.'}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {products.length === 0
+                            ? 'Add your first SKU, import a CSV file, or load the clearly marked example range to test calculations.'
+                            : 'Try resetting your filters or adding a new SKU to this range.'}
+                        </p>
                       </td>
                     </tr>
                   ) : (
@@ -3035,7 +3075,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. SKU-BEV-009"
+                    placeholder="Example: SKU-BEV-009"
                     value={newSku}
                     onChange={(e) => setNewSku(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
@@ -3047,7 +3087,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Sparkling Mineral Water 1L"
+                    placeholder="Example: Sparkling Mineral Water 1L"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
@@ -3149,7 +3189,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Supplier / Brand (Optional Clash Guard)</label>
                   <input
                     type="text"
-                    placeholder="e.g. Byron Roast Co."
+                    placeholder="Example: Byron Roast Co."
                     value={newSupplierBrand}
                     onChange={(e) => setNewSupplierBrand(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
@@ -3160,7 +3200,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Variant Group (Optional)</label>
                   <input
                     type="text"
-                    placeholder="e.g. Sparkling 1L Range"
+                    placeholder="Example: Sparkling 1L Range"
                     value={newVariantGroup}
                     onChange={(e) => setNewVariantGroup(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"

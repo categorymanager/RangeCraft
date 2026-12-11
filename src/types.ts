@@ -75,6 +75,14 @@ export interface SchedulePreferences {
   aiPromptRuleText?: string;
 }
 
+export interface CustomRulesSettings {
+  minHiatusWeeks: number;
+  minMarginFloorPercent: number;
+  enforceCategoryCannibalization: boolean;
+  enforceSeasonalityCheck: boolean;
+  updatedAt?: string;
+}
+
 export interface AiParsedConstraints {
   preferredCadenceMode?: ScheduleCadenceMode;
   gapIntervalWeeks?: number;
@@ -267,8 +275,7 @@ export type ExportUnlockType =
   | 'q3_q4_calendar'
   | 'sku_deletion_audit'
   | 'excel_trade_planner'
-  | 'white_label_pdf'
-  | 'pitch_deck_pptx';
+  | 'white_label_pdf';
 
 export interface UserProfile {
   uid: string;
@@ -584,15 +591,57 @@ export interface AdminAnalyticsSummary {
 // ---------------------------------------------------------------------------
 export type ScanPoOrderMode = 'store_order' | 'rep_draft';
 
+export type ScanDiscoverySource =
+  | 'local'
+  | 'rangecraft'
+  | 'openfoodfacts'
+  | 'upcitemdb'
+  | 'gemini_enrichment'
+  | 'gemini_photo'
+  | 'manual';
+
+export interface ScanEstimatedFields {
+  supplier?: boolean;
+  unitCost?: boolean;
+  packSize?: boolean;
+  gst?: boolean;
+}
+
+export interface ScanSupplierProfile {
+  supplierName: string;
+  supplierAbn?: string;
+  supplierContact?: string;
+  supplierEmail?: string;
+  supplierFax?: string;
+  supplierPhone?: string;
+  supplierAccountNumber?: string;
+  supplierAddress?: string;
+  paymentTerms?: string;
+  updatedAt?: string;
+}
+
 export interface ScanCatalogueItem {
   barcode: string;
   sku: string;
   name: string;
+  brand?: string;
+  uomLabel?: string;
+  category?: string;
+  imageUrl?: string;
   supplierName: string;
   supplierEmail?: string;
+  supplierFax?: string;
+  supplierPhone?: string;
+  supplierAbn?: string;
+  supplierContact?: string;
+  supplierAccountNumber?: string;
+  supplierAddress?: string;
   packSize: number;
   unitCostExGst: number;
   gstApplicable: boolean;
+  source?: ScanDiscoverySource;
+  estimatedFields?: ScanEstimatedFields;
+  aiNotes?: string;
   updatedAt?: string;
 }
 
@@ -601,27 +650,54 @@ export interface ScanPoLineItem {
   barcode: string;
   sku: string;
   name: string;
+  brand?: string;
+  uomLabel?: string;
+  category?: string;
+  imageUrl?: string;
   supplierName: string;
   supplierEmail?: string;
+  supplierFax?: string;
+  supplierPhone?: string;
+  supplierAbn?: string;
+  supplierContact?: string;
+  supplierAccountNumber?: string;
+  supplierAddress?: string;
   packSize: number;
   unitCostExGst: number;
   cartonQty: number;
   gstApplicable: boolean;
+  source?: ScanDiscoverySource;
+  estimatedFields?: ScanEstimatedFields;
+  aiNotes?: string;
 }
 
 export interface ScanPoOrderMetadata {
   orderMode: ScanPoOrderMode;
   poNumber: string;
+  issueDate?: string;
   storeName: string;
   storeAbn: string;
   storeEmail: string;
+  storePhone?: string;
+  storeAddress?: string;
+  deliveryAddress?: string;
+  buyerContact?: string;
+  paymentTerms?: string;
   deliveryDate: string;
   notes: string;
 }
 
 export interface ScanSupplierGroup {
   supplierName: string;
+  isUnassigned?: boolean;
   supplierEmail?: string;
+  supplierFax?: string;
+  supplierPhone?: string;
+  supplierAbn?: string;
+  supplierContact?: string;
+  supplierAccountNumber?: string;
+  supplierAddress?: string;
+  paymentTerms?: string;
   lines: ScanPoLineItem[];
   totalCartons: number;
   totalUnits: number;
@@ -633,16 +709,28 @@ export interface ScanSupplierGroup {
 export interface ScanPoHistoryEntry {
   id: string;
   poNumber: string;
+  issueDate?: string;
   supplierName: string;
   supplierEmail?: string;
+  supplierFax?: string;
+  supplierPhone?: string;
+  supplierAbn?: string;
+  supplierContact?: string;
+  supplierAccountNumber?: string;
+  supplierAddress?: string;
+  paymentTerms?: string;
   orderMode: ScanPoOrderMode;
   storeName: string;
   storeAbn: string;
   storeEmail: string;
+  storePhone?: string;
+  storeAddress?: string;
+  deliveryAddress?: string;
+  buyerContact?: string;
   deliveryDate: string;
   notes: string;
   createdAt: string;
-  exportedVia?: 'print' | 'email' | 'csv' | 'manual' | 'sample';
+  exportedVia?: 'print' | 'pdf' | 'xlsx' | 'email' | 'csv' | 'share' | 'manual' | 'sample';
   lines: ScanPoLineItem[];
   totalCartons: number;
   totalUnits: number;

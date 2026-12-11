@@ -40,6 +40,7 @@ interface ExecutiveDashboardViewProps {
   onOpenWeekStudio: (weekNum: number) => void;
   onOpenUploadModal: () => void;
   onOpenAddProductModal: () => void;
+  onLoadExamplePortfolio?: () => void;
   onAutoFormulatePlan: () => void;
   onOpenPromotionBuilderWithConfig?: (config: { sku: string; weekNumber?: number; discountPercent?: number }) => void;
 }
@@ -64,6 +65,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
   onOpenWeekStudio,
   onOpenUploadModal,
   onOpenAddProductModal,
+  onLoadExamplePortfolio,
   onAutoFormulatePlan,
   onOpenPromotionBuilderWithConfig,
 }) => {
@@ -462,6 +464,20 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 <span>Open Promotion Builder</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
+              {onLoadExamplePortfolio && (
+                <button
+                  type="button"
+                  onClick={onLoadExamplePortfolio}
+                  className={`min-h-[42px] px-4 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    isLight
+                      ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                      : 'bg-amber-950/30 border-amber-700/60 text-amber-200 hover:bg-amber-900/40'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Load Example Range</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -558,7 +574,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
       {/* Charts Row: Profit Forecast Trend + Promotion Status Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Profit Forecast Trend */}
-        <div className={`lg:col-span-8 rounded-xl p-5 sm:p-6 ${cardClass}`}>
+        <div className={`lg:col-span-8 min-w-0 rounded-xl p-5 sm:p-6 ${cardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
@@ -581,8 +597,8 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           </div>
 
           {hasData && activePromos.length > 0 ? (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-64 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minHeight={200}>
                 <AreaChart data={monthlySeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="dashRevGrad" x1="0" y1="0" x2="0" y2="1">
@@ -657,7 +673,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         </div>
 
         {/* Right: Promotion Status Donut */}
-        <div className={`lg:col-span-4 rounded-xl p-5 sm:p-6 flex flex-col justify-between ${cardClass}`}>
+        <div className={`lg:col-span-4 min-w-0 rounded-xl p-5 sm:p-6 flex flex-col justify-between ${cardClass}`}>
           <div>
             <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
               Promotion Status
@@ -668,8 +684,8 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           </div>
 
           {donutData.length > 0 ? (
-            <div className="my-2 flex items-center justify-center relative h-48">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="my-2 flex items-center justify-center relative h-48 min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minHeight={180}>
                 <PieChart>
                   <Pie
                     data={donutData}

@@ -28,9 +28,12 @@ interface ScanSupplierOrderHistoryModalProps {
 }
 
 const EXPORT_SOURCE_LABELS: Record<NonNullable<ScanPoHistoryEntry['exportedVia']>, string> = {
-  print: 'Printed / PDF',
+  print: 'Printed / Fax',
+  pdf: 'PDF Downloaded',
+  xlsx: 'Excel (.xlsx)',
   email: 'Emailed',
   csv: 'CSV Exported',
+  share: 'Shared / Copied',
   manual: 'Saved Snapshot',
   sample: 'Past Order',
 };
@@ -328,7 +331,7 @@ export const ScanSupplierOrderHistoryModal: React.FC<ScanSupplierOrderHistoryMod
                     className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    <span>{hasActiveLines ? 'Load as Fresh Draft' : 'Load as Draft Template'}</span>
+                    <span>Re-load as Draft</span>
                   </button>
                 </div>
               </article>
