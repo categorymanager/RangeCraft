@@ -117,7 +117,7 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
       />
 
       {/* High-Contrast Dark Telemetry Audit Band */}
-      <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
+      <div className="rounded-3xl bg-[#1d1440] border border-slate-800 text-white shadow-sm overflow-hidden">
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 tabular-nums">
           <div className="p-4 sm:p-5">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Custom Rule Alerts</div>
@@ -146,7 +146,7 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
       </div>
 
       {/* Custom Scheduling Rules Configuration (Persisted Locally & Synced on Sign-In) */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -275,7 +275,7 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
           onImportCsv={onImportCsv}
         />
       ) : allClashes.length > 0 ? (
-        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
           <div className="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Rule Alerts ({allClashes.length})</h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">Tap &quot;Configure Week&quot; to adjust SKU slotting</span>
@@ -322,7 +322,7 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#111726] border border-emerald-200 dark:border-emerald-500/30 rounded-2xl p-8 sm:p-12 text-center space-y-3 shadow-sm">
+        <div className="bg-white dark:bg-[#1d1440] border border-emerald-200 dark:border-emerald-500/30 rounded-2xl p-8 sm:p-12 text-center space-y-3 shadow-sm">
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>

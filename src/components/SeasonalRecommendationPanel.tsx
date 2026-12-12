@@ -278,7 +278,7 @@ export const SeasonalRecommendationPanel: React.FC<SeasonalRecommendationPanelPr
       <section
         aria-label="Week Seasonal & Holiday Recommendation Engine"
         className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${
-          isLight ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#111726] border-slate-800 shadow-sm'
+          isLight ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#1d1440] border-slate-800 shadow-sm'
         }`}
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">

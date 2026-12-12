@@ -397,11 +397,11 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
     },
   ];
 
-  // Pastel page background matching mockup aesthetic (soft lavender #F5F3FF or dark #090D16)
-  const pageBg = isLight ? 'bg-[#F5F3FF] text-[#1E1B4B]' : 'bg-[#090D16] text-slate-100';
+  // Pastel page background matching mockup aesthetic (soft lavender #F5F3FF or dark #120b2c)
+  const pageBg = isLight ? 'bg-[#F5F3FF] text-[#1E1B4B]' : 'bg-[#120b2c] text-slate-100';
   const cardBg = isLight
-    ? 'bg-[#FFFFFF] border-[#E2E8F0] shadow-sm'
-    : 'bg-[#111726] border-slate-800';
+    ? 'bg-[#FFFFFF] border-[#e1d8fa] shadow-sm'
+    : 'bg-[#1d1440] border-slate-800';
   const subText = isLight ? 'text-slate-600' : 'text-slate-400';
   const headingText = isLight ? 'text-[#1E1B4B]' : 'text-slate-50';
   const activeRoleData = ROLE_CONTENT[selectedRole];
@@ -426,7 +426,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         </div>
 
         {/* Big White Rounded Interactive Grid Card (Mockup G) */}
-        <div className="bg-white dark:bg-[#111726] rounded-[2rem] border border-slate-200/80 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-6">
+        <div className="bg-white dark:bg-[#1d1440] rounded-[2rem] border border-slate-200/80 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-6">
           {/* Top Metric Counter Pills */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-[#2B1B72] text-white rounded-2xl p-5 flex flex-col justify-between shadow-xs">
@@ -553,7 +553,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
       {/* ===================================================================== */}
       <section id="pricing-section" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#2563EB]">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#3b1d8f]">
             SIMPLE, TRANSPARENT PRICING
           </p>
           <h2 className={`text-3xl sm:text-4xl font-black tracking-tight ${headingText}`}>
@@ -676,7 +676,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         {/* Optional Add-On Packages */}
         <div className={`rounded-[2rem] border p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 ${cardBg}`}>
           <div>
-            <p className="text-xs font-black uppercase tracking-wider text-[#2563EB]">
+            <p className="text-xs font-black uppercase tracking-wider text-[#3b1d8f]">
               OPTIONAL SCENARIO CREDITS
             </p>
             <h3 className={`text-xl font-bold mt-1 ${headingText}`}>
@@ -696,7 +696,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 planType: 'ai_topup',
               })
             }
-            className="px-6 py-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
+            className="px-6 py-3.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             Add +50 Runs (A${AI_TOPUP_PACK.priceAud} inc. GST)
           </button>
@@ -705,7 +705,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         {/* Done-For-You Advisory Packages */}
         <div className="pt-8 space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <p className="text-xs font-black uppercase tracking-wider text-[#2563EB]">
+            <p className="text-xs font-black uppercase tracking-wider text-[#3b1d8f]">
               DONE-FOR-YOU SETUP &amp; ADVISORY
             </p>
             <h3 className={`text-2xl font-bold ${headingText}`}>Professional Commercial Services</h3>
@@ -716,7 +716,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
               <div key={srv.id} className={`rounded-[2rem] border p-7 flex flex-col justify-between ${cardBg}`}>
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#3b1d8f]">
                       {srv.stepBadge}
                     </span>
                     <span className={`text-xs ${subText}`}>{srv.turnaround}</span>
@@ -749,7 +749,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                       planType: 'one_off_service',
                     })
                   }
-                  className="w-full py-3 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs cursor-pointer whitespace-nowrap"
+                  className="w-full py-3 px-4 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white font-bold text-xs cursor-pointer whitespace-nowrap"
                 >
                   Book Package {idx + 1} (${srv.priceAud} inc. GST)
                 </button>
@@ -765,7 +765,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
       <section id="roi-demonstrator-section" className="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-black uppercase tracking-wider text-[#2563EB]">
+            <p className="text-xs font-black uppercase tracking-wider text-[#3b1d8f]">
               COMMERCIAL PROFIT TOOLS
             </p>
             <h2 className={`text-3xl font-black tracking-tight ${headingText}`}>
@@ -775,7 +775,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
 
           <div
             className={`inline-flex p-1 rounded-2xl border self-start md:self-auto overflow-x-auto max-w-full ${
-              isLight ? 'bg-white border-[#E2E8F0]' : 'bg-slate-900 border-slate-800'
+              isLight ? 'bg-white border-[#e1d8fa]' : 'bg-slate-900 border-slate-800'
             }`}
           >
             {[
@@ -788,7 +788,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 type="button"
                 onClick={() => setDemoMode(tab.id as any)}
                 className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  demoMode === tab.id ? 'bg-[#2563EB] text-white shadow-xs' : subText
+                  demoMode === tab.id ? 'bg-[#3b1d8f] text-white shadow-xs' : subText
                 }`}
               >
                 {tab.label}
@@ -811,7 +811,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1.5">
                     <span className={subText}>Annual Promotional Revenue</span>
-                    <span className="font-mono text-[#2563EB] tabular-nums font-bold">
+                    <span className="font-mono text-[#3b1d8f] tabular-nums font-bold">
                       A${annualPromoRev.toLocaleString()}
                     </span>
                   </div>
@@ -822,14 +822,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     step={250000}
                     value={annualPromoRev}
                     onChange={(e) => setAnnualPromoRev(Number(e.target.value))}
-                    className="w-full accent-[#2563EB] cursor-pointer"
+                    className="w-full accent-[#3b1d8f] cursor-pointer"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1.5">
                     <span className={subText}>Promotions Per Year</span>
-                    <span className="font-mono text-[#2563EB] tabular-nums font-bold">{annualPromoCount} slots</span>
+                    <span className="font-mono text-[#3b1d8f] tabular-nums font-bold">{annualPromoCount} slots</span>
                   </div>
                   <input
                     type="range"
@@ -838,14 +838,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     step={2}
                     value={annualPromoCount}
                     onChange={(e) => setAnnualPromoCount(Number(e.target.value))}
-                    className="w-full accent-[#2563EB] cursor-pointer"
+                    className="w-full accent-[#3b1d8f] cursor-pointer"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1.5">
                     <span className={subText}>Active SKUs</span>
-                    <span className="font-mono text-[#2563EB] tabular-nums font-bold">{activeSkuCount} SKUs</span>
+                    <span className="font-mono text-[#3b1d8f] tabular-nums font-bold">{activeSkuCount} SKUs</span>
                   </div>
                   <input
                     type="range"
@@ -854,7 +854,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     step={1}
                     value={activeSkuCount}
                     onChange={(e) => setActiveSkuCount(Number(e.target.value))}
-                    className="w-full accent-[#2563EB] cursor-pointer"
+                    className="w-full accent-[#3b1d8f] cursor-pointer"
                   />
                 </div>
               </div>
@@ -862,7 +862,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateTab(user ? 'dashboard' : 'catalog')}
-                className="px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
+                className="px-5 py-3 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
               >
                 <span>Open Profit Recovery Workspace</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -903,7 +903,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     {Math.round(recoverableProfitAud / (149 * 12))}x annual return on Growth plan
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-[#2563EB] tabular-nums">
+                <span className="text-xs font-mono font-bold text-[#3b1d8f] tabular-nums">
                   inc. GST
                 </span>
               </div>
@@ -925,7 +925,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1.5">
                     <span className={subText}>Promotional Discount Depth</span>
-                    <span className="font-mono text-[#2563EB] tabular-nums font-bold">{auditDiscount}% Off</span>
+                    <span className="font-mono text-[#3b1d8f] tabular-nums font-bold">{auditDiscount}% Off</span>
                   </div>
                   <input
                     type="range"
@@ -934,7 +934,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     step={5}
                     value={auditDiscount}
                     onChange={(e) => setAuditDiscount(Number(e.target.value))}
-                    className="w-full accent-[#2563EB] cursor-pointer"
+                    className="w-full accent-[#3b1d8f] cursor-pointer"
                   />
                 </div>
 
@@ -959,7 +959,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('promotion-builder')}
-                  className="px-4 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-3 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   Open Promotion Builder
                 </button>
@@ -1026,7 +1026,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
       >
         <div className="max-w-6xl mx-auto space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-3">
-            <p className="text-xs font-black uppercase tracking-wider text-[#2563EB]">
+            <p className="text-xs font-black uppercase tracking-wider text-[#3b1d8f]">
               WHY NOT SPREADSHEETS
             </p>
             <h2 className={`text-3xl font-black tracking-tight ${headingText}`}>
@@ -1041,7 +1041,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                   <tr className={isLight ? 'bg-slate-50 border-b border-slate-200' : 'bg-slate-900 border-b border-slate-800'}>
                     <th className={`py-4 px-6 font-bold ${subText}`}>Commercial Workflow</th>
                     <th className="py-4 px-6 font-bold text-rose-600 dark:text-rose-400">Spreadsheets &amp; Excel</th>
-                    <th className="py-4 px-6 font-black text-[#2563EB]">RangeCraft OS</th>
+                    <th className="py-4 px-6 font-black text-[#3b1d8f]">RangeCraft OS</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1075,12 +1075,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
       <section
         id="faq-section"
         className={`py-16 px-4 sm:px-6 lg:px-8 ${
-          isLight ? 'bg-[#F5F3FF]' : 'bg-[#090D16]'
+          isLight ? 'bg-[#F5F3FF]' : 'bg-[#120b2c]'
         }`}
       >
         <div className="max-w-3xl mx-auto space-y-6">
           <div className="text-center space-y-2">
-            <p className="text-xs font-black uppercase tracking-wider text-[#2563EB]">FAQ</p>
+            <p className="text-xs font-black uppercase tracking-wider text-[#3b1d8f]">FAQ</p>
             <h2 className={`text-2xl sm:text-3xl font-black ${headingText}`}>Frequently Asked Questions</h2>
           </div>
 
@@ -1097,7 +1097,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                     <span>{faq.q}</span>
                     <ChevronDown
                       className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                        isOpen ? 'rotate-180 text-[#2563EB]' : ''
+                        isOpen ? 'rotate-180 text-[#3b1d8f]' : ''
                       }`}
                     />
                   </button>

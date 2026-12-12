@@ -49,7 +49,7 @@ export const ImportTutorialModal: React.FC<ImportTutorialModalProps> = ({
   return (
     <div className="fixed inset-0 z-[90] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
       <div className={`relative w-full h-[100dvh] sm:h-auto sm:max-h-[90dvh] sm:max-w-4xl rounded-none sm:rounded-3xl border-0 sm:border shadow-2xl flex flex-col overflow-hidden ${
-        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#121829] border-[#1e2638] text-slate-100'
+        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#121829] border-[#33295a] text-slate-100'
       }`}>
         
         {/* Accent Bar */}

@@ -69,7 +69,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
               <div>
                 <h4 className="text-xs font-semibold text-white">Executive Light Mode</h4>
                 <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
-                  Clean white surfaces (#FFFFFF) & crisp slate text (#0F172A). Optimized for boardroom presentations and PDF reports.
+                  Clean white surfaces (#FFFFFF) & crisp slate text (#1d1440). Optimized for boardroom presentations and PDF reports.
                 </p>
               </div>
             </div>
@@ -79,7 +79,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
               <div>
                 <h4 className="text-xs font-semibold text-white">Obsidian Dark Mode</h4>
                 <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
-                  Deep graphite canvas (#090D16) & luminous text (#F8FAFC). Optimized for late-night modeling and financial focus.
+                  Deep graphite canvas (#120b2c) & luminous text (#f7f4ff). Optimized for late-night modeling and financial focus.
                 </p>
               </div>
             </div>

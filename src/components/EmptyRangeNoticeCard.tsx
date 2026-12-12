@@ -26,12 +26,12 @@ export const EmptyRangeNoticeCard: React.FC<EmptyRangeNoticeCardProps> = ({
       className={`rounded-2xl border ${compact ? 'p-5' : 'p-6 sm:p-7'} ${
         isLight
           ? 'bg-white border-slate-200 text-slate-900'
-          : 'bg-[#111726] border-slate-800 text-slate-100'
+          : 'bg-[#1d1440] border-slate-800 text-slate-100'
       }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div className="space-y-1.5 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#3b1d8f] dark:text-blue-400">
             <Info className="w-4 h-4 shrink-0" />
             <span>No Products in Active Catalog</span>
           </div>
@@ -48,7 +48,7 @@ export const EmptyRangeNoticeCard: React.FC<EmptyRangeNoticeCardProps> = ({
             <button
               type="button"
               onClick={onAddSku}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Add Single SKU</span>

@@ -1,6 +1,76 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+
+/* ----------------------------------------------------
+   RangeCraft brand theme (lilac / purple, Fredoka + Nunito)
+   One place to change the whole app's look.
+---------------------------------------------------- */
+@theme {
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fredoka', 'Nunito', ui-sans-serif, sans-serif;
+  --color-indigo-50: #f5f1ff;
+  --color-indigo-100: #ebe3ff;
+  --color-indigo-200: #d9ccff;
+  --color-indigo-300: #bda8f5;
+  --color-indigo-400: #9577e6;
+  --color-indigo-500: #6d45cf;
+  --color-indigo-600: #5a30b8;
+  --color-indigo-700: #4a259f;
+  --color-indigo-800: #3b1d8f;
+  --color-indigo-900: #2b1470;
+  --color-indigo-950: #1a0b48;
+  --color-blue-50: #f5f1ff;
+  --color-blue-100: #ebe3ff;
+  --color-blue-200: #d9ccff;
+  --color-blue-300: #bda8f5;
+  --color-blue-400: #9577e6;
+  --color-blue-500: #6d45cf;
+  --color-blue-600: #5a30b8;
+  --color-blue-700: #4a259f;
+  --color-blue-800: #3b1d8f;
+  --color-blue-900: #2b1470;
+  --color-blue-950: #1a0b48;
+  --color-violet-50: #f5f1ff;
+  --color-violet-100: #ebe3ff;
+  --color-violet-200: #d9ccff;
+  --color-violet-300: #bda8f5;
+  --color-violet-400: #9577e6;
+  --color-violet-500: #6d45cf;
+  --color-violet-600: #5a30b8;
+  --color-violet-700: #4a259f;
+  --color-violet-800: #3b1d8f;
+  --color-violet-900: #2b1470;
+  --color-violet-950: #1a0b48;
+  --color-purple-50: #f5f1ff;
+  --color-purple-100: #ebe3ff;
+  --color-purple-200: #d9ccff;
+  --color-purple-300: #bda8f5;
+  --color-purple-400: #9577e6;
+  --color-purple-500: #6d45cf;
+  --color-purple-600: #5a30b8;
+  --color-purple-700: #4a259f;
+  --color-purple-800: #3b1d8f;
+  --color-purple-900: #2b1470;
+  --color-purple-950: #1a0b48;
+  --color-slate-50: #f7f4ff;
+  --color-slate-100: #efe9ff;
+  --color-slate-200: #e1d8fa;
+  --color-slate-300: #c9bdee;
+  --color-slate-400: #9a8fbd;
+  --color-slate-500: #6f6592;
+  --color-slate-600: #52487a;
+  --color-slate-700: #3a2f5e;
+  --color-slate-800: #2a2048;
+  --color-slate-900: #1d1440;
+  --color-slate-950: #120b2c;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+}
+
 /* ----------------------------------------------------
    Modern Executive Typography & Global Smoothing
 ---------------------------------------------------- */
@@ -8,19 +78,19 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   letter-spacing: -0.011em;
 }
 
 body {
   overflow-x: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-}
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  letter-spacing: -0.024em;
+  font-family: 'Fredoka', 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 code, kbd, samp, pre, .font-mono {
@@ -31,19 +101,19 @@ code, kbd, samp, pre, .font-mono {
    Semantic Theme Tokens (Light Default / Obsidian Dark)
 ---------------------------------------------------- */
 :root, [data-theme="light"] {
-  --bg-main: #F6F8FC;
+  --bg-main: #efe9ff;
   --bg-header: #ffffff;
   --bg-card: #ffffff;
-  --bg-card-hover: #f1f5f9;
-  --bg-surface: #F6F8FC;
-  --border-main: #DDE3EE;
-  --border-subtle: #edf2f7;
-  --text-main: #0F1B3D;
-  --text-muted: #4A5878;
-  --text-dim: #64748b;
-  --accent-primary: #2563EB;
-  --accent-indigo: #4F46E5;
-  --accent-indigo-hover: #4338CA;
+  --bg-card-hover: #f5f1ff;
+  --bg-surface: #f7f4ff;
+  --border-main: #e1d8fa;
+  --border-subtle: #ebe3ff;
+  --text-main: #1d1440;
+  --text-muted: #52487a;
+  --text-dim: #6f6592;
+  --accent-primary: #3b1d8f;
+  --accent-indigo: #3b1d8f;
+  --accent-indigo-hover: #1f0d55;
   --lift-emerald: #047857;
   --trust-bg: #E7F7EF;
   --trust-border: #047857;
@@ -51,8 +121,8 @@ code, kbd, samp, pre, .font-mono {
   --tier-amber-bg: #FEF3C7;
   --tier-amber-border: #F59E0B;
   --tier-amber-text: #92400E;
-  background-color: #F6F8FC;
-  color: #0F1B3D;
+  background-color: #efe9ff;
+  color: #1d1440;
 }
 
 [data-theme="dark"], .dark {
@@ -65,9 +135,9 @@ code, kbd, samp, pre, .font-mono {
   --border-subtle: #162033;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --accent-primary: #2563EB;
-  --accent-indigo: #6366f1;
+  --text-dim: #6f6592;
+  --accent-primary: #3b1d8f;
+  --accent-indigo: #9577e6;
   --lift-emerald: #047857;
   --trust-bg: rgba(4, 120, 87, 0.15);
   --trust-border: rgba(4, 120, 87, 0.4);
@@ -140,7 +210,7 @@ code, kbd, samp, pre, .font-mono {
 .checkout-light-canvas input:focus,
 .checkout-light-canvas select:focus,
 .checkout-light-canvas textarea:focus {
-  border-color: #4f46e5;
+  border-color: #3b1d8f;
 }
 
 .checkout-light-canvas select option {

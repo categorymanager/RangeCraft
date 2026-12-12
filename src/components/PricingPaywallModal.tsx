@@ -135,7 +135,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
 
   const modalBg = isLight
     ? 'bg-[#FFFFFF] border-slate-200 text-slate-900'
-    : 'bg-[#0F1422] border-slate-800 text-slate-100';
+    : 'bg-[#170f38] border-slate-800 text-slate-100';
   const cardBg = isLight ? 'bg-slate-50/60 border-slate-200' : 'bg-[#131A2C] border-slate-800';
   const headingText = isLight ? 'text-slate-900' : 'text-slate-50';
   const subText = isLight ? 'text-slate-600' : 'text-slate-400';
@@ -146,10 +146,10 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
         {/* Fixed Top Close Bar */}
         <div
           className={`shrink-0 px-4 py-3 sm:px-8 sm:py-4 border-b flex items-center justify-between gap-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0F1422] border-slate-800'
+            isLight ? 'bg-white border-slate-200' : 'bg-[#170f38] border-slate-800'
           }`}
         >
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#4F46E5] dark:text-indigo-400 truncate">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#3b1d8f] dark:text-indigo-400 truncate">
             {featureTriggered ? `UNLOCK · ${featureTriggered.toUpperCase()}` : 'COMMERCIAL PRICING & PLANS'}
           </p>
           <button
@@ -186,7 +186,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                   onClick={() => setModalMode('subscriptions')}
                   className={`px-4 py-2 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     modalMode === 'subscriptions'
-                      ? 'bg-[#4F46E5] text-[#FFFFFF] shadow-xs'
+                      ? 'bg-[#3b1d8f] text-[#FFFFFF] shadow-xs'
                       : subText
                   }`}
                 >
@@ -210,7 +210,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                   onClick={() => setModalMode('one_off_services')}
                   className={`px-4 py-2 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     modalMode === 'one_off_services'
-                      ? 'bg-[#2563EB] text-[#FFFFFF] shadow-xs'
+                      ? 'bg-[#3b1d8f] text-[#FFFFFF] shadow-xs'
                       : subText
                   }`}
                 >
@@ -252,7 +252,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                     return (
                       <div
                         key={plan.id}
-                        className="rounded-2xl border-2 border-[#4F46E5] bg-[#111338] p-6 flex flex-col justify-between text-[#F8FAFC] shadow-xl"
+                        className="rounded-2xl border-2 border-[#3b1d8f] bg-[#111338] p-6 flex flex-col justify-between text-[#f7f4ff] shadow-xl"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
@@ -279,7 +279,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                             </div>
                           </div>
 
-                          <ul className="space-y-2 text-xs text-[#E2E8F0] mb-6">
+                          <ul className="space-y-2 text-xs text-[#e1d8fa] mb-6">
                             {plan.features.map((feat, idx) => (
                               <li key={idx} className="flex items-start gap-2">
                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
@@ -296,7 +296,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                           className={`w-full py-3 px-4 rounded-xl font-bold text-xs transition-colors ${
                             isCurrent
                               ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 cursor-default'
-                              : 'bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] cursor-pointer'
+                              : 'bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] cursor-pointer'
                           }`}
                         >
                           {isCurrent
@@ -363,9 +363,9 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                           isCurrent
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 cursor-default'
                             : isEnterprise
-                            ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-[#FFFFFF] cursor-pointer'
+                            ? 'bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] cursor-pointer'
                             : isStarter
-                            ? 'bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] cursor-pointer'
+                            ? 'bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] cursor-pointer'
                             : isLight
                             ? 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100 cursor-pointer'
                             : 'bg-slate-800 border border-slate-700 text-slate-100 hover:bg-slate-700 cursor-pointer'
@@ -382,7 +382,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
               {/* AI Top-Up Bar */}
               <div className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${cardBg}`}>
                 <div className="flex items-start gap-3">
-                  <Sparkles className="w-5 h-5 text-[#4F46E5] dark:text-indigo-400 shrink-0 mt-0.5" />
+                  <Sparkles className="w-5 h-5 text-[#3b1d8f] dark:text-indigo-400 shrink-0 mt-0.5" />
                   <div>
                     <h4 className={`text-sm font-extrabold ${headingText}`}>
                       {AI_TOPUP_PACK.name} · A${AI_TOPUP_PACK.priceAud} inc. GST
@@ -393,7 +393,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                 <button
                   type="button"
                   onClick={handleBuyTopUp}
-                  className="px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+                  className="px-4 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
                 >
                   Buy +50 Runs (A${AI_TOPUP_PACK.priceAud} inc. GST)
                 </button>
@@ -410,7 +410,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                     <tr className={isLight ? 'bg-slate-50 border-b border-slate-200 text-slate-700' : 'bg-slate-900 border-b border-slate-800 text-slate-200'}>
                       <th className="p-4 font-bold">Capability</th>
                       <th className="p-4 font-bold text-center">Free Forever ($0)</th>
-                      <th className="p-4 font-bold text-center text-[#4F46E5]">Starter ($59/mo)</th>
+                      <th className="p-4 font-bold text-center text-[#3b1d8f]">Starter ($59/mo)</th>
                       <th className="p-4 font-bold text-center text-emerald-600">Growth ($149/mo)</th>
                       <th className="p-4 font-bold text-center text-blue-600">Enterprise (Custom)</th>
                     </tr>
@@ -458,7 +458,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setModalMode('subscriptions')}
-                  className="px-6 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold cursor-pointer"
                 >
                   Back to Plans
                 </button>
@@ -474,7 +474,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                   <div key={srv.id} className={`rounded-2xl border p-6 flex flex-col justify-between ${cardBg}`}>
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-50 text-[#4F46E5] border border-indigo-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-50 text-[#3b1d8f] border border-indigo-200">
                           {srv.stepBadge}
                         </span>
                         <span className={`text-xs ${subText}`}>{srv.turnaround}</span>
@@ -501,7 +501,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                       type="button"
                       onClick={() => handleBuyOneOffService(srv)}
                       disabled={loading}
-                      className="w-full py-3 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-3 px-4 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
                       <span>Book Step {idx + 1} (${srv.priceAud} inc. GST)</span>

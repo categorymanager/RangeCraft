@@ -218,7 +218,7 @@ export function generateExecutiveJbpPdf(
   doc.setFillColor(15, 23, 42); // slate-900
   doc.rect(0, 0, pageWidth, 80, 'F');
 
-  doc.setFillColor(37, 99, 235); // blue-600 accent stripe
+  doc.setFillColor(59, 29, 143); // blue-600 accent stripe
   doc.rect(0, 80, pageWidth, 4, 'F');
 
   // Header Branding & Title
@@ -307,7 +307,7 @@ export function generateExecutiveJbpPdf(
   ];
 
   objectives.forEach(obj => {
-    doc.setFillColor(37, 99, 235);
+    doc.setFillColor(59, 29, 143);
     doc.circle(margin + 4, currentY - 3, 2.5, 'F');
     const splitObj = doc.splitTextToSize(obj, contentWidth - 16);
     doc.text(splitObj, margin + 14, currentY);

@@ -1257,7 +1257,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
       {rangeSubTab === 'catalog' && (
         <>
           {/* Dark Contrast Portfolio Telemetry Band (on mobile, lives in Range & Tools Drawer) */}
-          <div className="hidden md:grid grid-cols-3 lg:grid-cols-6 divide-x divide-slate-800 bg-[#0F172A] border border-slate-800 rounded-3xl text-xs text-white shadow-sm overflow-hidden">
+          <div className="hidden md:grid grid-cols-3 lg:grid-cols-6 divide-x divide-slate-800 bg-[#1d1440] border border-slate-800 rounded-3xl text-xs text-white shadow-sm overflow-hidden">
             <div className="p-4">
               <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">Active SKUs</span>
               <span className="text-xl font-black text-white font-mono tabular-nums mt-1 block">{products.length}</span>
@@ -1287,7 +1287,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
           </div>
 
           {/* Compact Search + Sort & Filter Row */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm space-y-3">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -1559,7 +1559,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
           {/* ===================================================================== */}
           {/* PRODUCT RANGE LIST (COMPACT MOBILE ROWS + DESKTOP TABLE)             */}
           {/* ===================================================================== */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             {/* Compact Mobile List View (< md) */}
             <div className="md:hidden">
               <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">

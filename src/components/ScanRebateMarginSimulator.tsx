@@ -34,7 +34,7 @@ export const ScanRebateMarginSimulator: React.FC<ScanRebateSimulatorProps> = ({
   const promoMarginWithRebate = promoPrice > 0 ? ((promoPrice - cost + scanRebate) / promoPrice) * 100 : 0;
 
   return (
-    <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+    <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start sm:items-center gap-3 min-w-0">
           <div className="p-2.5 sm:p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-200/70 dark:border-amber-500/20 shrink-0">

@@ -99,7 +99,7 @@ export const StepNavigationFooter: React.FC<StepNavigationFooterProps> = ({
     <div className={`mt-6 sm:mt-10 rounded-2xl border p-4 sm:p-6 transition-all ${
       isLight 
         ? 'bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-slate-50 border-indigo-200 shadow-sm' 
-        : 'bg-gradient-to-r from-[#0d1428] via-[#0f172a] to-[#090d16] border-indigo-900/50 shadow-xl'
+        : 'bg-gradient-to-r from-[#0d1428] via-[#1d1440] to-[#120b2c] border-indigo-900/50 shadow-xl'
     }`}>
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         

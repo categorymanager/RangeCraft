@@ -73,7 +73,7 @@ export const RangeCraftLogo: React.FC<RangeCraftLogoProps> = ({
           {/* Upward Commercial Trajectory Diamond Chevron */}
           <path 
             d="M20 5L26 11.5H22V14H18V11.5H14L20 5Z" 
-            fill={isWhite ? '#4f46e5' : '#38bdf8'} 
+            fill={isWhite ? '#3b1d8f' : '#38bdf8'} 
           />
           
           {/* Apex Growth Sparkle Node */}

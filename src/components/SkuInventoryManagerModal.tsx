@@ -269,12 +269,12 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
         exit={{ opacity: 0, scale: 0.96, y: 15 }}
         transition={{ duration: 0.2 }}
         className={`relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-6xl rounded-none sm:rounded-3xl border-0 sm:border shadow-2xl overflow-hidden flex flex-col ${
-          isLight ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-slate-100'
+          isLight ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-[#170f38] border-slate-700 text-slate-100'
         }`}
       >
         {/* FIXED TOP HEADER BAR */}
         <div className={`px-3.5 py-2.5 sm:px-8 sm:py-5 border-b flex items-center justify-between gap-2.5 shrink-0 ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'
+          isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
         }`}>
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-600/15 border border-indigo-500/30 text-indigo-500 flex items-center justify-center font-bold shrink-0">
@@ -391,7 +391,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
 
         {/* 4 TOP INVENTORY KPI METRICS CARDS (Collapsed on mobile unless expanded; always visible on md+) */}
         <div className={`${isMobileKpisExpanded ? 'grid' : 'hidden md:grid'} grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 p-3.5 sm:px-8 sm:py-4 border-b border-slate-200 dark:border-slate-800 shrink-0`}>
-          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'}`}>
+          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'}`}>
             <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               Total Stock Valuation
             </span>
@@ -410,7 +410,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
             </span>
           </div>
 
-          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'}`}>
+          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'}`}>
             <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               52W Promo Reserved
             </span>
@@ -425,7 +425,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
             </span>
           </div>
 
-          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'}`}>
+          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'}`}>
             <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               Free Unallocated Stock
             </span>
@@ -440,7 +440,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
             </span>
           </div>
 
-          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'}`}>
+          <div className={`p-3 sm:p-3.5 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'}`}>
             <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               Stockout Vulnerabilities
             </span>
@@ -581,7 +581,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
         <div className="flex-1 overflow-y-auto p-3.5 sm:px-8 sm:py-4">
           {filteredItems.length === 0 ? (
             <div className={`rounded-2xl border p-8 text-center ${
-              isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-slate-800'
+              isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
             }`}>
               <p className="text-sm font-bold">No matching SKUs found</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -613,7 +613,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
                             : 'bg-rose-950/20 border-rose-900/50'
                           : isLight
                             ? 'bg-white border-slate-200'
-                            : 'bg-[#141a28] border-slate-800'
+                            : 'bg-[#241a4d] border-slate-800'
                       }`}
                     >
                       {/* Top Metadata Row: SKU · Category + Status */}
@@ -833,12 +833,12 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
 
               {/* DESKTOP FULL 9-COLUMN TABLE (md+) */}
               <div className={`hidden md:block rounded-2xl border overflow-hidden shadow-xs ${
-                isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-slate-800'
+                isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
               }`}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className={`border-b font-bold tracking-wider ${
-                      isLight ? 'bg-slate-50 text-slate-700 border-slate-200' : 'bg-[#0d1220] text-slate-300 border-slate-800'
+                      isLight ? 'bg-slate-50 text-slate-700 border-slate-200' : 'bg-[#150e33] text-slate-300 border-slate-800'
                     }`}>
                       <tr>
                         <th className="p-3.5 font-bold">SKU & Product Name</th>
@@ -1068,7 +1068,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
 
         {/* FOOTER ACTIONS */}
         <div className={`px-3.5 py-2.5 sm:px-8 sm:py-4 border-t flex items-center justify-between gap-2.5 shrink-0 ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'
+          isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
         }`}>
           <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -1110,7 +1110,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
                 exit={{ y: '100%' }}
                 transition={{ duration: 0.2 }}
                 className={`w-full max-h-[85dvh] rounded-t-3xl border-t shadow-2xl flex flex-col overflow-hidden ${
-                  isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#151b30] border-slate-700 text-slate-100'
+                  isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#241a4d] border-slate-700 text-slate-100'
                 }`}
               >
                 <div className={`px-4 py-3.5 border-b flex items-center justify-between ${
@@ -1257,7 +1257,7 @@ export const SkuInventoryManagerModal: React.FC<SkuInventoryManagerModalProps> =
 
                 {/* Sheet Bottom CTA */}
                 <div className={`p-4 border-t flex items-center gap-2.5 ${
-                  isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0f1424] border-slate-800'
+                  isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#170f38] border-slate-800'
                 }`}>
                   <button
                     type="button"

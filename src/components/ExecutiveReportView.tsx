@@ -316,7 +316,7 @@ ${promotions.map(p => {
       <div className={`border rounded-3xl p-4 sm:p-5 shadow-sm space-y-4 print:hidden transition-colors ${
         isLight
           ? 'bg-white border-slate-200 text-slate-900'
-          : 'bg-[#111726] border-slate-800 text-slate-100'
+          : 'bg-[#1d1440] border-slate-800 text-slate-100'
       }`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>

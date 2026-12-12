@@ -39,7 +39,7 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
   // Never collapse into a tiny bar while range is still empty
   if (isDismissed && hasProducts) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-600 dark:text-slate-400 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-600 dark:text-slate-400 shadow-sm">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Database className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
           <span>Active Product Catalog: <strong className="text-slate-900 dark:text-slate-200 tabular-nums">{products.length} SKUs loaded</strong></span>
@@ -68,9 +68,9 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
 
   return (
     <>
-      <div className="bg-gradient-to-br from-emerald-50/80 via-white to-blue-50/70 dark:from-[#101c2c] dark:via-[#111726] dark:to-[#0f172a] border border-emerald-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden animate-fadeIn">
+      <div className="bg-gradient-to-br from-emerald-50/80 via-white to-blue-50/70 dark:from-[#101c2c] dark:via-[#1d1440] dark:to-[#1d1440] border border-emerald-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative overflow-hidden animate-fadeIn">
         {/* Top vibrant gradient bar */}
-        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 via-[#2563EB] to-amber-500" />
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 via-[#3b1d8f] to-amber-500" />
         {/* Close / Minimize button (only when products exist) */}
         {hasProducts && (
           <button
@@ -94,7 +94,7 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
               <button
                 type="button"
                 onClick={() => setShowInfoModal(true)}
-                className="text-[11px] text-[#2563EB] dark:text-blue-400 hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-[#3b1d8f] dark:text-blue-400 hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>100% Mathematical Accuracy</span>
@@ -187,7 +187,7 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
       {/* Info Modal on Data Accuracy & Calculations */}
       {showInfoModal && (
         <div className="fixed inset-0 z-[90] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white dark:bg-[#111726] border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-2xl max-w-lg w-full h-full sm:h-auto p-5 sm:p-6 flex flex-col justify-between sm:block space-y-4 shadow-2xl overflow-y-auto">
+          <div className="bg-white dark:bg-[#1d1440] border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-2xl max-w-lg w-full h-full sm:h-auto p-5 sm:p-6 flex flex-col justify-between sm:block space-y-4 shadow-2xl overflow-y-auto">
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">

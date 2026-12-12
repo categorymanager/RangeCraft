@@ -203,7 +203,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6 animate-fade-in">
       {/* Header & Conversational Section Switcher */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
           <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 text-blue-600 dark:text-blue-400 shrink-0">
             {subView === 'tracking_health' ? (
@@ -253,7 +253,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
       {subView === 'tracking_health' ? (
         <div className="space-y-4 sm:space-y-5">
           {/* Developer IP Block Control */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3 min-w-0">
               <div
                 className={`p-2.5 rounded-xl border shrink-0 ${
@@ -295,7 +295,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
                 className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 ${
                   isIpBlocked
                     ? 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    : 'bg-[#2563EB] hover:bg-blue-700 border-[#2563EB] text-white'
+                    : 'bg-[#3b1d8f] hover:bg-blue-700 border-[#3b1d8f] text-white'
                 }`}
               >
                 {ipBusy ? 'Saving…' : isIpBlocked ? 'Unblock My IP' : 'Block My IP'}
@@ -340,7 +340,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
 
           {/* Connection Status & What's Working */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Google Analytics</div>
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${isIpBlocked ? 'bg-slate-400' : 'bg-[#16A34A]'}`} />
@@ -353,7 +353,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Server Tracking</div>
               <div className="flex items-center gap-2">
                 <span
@@ -380,7 +380,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Clarity Recordings</div>
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${isIpBlocked ? 'bg-slate-400' : 'bg-[#16A34A]'}`} />
@@ -393,7 +393,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Site Errors</div>
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${errorsCount > 0 ? 'bg-[#DC2626]' : 'bg-[#16A34A]'}`} />
@@ -408,7 +408,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
           </div>
 
           {/* Real Funnel & Activity Summary */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
             <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-3">
               Live User Activity Summary (Since Server Start)
             </div>
@@ -453,7 +453,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
           </div>
 
           {/* Filter Bar */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -501,7 +501,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
           </div>
 
           {/* Events Table */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
             {healthLoading && !health ? (
               <div className="divide-y divide-slate-200 dark:divide-slate-800">
                 {[1, 2, 3, 4].map((row) => (
@@ -569,7 +569,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
                   type="button"
                   onClick={handleRunTest}
                   disabled={testBusy}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{testBusy ? 'Testing…' : 'Test Tracking'}</span>
@@ -581,7 +581,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
       ) : (
         /* Activity History Tab */
         <div className="space-y-4 sm:space-y-5">
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -631,7 +631,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
             {filteredLogs.length > 0 ? (
               <div className="divide-y divide-slate-200 dark:divide-slate-800">
                 {filteredLogs.map((log) => {

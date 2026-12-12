@@ -1342,7 +1342,7 @@ export default function App() {
       data-theme={currentTheme}
       className={`min-h-screen flex flex-col font-sans overflow-x-hidden transition-colors duration-200 ${
         isLight 
-          ? 'bg-[#f8fafc] text-slate-900 selection:bg-blue-500 selection:text-white' 
+          ? 'bg-[#f7f4ff] text-slate-900 selection:bg-blue-500 selection:text-white' 
           : 'bg-[#0b0f17] text-slate-100 selection:bg-blue-500 selection:text-white'
       }`}
     >
@@ -1498,7 +1498,7 @@ export default function App() {
         <main className="flex-1 flex items-center justify-center px-4 py-12">
           <div
             className={`w-full max-w-lg rounded-3xl border p-8 text-center space-y-5 shadow-xl ${
-              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#111726] border-slate-800 text-slate-100'
+              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#1d1440] border-slate-800 text-slate-100'
             }`}
           >
             <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400">
@@ -1516,7 +1516,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openAuthFlow({ intendedMessage: 'Sign in or create a free account to open your blank workspace.', pendingTab: activeTab })}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Sign In or Create Account</span>
@@ -1779,7 +1779,7 @@ export default function App() {
                 onMovePromotion={handleMovePromotion}
               />
             ) : (
-              <div className={`rounded-2xl border p-8 text-center space-y-4 ${isLight ? 'bg-white border-slate-200' : 'bg-[#111726] border-slate-800'}`}>
+              <div className={`rounded-2xl border p-8 text-center space-y-4 ${isLight ? 'bg-white border-slate-200' : 'bg-[#1d1440] border-slate-800'}`}>
                 <h2 className="text-base font-bold">Week {selectedWeekNum} Not Found</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Add SKUs or return to the 52-Week Promo Planner to select an active campaign week.
@@ -1788,7 +1788,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('calendar')}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#3b1d8f] text-white text-xs font-semibold cursor-pointer"
                   >
                     Return to 52-Week Calendar
                   </button>

@@ -100,7 +100,7 @@ export const PromoUpliftComparisonCard: React.FC<PromoUpliftComparisonCardProps>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         {/* 1. NON-PROMO BASELINE */}
         <div className={`p-3.5 rounded-xl border ${
-          isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#0f1422] border-slate-800/80'
+          isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#170f38] border-slate-800/80'
         }`}>
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">

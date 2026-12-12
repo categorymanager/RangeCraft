@@ -174,7 +174,7 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[90] bg-slate-950/75 backdrop-blur-sm flex flex-col sm:items-center sm:justify-center p-0 sm:p-4">
-      <div className="bg-white dark:bg-[#111726] border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-3xl max-w-3xl w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white">
+      <div className="bg-white dark:bg-[#1d1440] border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-3xl max-w-3xl w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white">
         {/* Top Editorial Banner */}
         <div className="shrink-0 relative h-28 sm:h-32 overflow-hidden border-b border-slate-200 dark:border-slate-800">
           <img
@@ -267,11 +267,11 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
                       onClick={() => setStrategicObjective(obj.id)}
                       className={`p-3 rounded-xl text-left border transition-all cursor-pointer min-h-[44px] ${
                         strategicObjective === obj.id
-                          ? 'bg-blue-50 dark:bg-blue-950/50 border-[#2563EB] text-slate-900 dark:text-white shadow-xs'
+                          ? 'bg-blue-50 dark:bg-blue-950/50 border-[#3b1d8f] text-slate-900 dark:text-white shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
-                      <div className="font-bold text-[#2563EB] dark:text-blue-400 text-xs">{obj.title}</div>
+                      <div className="font-bold text-[#3b1d8f] dark:text-blue-400 text-xs">{obj.title}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">{obj.desc}</div>
                     </button>
                   ))}
@@ -282,7 +282,7 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#3b1d8f]" />
                     <span>2. Optional Cannibalization &amp; Clash Guardrails</span>
                   </label>
                   <span className="text-[11px] text-slate-500">Toggle rules freely</span>
@@ -354,7 +354,7 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
                       onClick={() => setCadenceMode('every_week')}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         cadenceMode === 'every_week'
-                          ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                          ? 'bg-[#3b1d8f] border-[#3b1d8f] text-white'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
@@ -463,7 +463,7 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
                   value={aiPromptRuleText}
                   onChange={(e) => setAiPromptRuleText(e.target.value)}
                   placeholder="Optional: e.g. Never discount coffee SKUs over 25%, feature hero beverages in W4 &amp; W47, leave 1 recovery week between promos, protect at least 30% net margin..."
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#2563EB]"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#3b1d8f]"
                 />
               </div>
 
@@ -480,7 +480,7 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
                   type="button"
                   onClick={handleRunAiOptimization}
                   disabled={isLoading || hasZeroProducts}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] via-indigo-600 to-emerald-600 hover:brightness-110 text-white font-bold shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#3b1d8f] via-indigo-600 to-emerald-600 hover:brightness-110 text-white font-bold shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   <span>
@@ -542,7 +542,7 @@ export const AIStrategistModal: React.FC<AIStrategistModalProps> = ({
                     }`}
                   >
                     <div className="min-w-0 truncate flex items-center gap-2">
-                      <span className="font-bold font-mono text-[#2563EB] dark:text-blue-400">W{p.weekNumber}</span>
+                      <span className="font-bold font-mono text-[#3b1d8f] dark:text-blue-400">W{p.weekNumber}</span>
                       {p.isPromoSkipped && <Coffee className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                       <span className="font-medium truncate">
                         {p.isPromoSkipped ? 'Baseline Recovery Week (Scheduled Gap)' : `${p.campaignTheme} (${p.heroSku})`}

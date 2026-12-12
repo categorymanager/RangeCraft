@@ -352,7 +352,7 @@ export const WorkspaceDirectoryView: React.FC<WorkspaceDirectoryViewProps> = ({
         className={`rounded-3xl border p-5 sm:p-7 space-y-5 ${
           isLight
             ? 'bg-slate-100/80 border-slate-200/90'
-            : 'bg-[#0d1220] border-slate-800/90'
+            : 'bg-[#150e33] border-slate-800/90'
         }`}
       >
         <div className="space-y-1">

@@ -317,7 +317,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
         
         {/* Total Pipeline Value */}
         <div className={`p-4 rounded-2xl border transition-all ${
-          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
         }`}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Deal Pipeline</span>
@@ -333,7 +333,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
         {/* Contracted / Secured Revenue */}
         <div className={`p-4 rounded-2xl border transition-all ${
-          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
         }`}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Secured & Contracted</span>
@@ -349,7 +349,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
         {/* Active Partner Accounts */}
         <div className={`p-4 rounded-2xl border transition-all ${
-          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
         }`}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Partners</span>
@@ -365,7 +365,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
         {/* Recent Activities */}
         <div className={`p-4 rounded-2xl border transition-all ${
-          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+          isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
         }`}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Logged Interactions</span>
@@ -453,7 +453,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
         <div className="space-y-6">
           {/* Search and Filters */}
           <div className={`p-4 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46]'
+            isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e]'
           }`}>
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
@@ -463,7 +463,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search partner accounts, buyers, or regions..."
                 className={`w-full pl-10 pr-4 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-slate-700 text-white'
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#120b2c] border-slate-700 text-white'
                 }`}
               />
             </div>
@@ -474,7 +474,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 value={selectedTypeFilter}
                 onChange={(e) => setSelectedTypeFilter(e.target.value)}
                 className={`px-3 py-2 rounded-xl text-xs border focus:outline-none ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-slate-700 text-white'
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#120b2c] border-slate-700 text-white'
                 }`}
               >
                 <option value="All">All Company Types</option>
@@ -488,7 +488,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
           {/* Accounts Grid */}
           {filteredAccounts.length === 0 ? (
-            <div className={`p-10 rounded-2xl border text-center ${isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46]'}`}>
+            <div className={`p-10 rounded-2xl border text-center ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e]'}`}>
               <Building2 className="w-12 h-12 text-slate-400 mx-auto mb-3 opacity-60" />
               <h3 className={`text-base font-bold mb-1 ${isLight ? 'text-slate-800' : 'text-white'}`}>
                 No Partner Accounts Found
@@ -512,7 +512,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
               <div
                 key={account.id}
                 className={`p-5 rounded-2xl border transition-all hover:border-blue-700 flex flex-col justify-between ${
-                  isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+                  isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
                 }`}
               >
                 <div>
@@ -607,7 +607,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
         <div className="space-y-6">
           {/* Header Action & Top Summary */}
           <div className={`p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-            isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+            isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
           }`}>
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -636,7 +636,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
           {/* KPI Mini-Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#0f1422] border-[#1e2638]'}`}>
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#170f38] border-[#33295a]'}`}>
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Active Agreements</div>
               <div className="text-2xl font-black font-mono text-amber-400">
                 {tradingTerms.filter(t => t.status === 'Signed & Binding' || (t.status as any) === 'active').length}
@@ -644,21 +644,21 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
               </div>
             </div>
 
-            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#0f1422] border-[#1e2638]'}`}>
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#170f38] border-[#33295a]'}`}>
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Average Base Scan Rate</div>
               <div className="text-2xl font-black font-mono text-blue-400">
                 {avgBaseScanRebate}%
               </div>
             </div>
 
-            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#0f1422] border-[#1e2638]'}`}>
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#170f38] border-[#33295a]'}`}>
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Over & Above Co-Op Budget</div>
               <div className="text-2xl font-black font-mono text-emerald-400">
                 ${totalOverAndAboveSpend.toLocaleString()}
               </div>
             </div>
 
-            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#0f1422] border-[#1e2638]'}`}>
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#170f38] border-[#33295a]'}`}>
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Volume Targets Tracked</div>
               <div className="text-2xl font-black font-mono text-purple-400">
                 {tradingTerms.filter(t => (t.volumeThresholdAud || (t as any).volumeIncentiveTargetAud || 0) > 0).length}
@@ -669,7 +669,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
           {/* Search and Filter */}
           <div className={`p-4 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46]'
+            isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e]'
           }`}>
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
@@ -679,7 +679,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search terms agreements, accounts, contacts..."
                 className={`w-full pl-10 pr-4 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-amber-500 ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-slate-700 text-white'
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#120b2c] border-slate-700 text-white'
                 }`}
               />
             </div>
@@ -690,7 +690,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 value={termsScopeFilter}
                 onChange={(e) => setTermsScopeFilter(e.target.value)}
                 className={`px-3 py-2 rounded-xl text-xs border focus:outline-none ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-slate-700 text-white'
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#120b2c] border-slate-700 text-white'
                 }`}
               >
                 <option value="All">All SKU Scopes</option>
@@ -735,7 +735,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <div
                     key={term.id}
                     className={`p-5 rounded-2xl border transition-all hover:border-amber-700 flex flex-col justify-between ${
-                      isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+                      isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
                     }`}
                   >
                     <div>
@@ -893,7 +893,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
       {activeCrmTab === 'deals' && (
         <div className="space-y-6">
           <div className={`p-4 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46]'
+            isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e]'
           }`}>
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
@@ -903,7 +903,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search deals or partner accounts..."
                 className={`w-full pl-10 pr-4 py-2 rounded-xl text-xs border focus:outline-none ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-slate-700 text-white'
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#120b2c] border-slate-700 text-white'
                 }`}
               />
             </div>
@@ -914,7 +914,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 value={selectedStageFilter}
                 onChange={(e) => setSelectedStageFilter(e.target.value)}
                 className={`px-3 py-2 rounded-xl text-xs border focus:outline-none ${
-                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-slate-700 text-white'
+                  isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#120b2c] border-slate-700 text-white'
                 }`}
               >
                 <option value="All">All Deal Stages</option>
@@ -929,7 +929,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
 
           {/* Deals Table */}
           {filteredDeals.length === 0 ? (
-            <div className={`p-10 rounded-2xl border text-center ${isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46]'}`}>
+            <div className={`p-10 rounded-2xl border text-center ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e]'}`}>
               <DollarSign className="w-12 h-12 text-slate-400 mx-auto mb-3 opacity-60" />
               <h3 className={`text-base font-bold mb-1 ${isLight ? 'text-slate-800' : 'text-white'}`}>
                 No Deal Opportunities Logged
@@ -948,7 +948,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
               </div>
             </div>
           ) : (
-            <div className={`rounded-2xl border overflow-hidden ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'}`}>
+            <div className={`rounded-2xl border overflow-hidden ${isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'}`}>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className={`border-b ${isLight ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-[#0e1320] text-slate-300 border-[#1e283d]'}`}>
@@ -1008,7 +1008,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
               <div 
                 key={act.id} 
                 className={`p-4 rounded-2xl border flex flex-col justify-between ${
-                  isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#141a28] border-[#222f46]'
+                  isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#241a4d] border-[#3a2f5e]'
                 }`}
               >
                 <div>
@@ -1046,7 +1046,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
           6. TAB 4: BUSINESS PERSONA & AUDIENCE SETUP
       ---------------------------------------------------- */}
       {activeCrmTab === 'persona' && (
-        <div className={`p-6 rounded-2xl border space-y-6 ${isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46]'}`}>
+        <div className={`p-6 rounded-2xl border space-y-6 ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e]'}`}>
           <div>
             <h2 className={`text-lg font-bold mb-1 ${isLight ? 'text-slate-900' : 'text-white'}`}>
               Select Your Consumer Goods Business Profile
@@ -1117,7 +1117,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`w-full max-w-lg p-6 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46] text-white'}`}
+            className={`w-full max-w-lg p-6 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e] text-white'}`}
           >
             <h3 className="text-lg font-bold mb-4">Add New Partner Account</h3>
             <form onSubmit={handleCreateAccount} className="space-y-4 text-xs">
@@ -1129,7 +1129,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   value={newAccName}
                   onChange={e => setNewAccName(e.target.value)}
                   placeholder="e.g. National Supermarkets or Boutique Shop Sydney"
-                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                 />
               </div>
 
@@ -1139,7 +1139,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <select
                     value={newAccType}
                     onChange={e => setNewAccType(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   >
                     <option value="Retailer">Retailer</option>
                     <option value="Marketplace Partner">Marketplace Partner</option>
@@ -1154,7 +1154,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                     type="text"
                     value={newAccRegion}
                     onChange={e => setNewAccRegion(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   />
                 </div>
               </div>
@@ -1167,7 +1167,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                     value={newAccContact}
                     onChange={e => setNewAccContact(e.target.value)}
                     placeholder="e.g. John Buyer"
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   />
                 </div>
                 <div>
@@ -1177,7 +1177,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                     value={newAccEmail}
                     onChange={e => setNewAccEmail(e.target.value)}
                     placeholder="buyer@company.com"
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   />
                 </div>
               </div>
@@ -1189,7 +1189,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   value={newAccTerms}
                   onChange={e => setNewAccTerms(e.target.value)}
                   placeholder="e.g. Net 30 Days or Scan-Based Trading"
-                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                 />
               </div>
 
@@ -1200,7 +1200,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   value={newAccNotes}
                   onChange={e => setNewAccNotes(e.target.value)}
                   placeholder="Range review notes, hiatus rules..."
-                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                 />
               </div>
 
@@ -1230,7 +1230,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`w-full max-w-lg p-6 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46] text-white'}`}
+            className={`w-full max-w-lg p-6 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e] text-white'}`}
           >
             <h3 className="text-lg font-bold mb-4">Create Commercial Deal Pipeline Record</h3>
             <form onSubmit={handleCreateDeal} className="space-y-4 text-xs">
@@ -1242,7 +1242,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   value={newDealTitle}
                   onChange={e => setNewDealTitle(e.target.value)}
                   placeholder="e.g. Spring Catalogue End-Cap Placement"
-                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                 />
               </div>
 
@@ -1252,7 +1252,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <select
                     value={newDealAccountId}
                     onChange={e => setNewDealAccountId(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   >
                     {accounts.map(acc => (
                       <option key={acc.id} value={acc.id}>{acc.name}</option>
@@ -1264,7 +1264,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <select
                     value={newDealStage}
                     onChange={e => setNewDealStage(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   >
                     <option value="Prospecting">Prospecting</option>
                     <option value="Pitch Sent">Pitch Sent</option>
@@ -1282,7 +1282,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                     type="number"
                     value={newDealValue}
                     onChange={e => setNewDealValue(Number(e.target.value))}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   />
                 </div>
                 <div>
@@ -1293,7 +1293,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                     max={52}
                     value={newDealWeek}
                     onChange={e => setNewDealWeek(Number(e.target.value))}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   />
                 </div>
                 <div>
@@ -1301,7 +1301,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <select
                     value={newDealSku}
                     onChange={e => setNewDealSku(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   >
                     {products.map((p, idx) => (
                       <option key={`crm-sku-${p.sku}-${idx}`} value={p.sku}>{p.sku} - {p.name}</option>
@@ -1336,7 +1336,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`w-full max-w-lg p-6 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-[#222f46] text-white'}`}
+            className={`w-full max-w-lg p-6 rounded-2xl border ${isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-[#3a2f5e] text-white'}`}
           >
             <h3 className="text-lg font-bold mb-4">Log CRM Interaction</h3>
             <form onSubmit={handleCreateActivity} className="space-y-4 text-xs">
@@ -1346,7 +1346,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <select
                     value={newActAccountId}
                     onChange={e => setNewActAccountId(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   >
                     {accounts.map(acc => (
                       <option key={acc.id} value={acc.id}>{acc.name}</option>
@@ -1358,7 +1358,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   <select
                     value={newActType}
                     onChange={e => setNewActType(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                    className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                   >
                     <option value="Call">Phone Call</option>
                     <option value="Range Review">Range Review</option>
@@ -1378,7 +1378,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   value={newActSubject}
                   onChange={e => setNewActSubject(e.target.value)}
                   placeholder="e.g. Spring Range Review Meeting"
-                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                 />
               </div>
 
@@ -1389,7 +1389,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                   value={newActNotes}
                   onChange={e => setNewActNotes(e.target.value)}
                   placeholder="Summary of discussion..."
-                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#0a0d14] border-slate-700 text-white'}`}
+                  className={`w-full p-2.5 rounded-xl border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-[#120b2c] border-slate-700 text-white'}`}
                 />
               </div>
 

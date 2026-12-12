@@ -1638,7 +1638,7 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   // Shared Styling Tokens
   const cardBg = isLight
     ? 'bg-white border-slate-200 text-slate-900'
-    : 'bg-[#111726] border-slate-800 text-slate-100';
+    : 'bg-[#1d1440] border-slate-800 text-slate-100';
   const inputCls = isLight
     ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white'
     : 'bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-500 focus:border-blue-500';
@@ -3237,7 +3237,7 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                               <div
                                 key={line.id}
                                 className={`p-3.5 space-y-3 ${
-                                  isLight ? 'bg-white' : 'bg-[#111726]'
+                                  isLight ? 'bg-white' : 'bg-[#1d1440]'
                                 }`}
                               >
                                 <div className="flex items-start justify-between gap-3">

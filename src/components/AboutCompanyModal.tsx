@@ -52,7 +52,7 @@ export const AboutCompanyModal: React.FC<AboutCompanyModalProps> = ({
   return (
     <div className="fixed inset-0 z-[90] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
       <div className={`relative w-full h-[100dvh] sm:h-auto sm:max-h-[90dvh] sm:max-w-3xl rounded-none sm:rounded-3xl border-0 sm:border shadow-2xl flex flex-col overflow-hidden transition-all ${
-        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1422] border-[#1e2638] text-white'
+        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#170f38] border-[#33295a] text-white'
       }`}>
         {/* Fixed Top Close Bar */}
         <div className={`shrink-0 px-4 py-3.5 sm:px-6 sm:py-5 border-b flex items-center justify-between gap-3 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-transparent ${

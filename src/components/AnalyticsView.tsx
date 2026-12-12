@@ -163,7 +163,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       )}
 
       {/* High-Contrast Dark Financial Telemetry Band */}
-      <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
+      <div className="rounded-3xl bg-[#1d1440] border border-slate-800 text-white shadow-sm overflow-hidden">
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-800 tabular-nums">
           <div className="p-4 sm:p-5 min-w-0">
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 gap-1">
@@ -221,7 +221,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       </div>
 
       {/* Quarterly Performance Grid */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Calendar className="w-4 h-4 text-amber-500 dark:text-amber-400" />
           <span>Quarterly Promotional Roadmap Breakdown</span>
@@ -299,7 +299,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       </div>
 
       {/* Weekly Trade Spend vs ROI Target Trend Analysis */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -367,7 +367,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         
         {/* Category Contribution (7 Cols) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-7 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <PieChart className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
             <span>Category Performance &amp; Revenue Contribution</span>
@@ -411,7 +411,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
 
         {/* Performance Tiering Breakdown (5 Cols) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-5 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-500 dark:text-amber-400" />
             <span>SKU Performance Tiering Distribution</span>

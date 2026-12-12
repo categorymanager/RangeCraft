@@ -214,7 +214,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
   return (
     <div className="space-y-4 sm:space-y-6 animate-fadeIn pb-8">
       {/* Header Banner */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             <div className="p-2.5 sm:p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-500/30 shrink-0">
@@ -303,7 +303,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
       {activeTab === 'breakeven' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 animate-fadeIn">
           {/* Left: Interactive Controls (5 Cols) */}
-          <div className="lg:col-span-5 space-y-4 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div className="lg:col-span-5 space-y-4 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
             <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
               <Sliders className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>Promotional Elasticity Inputs</span>
@@ -386,7 +386,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
           </div>
 
           {/* Right: Live Breakeven Financial Model (7 Cols) */}
-          <div className="lg:col-span-7 space-y-4 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div className="lg:col-span-7 space-y-4 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-black text-slate-900 dark:text-white">Trade Financial Impact Comparison</h3>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
@@ -482,7 +482,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
       {activeTab === 'basket' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 animate-fadeIn">
           {/* Left: Basket Item Selector (6 Cols) */}
-          <div className="lg:col-span-6 space-y-4 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div className="lg:col-span-6 space-y-4 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
             <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <span>Select Cross-Merchandised Basket Attachments</span>
@@ -531,7 +531,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
           </div>
 
           {/* Right: Basket Multiplier Financial Scorecard (6 Cols) */}
-          <div className="lg:col-span-6 space-y-4 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div className="lg:col-span-6 space-y-4 bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-black text-slate-900 dark:text-white">Combined Basket Economics</h3>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 whitespace-nowrap">
@@ -580,7 +580,7 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
       {/* 3. BUYER PITCH GENERATOR TAB                                              */}
       {/* ========================================================================= */}
       {activeTab === 'pitch' && (
-        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4 animate-fadeIn">
+        <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4 animate-fadeIn">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="min-w-0">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">

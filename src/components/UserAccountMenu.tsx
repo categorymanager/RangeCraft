@@ -474,7 +474,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
                   exit={{ opacity: 0, y: -12, scale: 0.98 }}
                   transition={{ duration: 0.16 }}
                   className={`fixed inset-x-3 top-3 z-[80] max-h-[calc(100dvh-24px)] rounded-3xl border shadow-2xl flex flex-col overflow-hidden ${
-                    isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-white'
+                    isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#170f38] border-slate-700 text-white'
                   }`}
                 >
                   {renderPanelContent(true)}
@@ -527,7 +527,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.14 }}
             className={`hidden sm:flex flex-col absolute right-0 mt-2 w-96 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-5.5rem)] rounded-3xl border shadow-2xl z-[80] overflow-hidden ${
-              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-white'
+              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#170f38] border-slate-700 text-white'
             }`}
           >
             {renderPanelContent(false)}

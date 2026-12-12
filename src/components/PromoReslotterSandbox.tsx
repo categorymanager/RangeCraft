@@ -165,7 +165,7 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
           <div className={`p-3 sm:p-5 md:p-6 rounded-[2.5rem] border-2 shadow-2xl transition-all duration-300 relative ${
             isLight 
               ? 'bg-slate-900/95 border-slate-700 shadow-slate-300/60' 
-              : 'bg-[#0f1422] border-slate-700/80 shadow-black/80'
+              : 'bg-[#170f38] border-slate-700/80 shadow-black/80'
           }`}>
             
             {/* Tablet Camera Dot */}
@@ -609,7 +609,7 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
         {/* HIGH-CONVERSION CTA FOOTER STRIP                                          */}
         {/* ========================================================================= */}
         <div className={`p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#111726] border-[#1f2b42]'
+          isLight ? 'bg-white border-slate-200' : 'bg-[#1d1440] border-[#1f2b42]'
         }`}>
           <div className="space-y-1 text-center md:text-left">
             <h3 className="text-lg sm:text-xl font-black tracking-tight">

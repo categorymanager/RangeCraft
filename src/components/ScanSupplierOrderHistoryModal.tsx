@@ -101,7 +101,7 @@ export const ScanSupplierOrderHistoryModal: React.FC<ScanSupplierOrderHistoryMod
 
   const surfaceCls = isLight
     ? 'bg-white border-slate-200 text-slate-900'
-    : 'bg-[#111726] border-slate-800 text-slate-100';
+    : 'bg-[#1d1440] border-slate-800 text-slate-100';
   const subSurfaceCls = isLight
     ? 'bg-slate-50 border-slate-200 text-slate-800'
     : 'bg-slate-900/70 border-slate-800 text-slate-200';
@@ -281,7 +281,7 @@ export const ScanSupplierOrderHistoryModal: React.FC<ScanSupplierOrderHistoryMod
                   className={`rounded-xl border divide-y text-xs ${
                     isLight
                       ? 'bg-white border-slate-200 divide-slate-100'
-                      : 'bg-[#111726] border-slate-800 divide-slate-800'
+                      : 'bg-[#1d1440] border-slate-800 divide-slate-800'
                   }`}
                 >
                   {entry.lines.map((line) => (

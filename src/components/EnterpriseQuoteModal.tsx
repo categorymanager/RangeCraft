@@ -124,7 +124,7 @@ export const EnterpriseQuoteModal: React.FC<EnterpriseQuoteModalProps> = ({
               <button
                 type="button"
                 onClick={handleResetAndClose}
-                className="px-6 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold cursor-pointer"
               >
                 Return to RangeCraft
               </button>
@@ -247,7 +247,7 @@ export const EnterpriseQuoteModal: React.FC<EnterpriseQuoteModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold shadow-sm transition-colors cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Submit Quote Request</span>

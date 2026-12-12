@@ -55,11 +55,11 @@ export const RangeFirstLockScreen: React.FC<RangeFirstLockScreenProps> = ({
       className={`rounded-3xl border overflow-hidden shadow-lg transition-colors ${
         isLight
           ? 'bg-white border-slate-200 text-slate-900'
-          : 'bg-[#111726] border-slate-800 text-slate-100'
+          : 'bg-[#1d1440] border-slate-800 text-slate-100'
       }`}
     >
       {/* Top vibrant gradient accent strip */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-[#2563EB] to-amber-500" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-[#3b1d8f] to-amber-500" />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
         {/* Editorial Graphic Panel */}
@@ -91,7 +91,7 @@ export const RangeFirstLockScreen: React.FC<RangeFirstLockScreenProps> = ({
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider ${
                   isLight
-                    ? 'bg-blue-50 text-[#2563EB] border border-blue-200'
+                    ? 'bg-blue-50 text-[#3b1d8f] border border-blue-200'
                     : 'bg-blue-950/60 text-blue-300 border border-blue-800/80'
                 }`}
               >
@@ -143,7 +143,7 @@ export const RangeFirstLockScreen: React.FC<RangeFirstLockScreenProps> = ({
                   isLight ? 'bg-blue-50/60 border-blue-200' : 'bg-blue-950/25 border-blue-900/60'
                 }`}
               >
-                <div className="flex items-center gap-2 text-[#2563EB] dark:text-blue-400 font-bold text-xs">
+                <div className="flex items-center gap-2 text-[#3b1d8f] dark:text-blue-400 font-bold text-xs">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>2. Auto-Optimal Defaults</span>
                 </div>
@@ -185,7 +185,7 @@ export const RangeFirstLockScreen: React.FC<RangeFirstLockScreenProps> = ({
               id="lockscreen-add-sku-btn"
               type="button"
               onClick={onGoToCatalog}
-              className="min-h-[46px] px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[46px] px-5 py-3 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <PlusCircle className="w-4 h-4 shrink-0" />
               <span>Open Catalog &amp; Add Single SKU</span>

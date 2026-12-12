@@ -353,8 +353,8 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
   };
 
   const cardClass = isLight
-    ? 'bg-white border border-[#E2E8F0] shadow-2xs'
-    : 'bg-[#111726] border border-slate-800';
+    ? 'bg-white border border-[#e1d8fa] shadow-2xs'
+    : 'bg-[#1d1440] border border-slate-800';
 
   const steps = [
     { id: 1 as const, label: 'Product', sub: 'Select a product' },
@@ -372,18 +372,18 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab('dashboard')}
-              className="hover:text-[#2563EB] cursor-pointer"
+              className="hover:text-[#3b1d8f] cursor-pointer"
             >
               Dashboard
             </button>
             <span>/</span>
             <span>Promotions</span>
             <span>/</span>
-            <span className={isLight ? 'text-[#0F172A] font-semibold' : 'text-white font-semibold'}>
+            <span className={isLight ? 'text-[#1d1440] font-semibold' : 'text-white font-semibold'}>
               New Promotion
             </span>
           </div>
-          <h1 className={`text-2xl font-bold tracking-tight mt-1 ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <h1 className={`text-2xl font-bold tracking-tight mt-1 ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             Create a New Promotion
           </h1>
           <p className={`text-sm mt-0.5 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -407,7 +407,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
           <button
             type="button"
             onClick={handleSaveToCalendar}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save to Week {targetWeek}</span>
@@ -436,7 +436,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               <div
                 className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
                   active
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-[#3b1d8f] text-white'
                     : completed
                     ? 'bg-[#10B981] text-white'
                     : isLight
@@ -447,7 +447,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                 {s.id}
               </div>
               <div className="min-w-0">
-                <div className={`text-xs font-semibold truncate ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <div className={`text-xs font-semibold truncate ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                   {s.label}
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">{s.sub}</div>
@@ -463,7 +463,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
         <div className={`lg:col-span-5 rounded-xl p-6 space-y-5 ${cardClass}`}>
           {step === 1 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 1. Select Product
               </h2>
 
@@ -492,7 +492,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
                   <div
                     className={`p-3.5 rounded-xl border grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums ${
-                      isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'
+                      isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'
                     }`}
                   >
                     <div>
@@ -619,7 +619,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {step === 2 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 2. Select Channel & Period
               </h2>
 
@@ -670,7 +670,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {step === 3 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 3. Configure Promotion Mechanics
               </h2>
 
@@ -697,7 +697,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               <div>
                 <div className="flex items-center justify-between text-xs font-semibold mb-1">
                   <span className="text-slate-600 dark:text-slate-300">Discount Depth</span>
-                  <span className="tabular-nums text-[#2563EB] font-bold">{discountPercent}%</span>
+                  <span className="tabular-nums text-[#3b1d8f] font-bold">{discountPercent}%</span>
                 </div>
                 <input
                   type="range"
@@ -706,7 +706,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                   step={1}
                   value={discountPercent}
                   onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                  className="w-full accent-[#2563EB] cursor-pointer"
+                  className="w-full accent-[#3b1d8f] cursor-pointer"
                 />
               </div>
 
@@ -840,13 +840,13 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {step === 4 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 4. Commercial Review & Sign-Off
               </h2>
 
               <div
                 className={`p-4 rounded-xl border space-y-2.5 text-xs ${
-                  isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'
+                  isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'
                 }`}
               >
                 <div className="flex justify-between">
@@ -878,7 +878,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               <button
                 type="button"
                 onClick={handleSaveToCalendar}
-                className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>Commit Promotion to Week {targetWeek}</span>
@@ -901,7 +901,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               type="button"
               disabled={step === 4}
               onClick={() => setStep((s) => Math.min(4, s + 1) as any)}
-              className="px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#1d1440] dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-40 flex items-center gap-1 cursor-pointer"
             >
               <span>Next Step</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -913,7 +913,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
         <div className={`lg:col-span-7 rounded-xl p-6 space-y-6 ${cardClass}`}>
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Projected Outcome
               </h2>
               <p className="text-xs text-slate-500">
@@ -950,22 +950,22 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {/* 5 Outcome Metrics Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
+            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
               <span className="text-[11px] text-slate-500 block">Shelf Price</span>
               <span className="text-lg font-bold tabular-nums">${calc.shelfPrice.toFixed(2)}</span>
               <span className="text-[11px] text-slate-400 block tabular-nums">Was ${calc.rrp.toFixed(2)}</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
+            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
               <span className="text-[11px] text-slate-500 block">Units Forecast</span>
               <span className="text-lg font-bold tabular-nums">{formatNumber(calc.unitsForecast)}</span>
               <span className="text-[11px] text-[#10B981] block">Volume lift</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
+            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
               <span className="text-[11px] text-slate-500 block">Revenue</span>
               <span className="text-lg font-bold tabular-nums">{formatAud(calc.revenueForecast)}</span>
               <span className="text-[11px] text-slate-400 block">{activeChannel.name}</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
+            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
               <span className="text-[11px] text-slate-500 block">Net Margin</span>
               <span
                 className={`text-lg font-bold tabular-nums ${
@@ -980,7 +980,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               </span>
               <span className="text-[11px] text-slate-400 block tabular-nums">Floor {targetMarginFloor}%</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
+            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
               <span className="text-[11px] text-slate-500 block">Projected Profit</span>
               <span className="text-lg font-bold tabular-nums">{formatAud(calc.projectedProfit)}</span>
               <span className="text-[11px] text-slate-400 block tabular-nums">
@@ -994,7 +994,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
             className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
               !invForecast.hasInventory
                 ? isLight
-                  ? 'bg-[#F8FAFC] border-slate-200'
+                  ? 'bg-[#f7f4ff] border-slate-200'
                   : 'bg-slate-900/60 border-slate-800'
                 : invForecast.periodShortfallUnits > 0 || invForecast.stockStatus === 'CRITICAL'
                 ? 'bg-red-500/5 border-red-500/30'
@@ -1016,7 +1016,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                 }`}
               />
               <div className="min-w-0">
-                <div className={`font-semibold flex flex-wrap items-center gap-2 ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <div className={`font-semibold flex flex-wrap items-center gap-2 ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                   <span>
                     {invForecast.hasInventory
                       ? `Inventory On Hand: ${formatNumber(invForecast.currentStock || 0)} units`
@@ -1058,7 +1058,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         setIsEditingCatalogStock(false);
                       }
                     }}
-                    className="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-[#2563EB] text-xs font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none"
+                    className="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-[#3b1d8f] text-xs font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none"
                   />
                   <button
                     type="button"
@@ -1124,7 +1124,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
           {/* Enhanced Live Per-Unit Waterfall */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className={`text-sm font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h3 className={`text-sm font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Live Per-Unit Margin Waterfall
               </h3>
               <span className="text-xs text-slate-500 tabular-nums">
@@ -1221,7 +1221,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
             }`}
           >
             <div className="text-xs space-y-1">
-              <div className={`font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <div className={`font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 {calc.approvalState === 'approved'
                   ? `Above your ${targetMarginFloor}% margin floor`
                   : calc.clashingWeeks.length > 0
@@ -1238,7 +1238,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDiscountPercent(calc.suggestedSafeDiscount)}
-                className="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold shrink-0 cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold shrink-0 cursor-pointer whitespace-nowrap"
               >
                 Apply {calc.suggestedSafeDiscount}% Discount
               </button>

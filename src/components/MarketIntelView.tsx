@@ -89,7 +89,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <Search className="w-5 h-5 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -103,7 +103,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
         <button
           onClick={() => handleRunIntelScan(undefined, customProductPrompt || undefined)}
           disabled={isLoading || (products.length === 0 && !customProductPrompt.trim())}
-          className="w-full md:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="w-full md:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           <span>{isLoading ? 'Scanning Australian Market...' : 'Run Live Intel Scan'}</span>
@@ -111,7 +111,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
       </div>
 
       {/* Selector & Custom Search Controls */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           
           {/* Dropdown for existing SKUs (7 cols) */}
@@ -198,7 +198,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
         <div className="space-y-4 sm:space-y-6 animate-fadeIn">
           <p className="text-xs text-slate-500">AI-generated estimate, not live market or competitor data.</p>
           {/* Top Banner with Summary */}
-          <div className="bg-white dark:bg-[#111726] border border-blue-200 dark:border-blue-500/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="bg-white dark:bg-[#1d1440] border border-blue-200 dark:border-blue-500/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-sm min-w-0">
                 <Sparkles className="w-4 h-4 shrink-0" />
@@ -229,7 +229,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
           {/* 3-Column Intel Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* 1. Competitor Benchmarking */}
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
               <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                 <ShoppingBag className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                 <span>Competitor Mechanics</span>
@@ -262,7 +262,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
             </div>
 
             {/* 2. Optimal Discount Mechanics & Price Points */}
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
               <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-blue-500 dark:text-blue-400" />
                 <span>Optimal Discount Mechanics</span>
@@ -309,7 +309,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
             </div>
 
             {/* 3. Custom Rules Compliance & Timing Triggers */}
-            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
               <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                 <span>Custom Rules &amp; Seasonality</span>
@@ -363,7 +363,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
         </div>
       ) : (
         /* Empty State */
-        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center space-y-4 shadow-sm">
+        <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center space-y-4 shadow-sm">
           <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
             <Sparkles className="w-8 h-8" />
           </div>
@@ -378,7 +378,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
           {(currentProduct || customProductPrompt.trim()) && (
             <button
               onClick={() => handleRunIntelScan(undefined, customProductPrompt || undefined)}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs shadow-sm cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-blue-700 text-white font-bold text-xs shadow-sm cursor-pointer"
             >
               Scan &quot;{customProductPrompt.trim() || currentProduct?.name}&quot; Now
             </button>

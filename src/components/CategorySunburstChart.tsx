@@ -216,7 +216,7 @@ export const CategorySunburstChart: React.FC<CategorySunburstChartProps> = ({
   }, [promotions, products]);
 
   return (
-    <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative flex flex-col items-center">
+    <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm relative flex flex-col items-center">
       <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">

@@ -473,7 +473,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
       className="space-y-3 sm:space-y-5 pb-36 md:pb-24 lg:pb-8"
     >
       {/* MOBILE COMPACT HEADER, 1-LINE LIVE METRIC STRIP & 4 SECTION TABS (< lg) */}
-      <div className="lg:hidden bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm space-y-2.5">
+      <div className="lg:hidden bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm space-y-2.5">
         {/* Compact Week Nav Bar */}
         <div className="flex items-center gap-1.5">
           <button
@@ -601,7 +601,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
       </div>
 
       {/* DESKTOP 1. TOP BANNER NAVIGATION & WEEK SELECTOR (lg+) */}
-      <div className="hidden lg:flex bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <div className="hidden lg:flex bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
         
         {/* Week Info & Fast Jumper Dropdown */}
         <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -775,7 +775,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
       )}
 
       {/* 2.5 ADJACENT WEEKS COMPARISON SUMMARY (Inside Financials on mobile, always visible on lg+) */}
-      <div id="three-week-flow-panel" className={`${mobileTab === 'financials' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5`}>
+      <div id="three-week-flow-panel" className={`${mobileTab === 'financials' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-bold text-slate-800 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
             <Sliders className="w-4 h-4 text-amber-500 shrink-0" />
@@ -1000,7 +1000,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
         <div className={`${mobileTab === 'financials' ? 'block' : 'hidden'} lg:block lg:col-span-5 space-y-4 sm:space-y-6`}>
           
           {/* Live Commercial Simulator Card */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 gap-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
@@ -1216,7 +1216,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
         <div className={`${mobileTab !== 'financials' ? 'block' : 'hidden'} lg:block lg:col-span-7 space-y-4 sm:space-y-6`}>
           
           {/* 1. HERO SKU SELECTION & COMMERCIAL PROFILE */}
-          <div className={`${mobileTab === 'plan' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4`}>
+          <div className={`${mobileTab === 'plan' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4`}>
             {/* Week Active vs Baseline Recovery Gap Week Toggle */}
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1479,7 +1479,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
           </div>
 
           {/* 2. DISCOUNT MECHANIC & LIVE PRICE CONTROLS */}
-          <div className={`${mobileTab === 'plan' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4`}>
+          <div className={`${mobileTab === 'plan' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Tag className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
@@ -1640,7 +1640,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
           </div>
 
           {/* 3. MULTI-SKU PROMOTIONAL RANGE SELECTOR (Min 1 up to Catalog Max) */}
-          <div className={`${mobileTab === 'skus' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5`}>
+          <div className={`${mobileTab === 'skus' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1751,7 +1751,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
           </div>
 
           {/* 4. OMNI-CHANNEL ACTIVATION & PLACEMENT */}
-          <div className={`${mobileTab === 'channels' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4`}>
+          <div className={`${mobileTab === 'channels' ? 'block' : 'hidden'} lg:block bg-white dark:bg-[#1d1440] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4`}>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Megaphone className="w-4 h-4 text-purple-500 dark:text-purple-400" />
               <span>Omni-Channel Activation &amp; Placement</span>
@@ -1856,7 +1856,7 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
       {/* MOBILE MORE OPTIONS ACTION SHEET (Move Week, Flow, Reset, Back to Calendar) */}
       {isMobileMoreOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs">
-          <div className="w-full rounded-t-3xl border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151b30] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden">
+          <div className="w-full rounded-t-3xl border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-[#241a4d] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden">
             <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-2.5" />
             <div className="px-4 pb-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>

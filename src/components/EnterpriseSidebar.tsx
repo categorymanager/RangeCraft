@@ -105,7 +105,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     : 'Free Plan';
 
   return (
-    <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-[#0F172A] text-slate-200 border-r border-slate-800/90 min-h-[calc(100vh-4rem)] select-none">
+    <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-[#1d1440] text-slate-200 border-r border-slate-800/90 min-h-[calc(100vh-4rem)] select-none">
       {/* Workspace Brand & Tenant */}
       <div className="px-5 pt-5 pb-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
         <button
@@ -131,7 +131,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 title={item.label}
                 className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
+                    ? 'bg-[#3b1d8f] text-white font-semibold shadow-sm'
                     : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
                 }`}
               >
@@ -169,7 +169,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                   title={item.label}
                   className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
+                      ? 'bg-[#3b1d8f] text-white font-semibold shadow-sm'
                       : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
                   }`}
                 >
@@ -234,7 +234,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPricingModal}
-                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#3b1d8f] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>Start 14-Day Free Trial</span>
@@ -253,7 +253,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPricingModal}
-                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#3b1d8f] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>Upgrade Plan</span>

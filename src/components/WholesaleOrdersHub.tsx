@@ -186,7 +186,7 @@ export const WholesaleOrdersHub: React.FC<WholesaleOrdersHubProps> = ({
             <button
               type="button"
               onClick={() => setIsFormOpen(prev => !prev)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {isFormOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               <span>{isFormOpen ? 'Close Builder' : 'New Carton PO'}</span>
@@ -196,7 +196,7 @@ export const WholesaleOrdersHub: React.FC<WholesaleOrdersHubProps> = ({
       />
 
       {/* High-Contrast Dark Telemetry KPI Band */}
-      <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
+      <div className="rounded-3xl bg-[#1d1440] border border-slate-800 text-white shadow-sm overflow-hidden">
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-800 tabular-nums">
           <div className="p-4 sm:p-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Order Book Total</p>
@@ -348,7 +348,7 @@ export const WholesaleOrdersHub: React.FC<WholesaleOrdersHubProps> = ({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-[#FFFFFF] text-xs font-bold cursor-pointer"
             >
               <span>Confirm Purchase Order</span>
               <ArrowRight className="w-3.5 h-3.5" />

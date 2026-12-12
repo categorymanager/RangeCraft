@@ -367,7 +367,7 @@ export const TradingTermsModal: React.FC<TradingTermsModalProps> = ({
   return (
     <div className="fixed inset-0 z-[90] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
       <div className={`relative w-full max-w-5xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-3xl border-0 sm:border shadow-2xl overflow-hidden flex flex-col ${
-        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1422] border-[#1e2638] text-white'
+        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#170f38] border-[#33295a] text-white'
       }`}>
         
         {/* Top Header Bar */}
@@ -443,7 +443,7 @@ export const TradingTermsModal: React.FC<TradingTermsModalProps> = ({
 
         {/* Sub-Navigation Tabs */}
         <div className={`flex items-center gap-2 px-4 sm:px-6 pt-3 border-b text-xs font-semibold overflow-x-auto no-scrollbar shrink-0 ${
-          isLight ? 'border-slate-200 bg-white' : 'border-slate-800 bg-[#0f1422]'
+          isLight ? 'border-slate-200 bg-white' : 'border-slate-800 bg-[#170f38]'
         }`}>
           <button
             onClick={() => setActiveSubTab('scope_base')}
@@ -1063,7 +1063,7 @@ export const TradingTermsModal: React.FC<TradingTermsModalProps> = ({
               
               {/* Official Agreement Sheet Preview */}
               <div className={`p-6 rounded-3xl border shadow-lg ${
-                isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#0a0d14] border-[#1e2638] text-white'
+                isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#120b2c] border-[#33295a] text-white'
               }`}>
                 <div className="flex justify-between items-start border-b border-slate-800 pb-4 mb-4">
                   <div>

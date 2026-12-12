@@ -357,8 +357,8 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
   const firstName = user?.firstName || user?.displayName?.split(' ')[0] || 'there';
 
   const cardClass = isLight
-    ? 'bg-white border border-[#E2E8F0] shadow-2xs'
-    : 'bg-[#111726] border border-slate-800';
+    ? 'bg-white border border-[#e1d8fa] shadow-2xs'
+    : 'bg-[#1d1440] border border-slate-800';
 
   const forecastRev = activePromos.reduce((s, p) => s + (p.projectedRevenueAud || 0), 0);
   const forecastProfit = activePromos.reduce((s, p) => s + (p.projectedMarginAud || 0), 0);
@@ -366,11 +366,11 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
 
   return (
     <div className="space-y-6 pb-12">
-      <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-[#2563EB] via-[#10B981] to-[#F59E0B]" />
+      <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-[#3b1d8f] via-[#10B981] to-[#F59E0B]" />
       {/* Executive Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             {user ? `Good morning, ${firstName}` : 'Commercial Executive Dashboard'}
           </h1>
           <p className={`text-sm mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -382,7 +382,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           {/* Horizon Segmented Filter */}
           <div
             className={`inline-flex items-center p-1 rounded-lg border ${
-              isLight ? 'bg-white border-[#E2E8F0]' : 'bg-slate-900 border-slate-800'
+              isLight ? 'bg-white border-[#e1d8fa]' : 'bg-slate-900 border-slate-800'
             }`}
           >
             {(['all', 'H1', 'H2'] as const).map((tf) => (
@@ -392,7 +392,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 onClick={() => setTimeframeFilter(tf)}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   timeframeFilter === tf
-                    ? 'bg-[#0F172A] text-white dark:bg-[#2563EB]'
+                    ? 'bg-[#1d1440] text-white dark:bg-[#3b1d8f]'
                     : isLight
                     ? 'text-slate-600 hover:text-slate-900'
                     : 'text-slate-400 hover:text-white'
@@ -406,7 +406,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('promotion-builder')}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>New Promotion</span>
@@ -419,10 +419,10 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         <div className={`rounded-2xl p-6 sm:p-8 ${cardClass}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#3b1d8f]">
                 Clean Workspace Ready
               </div>
-              <h2 className={`text-xl font-bold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-xl font-bold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Add your SKUs to calculate live revenue, profit, and promotional risk
               </h2>
               <p className={`text-sm leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -433,7 +433,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddProductModal}
-                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[42px] px-4 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First SKU</span>
@@ -479,7 +479,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             {formatAud(forecastRev)}
           </div>
           <div className="text-xs mt-1.5 flex items-center gap-1.5 tabular-nums">
@@ -496,15 +496,15 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             <span className={`text-xs font-medium ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
               Forecast Profit
             </span>
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-[#2563EB] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-[#3b1d8f] flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             {formatAud(forecastProfit)}
           </div>
           <div className="text-xs mt-1.5 flex items-center gap-1.5 tabular-nums">
-            <span className="font-semibold text-[#2563EB]">{blendedMargin}% blended margin</span>
+            <span className="font-semibold text-[#3b1d8f]">{blendedMargin}% blended margin</span>
             <span className={isLight ? 'text-slate-400' : 'text-slate-500'}>net of rebates</span>
           </div>
         </div>
@@ -519,7 +519,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               <CalendarDays className="w-4 h-4" />
             </div>
           </div>
-          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             {formatNumber(activePromos.length)}
           </div>
           <div className="text-xs mt-1.5 flex items-center gap-1.5 tabular-nums">
@@ -544,7 +544,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <div className={`text-2xl sm:text-3xl font-bold mt-2 tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             {formatNumber(skusAtRisk)}
           </div>
           <div className="text-xs mt-1.5 flex items-center gap-1.5">
@@ -561,7 +561,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         <div className={`lg:col-span-8 min-w-0 rounded-xl p-5 sm:p-6 ${cardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Profit Forecast Trend
               </h2>
               <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -570,7 +570,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             </div>
             <div className="flex items-center gap-4 text-xs font-medium">
               <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#2563EB]" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#3b1d8f]" />
                 Revenue
               </span>
               <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
@@ -586,15 +586,15 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 <AreaChart data={monthlySeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="dashRevGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.18} />
-                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#3b1d8f" stopOpacity={0.18} />
+                      <stop offset="95%" stopColor="#3b1d8f" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="dashProfitGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10B981" stopOpacity={0.2} />
                       <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#E2E8F0' : '#1E293B'} vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#e1d8fa' : '#1E293B'} vertical={false} />
                   <XAxis
                     dataKey="month"
                     tick={{ fontSize: 12, fill: isLight ? '#64748B' : '#94A3B8' }}
@@ -613,8 +613,8 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                       name === 'revenue' ? 'Revenue' : 'Net Profit',
                     ]}
                     contentStyle={{
-                      backgroundColor: isLight ? '#FFFFFF' : '#0F172A',
-                      borderColor: isLight ? '#E2E8F0' : '#334155',
+                      backgroundColor: isLight ? '#FFFFFF' : '#1d1440',
+                      borderColor: isLight ? '#e1d8fa' : '#334155',
                       borderRadius: '10px',
                       fontSize: '12px',
                     }}
@@ -622,7 +622,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   <Area
                     type="monotone"
                     dataKey="revenue"
-                    stroke="#2563EB"
+                    stroke="#3b1d8f"
                     strokeWidth={2.25}
                     fill="url(#dashRevGrad)"
                   />
@@ -647,7 +647,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => (hasData ? onAutoFormulatePlan() : onOpenAddProductModal())}
-                className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{hasData ? 'Auto-Formulate 52-Week Calendar' : 'Add Products'}</span>
@@ -659,7 +659,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         {/* Right: Promotion Status Donut */}
         <div className={`lg:col-span-4 min-w-0 rounded-xl p-5 sm:p-6 flex flex-col justify-between ${cardClass}`}>
           <div>
-            <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+            <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
               Promotion Status
             </h2>
             <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -686,8 +686,8 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   <Tooltip
                     formatter={(val: number, name: string) => [`${val} promos`, name]}
                     contentStyle={{
-                      backgroundColor: isLight ? '#FFFFFF' : '#0F172A',
-                      borderColor: isLight ? '#E2E8F0' : '#334155',
+                      backgroundColor: isLight ? '#FFFFFF' : '#1d1440',
+                      borderColor: isLight ? '#e1d8fa' : '#334155',
                       borderRadius: '10px',
                       fontSize: '12px',
                     }}
@@ -695,7 +695,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className={`text-2xl font-bold tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <span className={`text-2xl font-bold tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                   {statusCounts.total}
                 </span>
                 <span className="text-[11px] text-slate-500">Promotions</span>
@@ -719,7 +719,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: item.color }} />
                   <span>{item.label}</span>
                 </span>
-                <span className={`font-semibold tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <span className={`font-semibold tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                   {item.count}
                 </span>
               </div>
@@ -734,7 +734,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         <div className={`lg:col-span-7 rounded-xl overflow-hidden ${cardClass}`}>
           <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
             <div>
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Upcoming Promotions
               </h2>
               <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -744,7 +744,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab('calendar')}
-              className="text-xs font-semibold text-[#2563EB] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="text-xs font-semibold text-[#3b1d8f] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <span>View all promotions</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -754,7 +754,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           {upcomingRows.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className={isLight ? 'bg-[#F8FAFC] text-slate-500' : 'bg-slate-900/60 text-slate-400'}>
+                <thead className={isLight ? 'bg-[#f7f4ff] text-slate-500' : 'bg-slate-900/60 text-slate-400'}>
                   <tr className="border-b border-slate-200 dark:border-slate-800">
                     <th className="py-3 px-4 font-semibold">Product</th>
                     <th className="py-3 px-3 font-semibold">Channel</th>
@@ -773,7 +773,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                         isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/40'
                       }`}
                     >
-                      <td className={`py-3 px-4 font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                      <td className={`py-3 px-4 font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                         {row.productName}
                       </td>
                       <td className={`py-3 px-3 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
@@ -816,15 +816,15 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         <div className={`lg:col-span-5 rounded-xl p-5 sm:p-6 flex flex-col justify-between ${cardClass}`}>
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <Lightbulb className="w-4 h-4 text-[#2563EB]" />
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <Lightbulb className="w-4 h-4 text-[#3b1d8f]" />
+              <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Commercial Insights
               </h2>
             </div>
             <button
               type="button"
               onClick={() => onSelectTab('commercial-insights')}
-              className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#3b1d8f] hover:underline cursor-pointer"
             >
               See all
             </button>
@@ -836,7 +836,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 <div
                   key={ins.id}
                   className={`p-3.5 rounded-xl border ${
-                    isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/70 border-slate-800'
+                    isLight ? 'bg-[#f7f4ff] border-slate-200' : 'bg-slate-900/70 border-slate-800'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
@@ -848,16 +848,16 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                           ? 'text-[#F59E0B]'
                           : ins.tone === 'green'
                           ? 'text-[#10B981]'
-                          : 'text-[#2563EB]'
+                          : 'text-[#3b1d8f]'
                       }
                     >
                       {ins.kind}
                     </span>
-                    <span className={`tabular-nums ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                    <span className={`tabular-nums ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                       {ins.impactLabel}
                     </span>
                   </div>
-                  <div className={`text-xs font-semibold mt-1 ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                  <div className={`text-xs font-semibold mt-1 ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                     {ins.headline}
                   </div>
                   <p className={`text-xs mt-1 leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -866,7 +866,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDashboardInsightClick(ins)}
-                    className="mt-2.5 text-xs font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    className="mt-2.5 text-xs font-semibold text-[#3b1d8f] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>{ins.actionLabel}</span>
                     <ArrowRight className="w-3 h-3" />

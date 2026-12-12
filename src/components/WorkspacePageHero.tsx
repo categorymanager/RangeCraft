@@ -59,7 +59,7 @@ const ACCENT_THEMES: Record<
   },
   blue: {
     lightBg: 'bg-gradient-to-b from-sky-50/95 via-white to-slate-50/70 border-sky-200/80',
-    darkBg: 'bg-gradient-to-b from-[#0e1e36] via-[#0f172a] to-[#0c1220] border-sky-900/50',
+    darkBg: 'bg-gradient-to-b from-[#0e1e36] via-[#1d1440] to-[#0c1220] border-sky-900/50',
     lightKicker: 'text-sky-700',
     darkKicker: 'text-sky-300',
     activeStepLight: 'bg-sky-600 text-white border-sky-600 shadow-xs',
@@ -79,7 +79,7 @@ const ACCENT_THEMES: Record<
   },
   amber: {
     lightBg: 'bg-gradient-to-b from-amber-50/90 via-white to-slate-50/70 border-amber-200/80',
-    darkBg: 'bg-gradient-to-b from-[#251a0c] via-[#151824] to-[#0d1220] border-amber-900/50',
+    darkBg: 'bg-gradient-to-b from-[#251a0c] via-[#151824] to-[#150e33] border-amber-900/50',
     lightKicker: 'text-amber-700',
     darkKicker: 'text-amber-300',
     activeStepLight: 'bg-amber-600 text-white border-amber-600 shadow-xs',
@@ -89,7 +89,7 @@ const ACCENT_THEMES: Record<
   },
   rose: {
     lightBg: 'bg-gradient-to-b from-rose-50/90 via-white to-slate-50/70 border-rose-200/80',
-    darkBg: 'bg-gradient-to-b from-[#28121b] via-[#151624] to-[#0d1220] border-rose-900/50',
+    darkBg: 'bg-gradient-to-b from-[#28121b] via-[#151624] to-[#150e33] border-rose-900/50',
     lightKicker: 'text-rose-700',
     darkKicker: 'text-rose-300',
     activeStepLight: 'bg-rose-600 text-white border-rose-600 shadow-xs',
@@ -99,7 +99,7 @@ const ACCENT_THEMES: Record<
   },
   violet: {
     lightBg: 'bg-gradient-to-b from-violet-50/90 via-white to-slate-50/70 border-violet-200/80',
-    darkBg: 'bg-gradient-to-b from-[#1d1436] via-[#121629] to-[#0d1220] border-violet-900/50',
+    darkBg: 'bg-gradient-to-b from-[#1d1436] via-[#121629] to-[#150e33] border-violet-900/50',
     lightKicker: 'text-violet-700',
     darkKicker: 'text-violet-300',
     activeStepLight: 'bg-violet-600 text-white border-violet-600 shadow-xs',

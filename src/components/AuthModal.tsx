@@ -301,13 +301,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         className={`relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl flex flex-col overflow-hidden ${
           isLight
             ? 'bg-white border-slate-200 text-slate-900'
-            : 'bg-[#0F172A] border-slate-800 text-slate-100'
+            : 'bg-[#1d1440] border-slate-800 text-slate-100'
         }`}
       >
         {/* Top Brand Bar */}
         <div
           className={`shrink-0 px-6 py-4 border-b flex items-center justify-between gap-3 ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#0F172A] border-slate-800'
+            isLight ? 'bg-white border-slate-200' : 'bg-[#1d1440] border-slate-800'
           }`}
         >
           <RangeCraftLogo size="sm" themeVariant={isLight ? 'light' : 'white'} showSubtitle={false} />
@@ -398,7 +398,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => void loadProviderCapabilities(true)}
-                className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white font-semibold cursor-pointer"
+                className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white font-semibold cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Re-check Enabled Providers</span>
@@ -468,7 +468,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             value={displayName}
                             onChange={(e) => setDisplayName(e.target.value)}
                             placeholder="Alex Morgan"
-                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#2563EB] ${
+                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#3b1d8f] ${
                               isLight
                                 ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
                                 : 'bg-slate-900 border-slate-700 text-white placeholder-slate-500'
@@ -490,7 +490,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="name@company.com.au"
-                          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#2563EB] ${
+                          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#3b1d8f] ${
                             isLight
                               ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
                               : 'bg-slate-900 border-slate-700 text-white placeholder-slate-500'
@@ -513,7 +513,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 setMode('reset');
                                 setError(null);
                               }}
-                              className="text-xs font-medium text-[#2563EB] hover:underline cursor-pointer"
+                              className="text-xs font-medium text-[#3b1d8f] hover:underline cursor-pointer"
                             >
                               Forgot password?
                             </button>
@@ -526,7 +526,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="Minimum 6 characters"
-                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#2563EB] ${
+                            className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#3b1d8f] ${
                               isLight
                                 ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
                                 : 'bg-slate-900 border-slate-700 text-white placeholder-slate-500'
@@ -540,7 +540,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <span>
                         {loading
@@ -566,7 +566,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             setMode('login');
                             setError(null);
                           }}
-                          className="text-[#2563EB] font-semibold hover:underline cursor-pointer"
+                          className="text-[#3b1d8f] font-semibold hover:underline cursor-pointer"
                         >
                           Sign in
                         </button>
@@ -580,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             setMode('signup');
                             setError(null);
                           }}
-                          className="text-[#2563EB] font-semibold hover:underline cursor-pointer"
+                          className="text-[#3b1d8f] font-semibold hover:underline cursor-pointer"
                         >
                           Create workspace
                         </button>
@@ -595,7 +595,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             setError(null);
                             setResetSent(false);
                           }}
-                          className="text-[#2563EB] font-semibold hover:underline cursor-pointer"
+                          className="text-[#3b1d8f] font-semibold hover:underline cursor-pointer"
                         >
                           Back to sign in
                         </button>

@@ -165,13 +165,13 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
     .reduce((sum, i) => sum + i.impactAud, 0);
 
   const cardClass = isLight
-    ? 'bg-white border border-[#E2E8F0] shadow-2xs'
-    : 'bg-[#111726] border border-slate-800';
+    ? 'bg-white border border-[#e1d8fa] shadow-2xs'
+    : 'bg-[#1d1440] border border-slate-800';
 
   return (
     <div className="space-y-6 pb-12">
-      <div className={`rounded-2xl overflow-hidden border ${isLight ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#111726] border-slate-800'}`}>
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#2563EB] via-[#10B981] to-[#F59E0B]" />
+      <div className={`rounded-2xl overflow-hidden border ${isLight ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#1d1440] border-slate-800'}`}>
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#3b1d8f] via-[#10B981] to-[#F59E0B]" />
         <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <img
@@ -180,7 +180,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
               className="w-full sm:w-28 h-24 sm:h-20 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
             />
             <div>
-              <h1 className={`text-2xl font-bold tracking-tight ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h1 className={`text-2xl font-bold tracking-tight ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                 Commercial Insights
               </h1>
               <p className={`text-sm mt-1 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -203,7 +203,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
             <button
               type="button"
               onClick={onOpenAiOptimizer}
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-gradient-to-r from-[#2563EB] to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shadow-xs"
+              className="min-h-[40px] px-4 py-2 rounded-lg bg-gradient-to-r from-[#3b1d8f] to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shadow-xs"
             >
               Auto-Formulate Optimal Schedule
             </button>
@@ -250,7 +250,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
             onClick={() => setFilter(tab.id as InsightFilter)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               filter === tab.id
-                ? 'bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white shadow-2xs'
+                ? 'bg-white dark:bg-slate-800 text-[#1d1440] dark:text-white shadow-2xs'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -262,8 +262,8 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
       {/* Insights List */}
       {products.length === 0 ? (
         <div className={`rounded-xl p-10 text-center space-y-3 ${cardClass}`}>
-          <Lightbulb className="w-8 h-8 text-[#2563EB] mx-auto" />
-          <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <Lightbulb className="w-8 h-8 text-[#3b1d8f] mx-auto" />
+          <h2 className={`text-base font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             Add your product range to unlock commercial insights
           </h2>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -272,7 +272,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
           <button
             type="button"
             onClick={onOpenAddProductModal}
-            className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add First SKU</span>
@@ -281,7 +281,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
       ) : visibleInsights.length === 0 ? (
         <div className={`rounded-xl p-8 text-center space-y-2 ${cardClass}`}>
           <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />
-          <div className={`text-sm font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <div className={`text-sm font-semibold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
             No alerts in this category
           </div>
           <p className="text-xs text-slate-500">
@@ -316,11 +316,11 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
                     {ins.badge}
                   </span>
                   <span className="text-slate-300">·</span>
-                  <span className="tabular-nums font-bold text-[#0F172A] dark:text-white">
+                  <span className="tabular-nums font-bold text-[#1d1440] dark:text-white">
                     {ins.impactText}
                   </span>
                 </div>
-                <h3 className={`text-sm font-bold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <h3 className={`text-sm font-bold ${isLight ? 'text-[#1d1440]' : 'text-white'}`}>
                   {ins.title}
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">{ins.explanation}</p>
@@ -329,7 +329,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleInsightAction(ins)}
-                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#3b1d8f] hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
               >
                 <span>{ins.actionText}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

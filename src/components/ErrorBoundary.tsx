@@ -82,7 +82,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (this.state.hasError) {
       if (this.props.variant === 'view') {
         return (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111726] p-6 sm:p-10 text-center max-w-xl mx-auto my-8 space-y-5">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1d1440] p-6 sm:p-10 text-center max-w-xl mx-auto my-8 space-y-5">
             <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6 text-[#D97706]" />
             </div>
@@ -98,7 +98,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <button
                 type="button"
                 onClick={this.handleRetry}
-                className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Retry View</span>
@@ -130,13 +130,13 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       }
 
       return (
-        <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6 font-sans">
+        <div className="min-h-screen bg-[#f7f4ff] text-[#1d1440] flex items-center justify-center p-6 font-sans">
           <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5 text-center">
             <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6 text-[#F59E0B]" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-lg font-bold text-[#0F172A]">
+              <h1 className="text-lg font-bold text-[#1d1440]">
                 Something interrupted your session
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed">
@@ -146,7 +146,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Reload RangeCraft</span>

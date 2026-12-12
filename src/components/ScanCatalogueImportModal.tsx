@@ -240,7 +240,7 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
     >
       <div
         className={`w-full sm:max-w-3xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden ${
-          isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-800 text-slate-100'
+          isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#170f38] border-slate-800 text-slate-100'
         }`}
       >
         {/* Header */}

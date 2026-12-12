@@ -240,12 +240,12 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
         exit={{ opacity: 0, scale: 0.96, y: 15 }}
         transition={{ duration: 0.2 }}
         className={`w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-6xl rounded-none sm:rounded-3xl border-0 sm:border shadow-2xl overflow-hidden flex flex-col ${
-          isLight ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-slate-100'
+          isLight ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-[#170f38] border-slate-700 text-slate-100'
         }`}
       >
         {/* FIXED TOP HEADER BAR */}
         <div className={`px-4 py-3 sm:px-8 sm:py-5 border-b flex items-center justify-between gap-3 shrink-0 ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'
+          isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
         }`}>
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 text-blue-500 flex items-center justify-center font-bold shrink-0">
@@ -399,12 +399,12 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
             </div>
           )}
           <div className={`rounded-2xl border overflow-hidden shadow-xs ${
-            isLight ? 'bg-white border-slate-200' : 'bg-[#141a28] border-slate-800'
+            isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
           }`}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className={`border-b font-bold tracking-wider ${
-                  isLight ? 'bg-slate-50 text-slate-700 border-slate-200' : 'bg-[#0d1220] text-slate-300 border-slate-800'
+                  isLight ? 'bg-slate-50 text-slate-700 border-slate-200' : 'bg-[#150e33] text-slate-300 border-slate-800'
                 }`}>
                   <tr>
                     <th className="p-3 font-bold">SKU Code</th>
@@ -605,7 +605,7 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
 
         {/* FOOTER ACTIONS */}
         <div className={`p-4 sm:px-8 border-t flex flex-wrap items-center justify-between gap-3 shrink-0 ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#151b30] border-slate-800'
+          isLight ? 'bg-white border-slate-200' : 'bg-[#241a4d] border-slate-800'
         }`}>
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -640,7 +640,7 @@ export const ProductRangeEditorModal: React.FC<ProductRangeEditorModalProps> = (
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               className={`w-full max-w-lg rounded-2xl border p-6 shadow-2xl ${
-                isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#151b30] border-slate-700 text-white'
+                isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#241a4d] border-slate-700 text-white'
               }`}
             >
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">

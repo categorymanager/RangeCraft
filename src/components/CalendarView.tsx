@@ -413,12 +413,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div
             className={`rounded-2xl border p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
               isLight
-                ? 'bg-blue-50/70 border-blue-200 text-[#0F172A]'
+                ? 'bg-blue-50/70 border-blue-200 text-[#1d1440]'
                 : 'bg-blue-950/30 border-blue-900 text-slate-100'
             }`}
           >
             <div className="space-y-1 max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2563EB] dark:text-blue-400">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#3b1d8f] dark:text-blue-400">
                 STEP 1 · AUTO-FORMULATE OPTIMAL SCHEDULE
               </p>
               <h2 className="text-base sm:text-lg font-bold">
@@ -439,7 +439,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <button
                     type="button"
                     onClick={() => (onOpenAddSku ? onOpenAddSku() : onSelectTab && onSelectTab('catalog'))}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
                   >
                     <Layers className="w-4 h-4" />
                     <span>Add Single SKU</span>
@@ -464,7 +464,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={onAutoGeneratePlan}
-                      className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
+                      className="px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Generate 52-Week Calendar for My SKUs</span>
@@ -474,7 +474,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={onOpenAiOptimizer}
-                      className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
+                      className="px-5 py-2.5 rounded-xl bg-[#3b1d8f] hover:bg-[#2b1470] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Auto-Formulate Optimal 52-Week Calendar</span>
@@ -486,7 +486,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       onClick={onAutoFixClashes}
                       className={`px-4 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                         isLight
-                          ? 'bg-white border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
+                          ? 'bg-white border-[#e1d8fa] text-[#1d1440] hover:bg-slate-50'
                           : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
                       }`}
                     >
@@ -508,7 +508,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         {workspaceView === 'summary' && (
           <div className="space-y-6 pt-1">
             {/* High-Contrast Dark Telemetry Band */}
-            <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
+            <div className="rounded-3xl bg-[#1d1440] border border-slate-800 text-white shadow-sm overflow-hidden">
               <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 tabular-nums">
                 <div className="p-4 sm:p-5">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
