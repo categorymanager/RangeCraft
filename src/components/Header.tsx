@@ -311,18 +311,17 @@ export const Header: React.FC<HeaderProps> = ({
   const trialCountdown = getTrialCountdown(user);
   const { currency, setCurrency } = useActiveCurrency();
 
+  const isAuthenticated = Boolean(user && user.uid !== 'guest-local');
   const [isSuitesDropdownOpen, setIsSuitesDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<'overview' | 'workspaces'>(activeTab === 'overview' && !user ? 'overview' : 'workspaces');
+  const [drawerTab, setDrawerTab] = useState<'overview' | 'workspaces'>(isAuthenticated ? 'workspaces' : 'overview');
 
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (user || activeTab !== 'overview') {
-      setDrawerTab('workspaces');
-    }
-  }, [user, activeTab]);
+    setDrawerTab(isAuthenticated ? 'workspaces' : 'overview');
+  }, [isAuthenticated, activeTab]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -386,8 +385,7 @@ export const Header: React.FC<HeaderProps> = ({
     { label: 'Insights', tab: 'commercial-insights' },
   ];
 
-  const isPublicOverview = activeTab === 'overview';
-  const showStepBar = !isPublicOverview && CORE_STEP_TABS.includes(activeTab);
+  const showStepBar = isAuthenticated && activeTab !== 'overview' && CORE_STEP_TABS.includes(activeTab);
 
   const mobileDrawerPortal =
     typeof document !== 'undefined'
@@ -438,43 +436,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </button>
                   </div>
 
-                  {/* Drawer Mode Switcher (hide Overview marketing anchors when signed in) */}
-                  {!user && (
-                    <div className="px-4 pt-3 shrink-0">
-                      <div
-                        className={`grid grid-cols-2 p-1 rounded-2xl border text-xs font-bold ${
-                          isLight ? 'bg-slate-100 border-slate-200' : 'bg-slate-900 border-slate-800'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setDrawerTab('overview')}
-                          className={`min-h-[40px] py-2 rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
-                            drawerTab === 'overview'
-                              ? isLight
-                                ? 'bg-white text-indigo-700 shadow-xs'
-                                : 'bg-slate-800 text-white'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          Overview & Plans
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDrawerTab('workspaces')}
-                          className={`min-h-[40px] py-2 rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
-                            drawerTab === 'workspaces'
-                              ? isLight
-                                ? 'bg-white text-indigo-700 shadow-xs'
-                                : 'bg-slate-800 text-white'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          Workspaces
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Drawer Mode Switcher removed when signed out so unauthenticated visitors only see public overview */}
 
                   {/* Scrollable Drawer Content */}
                   <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5">
@@ -540,25 +502,27 @@ export const Header: React.FC<HeaderProps> = ({
                           )}
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsMobileDrawerOpen(false);
-                            onOpenAiOptimizer();
-                          }}
-                          className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                            isLight
-                              ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                              : 'bg-indigo-950/60 border-indigo-800 text-indigo-300 hover:bg-indigo-900/60'
-                          }`}
-                        >
-                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                          <span>Auto-Formulate</span>
-                        </button>
+                        {isAuthenticated && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsMobileDrawerOpen(false);
+                              onOpenAiOptimizer();
+                            }}
+                            className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                              isLight
+                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+                                : 'bg-indigo-950/60 border-indigo-800 text-indigo-300 hover:bg-indigo-900/60'
+                            }`}
+                          >
+                            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                            <span>Auto-Formulate</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    {!user && drawerTab === 'overview' ? (
+                    {!isAuthenticated ? (
                       <div className="space-y-1.5">
                         <button
                           type="button"
@@ -620,28 +584,17 @@ export const Header: React.FC<HeaderProps> = ({
                         <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
                           <button
                             type="button"
-                            onClick={() => navigateTo('scan-order')}
-                            className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold transition-colors cursor-pointer ${
-                              isLight ? 'bg-emerald-50 text-emerald-800' : 'bg-emerald-950/50 text-emerald-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <ScanBarcode className="w-4 h-4" />
-                              <span>Scan &amp; Order (PO Builder)</span>
-                            </div>
-                            <ArrowRight className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => navigateTo('dashboard')}
+                            onClick={() => {
+                              setIsMobileDrawerOpen(false);
+                              onOpenAuthModal();
+                            }}
                             className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold transition-colors cursor-pointer ${
                               isLight ? 'bg-blue-50 text-blue-700' : 'bg-blue-950/60 text-blue-300'
                             }`}
                           >
                             <div className="flex items-center gap-2">
                               <LayoutGrid className="w-4 h-4" />
-                              <span>Open Executive Dashboard</span>
+                              <span>Sign In to Workspace</span>
                             </div>
                             <ArrowRight className="w-4 h-4" />
                           </button>
@@ -757,7 +710,7 @@ export const Header: React.FC<HeaderProps> = ({
                       type="button"
                       onClick={() => {
                         setIsMobileDrawerOpen(false);
-                        user && user.uid !== 'guest-local' ? navigateTo('billing') : onOpenAuthModal();
+                        isAuthenticated ? navigateTo('billing') : onOpenAuthModal();
                       }}
                       className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl border text-xs font-bold cursor-pointer ${
                         isLight
@@ -765,7 +718,7 @@ export const Header: React.FC<HeaderProps> = ({
                           : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
                       }`}
                     >
-                      {user && user.uid !== 'guest-local' ? 'Open My Account & Billing' : 'Sign In / Sync Local Work'}
+                      {isAuthenticated ? 'Open My Account & Billing' : 'Sign In / Create Account'}
                     </button>
                     <button
                       type="button"
@@ -818,9 +771,9 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 id="header-brand-logo"
                 type="button"
-                onClick={() => navigateTo(user ? 'dashboard' : 'overview')}
+                onClick={() => navigateTo(isAuthenticated ? 'dashboard' : 'overview')}
                 className="cursor-pointer text-left focus:outline-none whitespace-nowrap shrink-0 min-h-[44px] flex items-center"
-                aria-label={user ? 'RangeCraft Dashboard' : 'RangeCraft Home'}
+                aria-label={isAuthenticated ? 'RangeCraft Dashboard' : 'RangeCraft Home'}
               >
                 <span className="inline-flex items-center sm:hidden">
                   <RangeCraftLogo size="sm" showSubtitle={false} />
@@ -833,7 +786,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* CENTER: Clean Landing Links vs Concise Workspace Nav */}
             <nav className="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
-              {isPublicOverview && !user ? (
+              {!isAuthenticated ? (
                 <>
                   {[
                     { label: 'How It Works', id: 'how-it-works' },
@@ -856,139 +809,129 @@ export const Header: React.FC<HeaderProps> = ({
                   ))}
                   <button
                     type="button"
-                    onClick={() => navigateTo('scan-order')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      isLight
-                        ? 'text-slate-600 hover:text-[#2563EB] hover:bg-slate-100'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    <ScanBarcode className="w-3.5 h-3.5 shrink-0" />
-                    <span>Scan &amp; Order</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('dashboard')}
+                    onClick={onOpenAuthModal}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isLight
-                        ? 'text-slate-600 hover:text-[#2563EB] hover:bg-slate-100'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                        ? 'text-slate-700 hover:text-[#2563EB] hover:bg-slate-100'
+                        : 'text-slate-200 hover:text-white hover:bg-slate-800'
                     }`}
                   >
-                    Workspace
+                    Sign In
                   </button>
                 </>
               ) : (
-                primaryLinks.map((link) => {
-                  const isActive = activeTab === link.tab;
-                  return (
+                <>
+                  {primaryLinks.map((link) => {
+                    const isActive = activeTab === link.tab;
+                    return (
+                      <button
+                        key={link.tab}
+                        type="button"
+                        onClick={() => navigateTo(link.tab)}
+                        title={link.label}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          isActive
+                            ? 'bg-[#2563EB] text-white shadow-xs'
+                            : isLight
+                            ? 'text-slate-700 hover:text-[#2563EB] hover:bg-slate-100'
+                            : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        {link.tab === 'scan-order' && <ScanBarcode className="w-3.5 h-3.5 shrink-0" />}
+                        <span>{link.label}</span>
+                      </button>
+                    );
+                  })}
+
+                  {/* More Tools Suites Dropdown */}
+                  <div className="relative">
                     <button
-                      key={link.tab}
                       type="button"
-                      onClick={() => navigateTo(link.tab)}
-                      title={link.label}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                        isActive
-                          ? 'bg-[#2563EB] text-white shadow-xs'
+                      onClick={() => {
+                        setIsCurrencyDropdownOpen(false);
+                        setIsSuitesDropdownOpen(prev => !prev);
+                      }}
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        isSuitesDropdownOpen
+                          ? isLight
+                            ? 'bg-indigo-50 text-indigo-700'
+                            : 'bg-indigo-950 text-indigo-300'
                           : isLight
-                          ? 'text-slate-700 hover:text-[#2563EB] hover:bg-slate-100'
+                          ? 'text-slate-700 hover:text-indigo-700 hover:bg-slate-100'
                           : 'text-slate-300 hover:text-white hover:bg-slate-800'
                       }`}
                     >
-                      {link.tab === 'scan-order' && <ScanBarcode className="w-3.5 h-3.5 shrink-0" />}
-                      <span>{link.label}</span>
+                      <span>Tools</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSuitesDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
-                  );
-                })
-              )}
 
-              {/* More Tools Suites Dropdown */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCurrencyDropdownOpen(false);
-                    setIsSuitesDropdownOpen(prev => !prev);
-                  }}
-                  className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    isSuitesDropdownOpen
-                      ? isLight
-                        ? 'bg-indigo-50 text-indigo-700'
-                        : 'bg-indigo-950 text-indigo-300'
-                      : isLight
-                      ? 'text-slate-700 hover:text-indigo-700 hover:bg-slate-100'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                  }`}
-                >
-                  <span>Tools</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSuitesDropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                <AnimatePresence>
-                  {isSuitesDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                      transition={{ duration: 0.12 }}
-                      className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[620px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl border shadow-2xl p-4 z-50 grid grid-cols-2 gap-3 ${
-                        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-slate-100'
-                      }`}
-                    >
-                      {TOOL_SUITES.map((suite) => {
-                        const SuiteIcon = suite.icon;
-                        return (
-                          <div
-                            key={suite.id}
-                            className={`p-3 rounded-2xl border ${
-                              isLight ? 'bg-slate-50/70 border-slate-200/70' : 'bg-slate-900/60 border-slate-800'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between mb-2 px-1">
-                              <div className="flex items-center gap-1.5">
-                                <SuiteIcon className="w-3.5 h-3.5 text-indigo-600" />
-                                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                                  {suite.title}
-                                </span>
+                    <AnimatePresence>
+                      {isSuitesDropdownOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                          transition={{ duration: 0.12 }}
+                          className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[620px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl border shadow-2xl p-4 z-50 grid grid-cols-2 gap-3 ${
+                            isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-slate-100'
+                          }`}
+                        >
+                          {TOOL_SUITES.map((suite) => {
+                            const SuiteIcon = suite.icon;
+                            return (
+                              <div
+                                key={suite.id}
+                                className={`p-3 rounded-2xl border ${
+                                  isLight ? 'bg-slate-50/70 border-slate-200/70' : 'bg-slate-900/60 border-slate-800'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between mb-2 px-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <SuiteIcon className="w-3.5 h-3.5 text-indigo-600" />
+                                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                                      {suite.title}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] font-bold text-indigo-600">{suite.badge}</span>
+                                </div>
+                                <div className="space-y-1">
+                                  {suite.items.map((item) => {
+                                    const ItemIcon = item.icon;
+                                    const isItemActive = activeTab === item.tab;
+                                    return (
+                                      <button
+                                        key={item.name}
+                                        type="button"
+                                        onClick={() => navigateTo(item.tab)}
+                                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors cursor-pointer ${
+                                          isItemActive
+                                            ? 'bg-indigo-600 text-white'
+                                            : isLight
+                                            ? 'hover:bg-white text-slate-700'
+                                            : 'hover:bg-slate-800 text-slate-300'
+                                        }`}
+                                      >
+                                        <ItemIcon
+                                          className={`w-3.5 h-3.5 shrink-0 ${
+                                            isItemActive ? 'text-white' : 'text-indigo-500'
+                                          }`}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                          <div className="text-xs font-bold truncate">{item.name}</div>
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               </div>
-                              <span className="text-[10px] font-bold text-indigo-600">{suite.badge}</span>
-                            </div>
-                            <div className="space-y-1">
-                              {suite.items.map((item) => {
-                                const ItemIcon = item.icon;
-                                const isItemActive = activeTab === item.tab;
-                                return (
-                                  <button
-                                    key={item.name}
-                                    type="button"
-                                    onClick={() => navigateTo(item.tab)}
-                                    className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors cursor-pointer ${
-                                      isItemActive
-                                        ? 'bg-indigo-600 text-white'
-                                        : isLight
-                                        ? 'hover:bg-white text-slate-700'
-                                        : 'hover:bg-slate-800 text-slate-300'
-                                    }`}
-                                  >
-                                    <ItemIcon
-                                      className={`w-3.5 h-3.5 shrink-0 ${
-                                        isItemActive ? 'text-white' : 'text-indigo-500'
-                                      }`}
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-xs font-bold truncate">{item.name}</div>
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                            );
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </>
+              )}
             </nav>
 
             {/* RIGHT: Account & Hamburger on mobile; full utilities from md upward */}
@@ -1077,21 +1020,23 @@ export const Header: React.FC<HeaderProps> = ({
                 {isLight ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
               </button>
 
-              {/* Commercial Scenario Auto-Formulator Button */}
-              <button
-                id="header-ai-strategist-btn"
-                type="button"
-                onClick={onOpenAiOptimizer}
-                className={`p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0 ${
-                  isLight
-                    ? 'bg-white border-slate-200 text-[#2563EB] hover:bg-blue-50'
-                    : 'bg-slate-800 border-slate-700 text-blue-300 hover:bg-blue-950/60'
-                }`}
-                title="Auto-Formulate 52-Week Schedule"
-                aria-label="Auto-Formulate 52-Week Schedule"
-              >
-                <Sparkles className="w-4 h-4" />
-              </button>
+              {/* Commercial Scenario Auto-Formulator Button (Authenticated users only) */}
+              {isAuthenticated && (
+                <button
+                  id="header-ai-strategist-btn"
+                  type="button"
+                  onClick={onOpenAiOptimizer}
+                  className={`p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0 ${
+                    isLight
+                      ? 'bg-white border-slate-200 text-[#2563EB] hover:bg-blue-50'
+                      : 'bg-slate-800 border-slate-700 text-blue-300 hover:bg-blue-950/60'
+                  }`}
+                  title="Auto-Formulate 52-Week Schedule"
+                  aria-label="Auto-Formulate 52-Week Schedule"
+                >
+                  <Sparkles className="w-4 h-4" />
+                </button>
+              )}
 
               {/* 14-Day Free Trial Status / Countdown Badge */}
               {trialCountdown.isTrialing && (

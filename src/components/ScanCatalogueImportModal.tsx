@@ -320,9 +320,9 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
                 }`}
               >
                 <div>
-                  <p className="text-xs font-bold">Need a starting price list?</p>
+                  <p className="text-xs font-bold">Need a blank CSV template?</p>
                   <p className={`text-xs mt-0.5 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                    Download our sample Australian FMCG CSV template with EAN-13 barcodes and pack sizes.
+                    Download a blank header CSV template ready for your own EAN-13 barcodes, suppliers, and pack sizes.
                   </p>
                 </div>
                 <button
@@ -335,7 +335,7 @@ export const ScanCatalogueImportModal: React.FC<ScanCatalogueImportModalProps> =
                   }`}
                 >
                   <Download className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span>Download Sample CSV Template</span>
+                  <span>Download Blank CSV Template</span>
                 </button>
               </div>
             </div>

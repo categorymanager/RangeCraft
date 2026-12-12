@@ -37,7 +37,6 @@ interface SkuDeletionEngineViewProps {
   onOpenPricingModal?: () => void;
   onAddSku?: () => void;
   onImportCsv?: () => void;
-  onLoadExample?: () => void;
   userProfile?: UserProfile | null;
   currentTheme?: ThemeMode;
   embedded?: boolean;
@@ -70,7 +69,6 @@ export const SkuDeletionEngineView: React.FC<SkuDeletionEngineViewProps> = ({
   onOpenPricingModal,
   onAddSku,
   onImportCsv,
-  onLoadExample,
   userProfile,
   currentTheme = 'light',
   embedded = false,
@@ -296,11 +294,10 @@ export const SkuDeletionEngineView: React.FC<SkuDeletionEngineViewProps> = ({
       <div className="pb-8">
         <EmptyRangeNoticeCard
           title="SKU Deletion & Rationalization Engine"
-          description="Your active catalog is empty. Add products, import a CSV range, or load the example demo SKUs to score SKU margin health and detect underperformers."
+          description="Your active catalog is empty. Add products or import a CSV range to score SKU margin health and detect underperformers."
           currentTheme={currentTheme}
           onAddSku={onAddSku}
           onImportCsv={onImportCsv}
-          onLoadExample={onLoadExample}
         />
       </div>
     );

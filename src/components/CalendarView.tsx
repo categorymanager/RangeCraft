@@ -54,7 +54,7 @@ interface CalendarViewProps {
   onOpenEditRange?: () => void;
   onOpenAddSku?: () => void;
   onOpenUploadModal?: () => void;
-  onLoadExamplePortfolio?: () => void;
+  onAutoGeneratePlan?: () => void;
   currentTheme?: string;
   onSelectTheme?: (theme: string) => void;
   activeTab?: string;
@@ -79,7 +79,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onOpenEditRange,
   onOpenAddSku,
   onOpenUploadModal,
-  onLoadExamplePortfolio,
+  onAutoGeneratePlan,
   currentTheme = 'light',
   onSelectTheme,
   activeTab = 'calendar',
@@ -299,7 +299,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </>
           }
         >
-          {/* 2. SEGMENTED 4-WAY VIEW SWITCHER + QUARTER FILTER */}
+          {/* 2. SEGMENTED 4-WAY VIEW SWITCHER + QUARTER FILTER (only shown once user has SKUs and promo slots) */}
+          {products.length > 0 && promotions.length > 0 ? (
           <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2.5">
             <div className={`flex items-center gap-1 p-1 rounded-2xl border shadow-2xs overflow-x-auto no-scrollbar max-w-full ${
               isLight ? 'bg-slate-50 border-slate-200/90' : 'bg-slate-900 border-slate-800'
@@ -404,6 +405,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               )}
             </div>
           </div>
+          ) : null}
         </WorkspacePageHero>
 
         {/* AUTO-FORMULATE-FIRST WORKFLOW PROMPT BANNER */}
@@ -455,23 +457,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <span>Import CSV Range</span>
                     </button>
                   )}
-                  {onLoadExamplePortfolio && (
-                    <button
-                      type="button"
-                      onClick={onLoadExamplePortfolio}
-                      className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        isLight
-                          ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                          : 'bg-amber-950/30 border-amber-700/60 text-amber-200 hover:bg-amber-900/40'
-                      }`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Load Example Range</span>
-                    </button>
-                  )}
                 </>
               ) : (
                 <>
+                  {promotions.length === 0 && onAutoGeneratePlan ? (
+                    <button
+                      type="button"
+                      onClick={onAutoGeneratePlan}
+                      className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Generate 52-Week Calendar for My SKUs</span>
+                    </button>
+                  ) : null}
                   {onOpenAiOptimizer && (
                     <button
                       type="button"
@@ -503,8 +501,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         )}
 
         {/* ========================================================================= */}
-        {/* VIEW 0 (DEFAULT): DARK TELEMETRY BAND + QUARTERLY & WEEKLY SCHEDULE       */}
+        {/* CALENDAR SLOTS & VIEWS — HIDDEN UNTIL USER ADDS OWN SKUs & PLAN           */}
         {/* ========================================================================= */}
+        {products.length > 0 && promotions.length > 0 && (
+        <>
         {workspaceView === 'summary' && (
           <div className="space-y-6 pt-1">
             {/* High-Contrast Dark Telemetry Band */}
@@ -1247,6 +1247,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </table>
             </div>
           </div>
+        )}
+        </>
         )}
 
       </main>

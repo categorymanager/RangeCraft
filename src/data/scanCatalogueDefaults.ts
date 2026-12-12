@@ -14,68 +14,16 @@ export const SCAN_PO_HISTORY_STORAGE_KEY = 'rangecraft_scan_po_history_v1';
 export const SCAN_SUPPLIER_PROFILES_STORAGE_KEY = 'rangecraft_scan_supplier_profiles_v1';
 export const UNASSIGNED_SUPPLIER_LABEL = 'Unassigned Supplier (Draft)';
 
-export const INITIAL_AU_SCAN_CATALOGUE: ScanCatalogueItem[] = [
-  {
-    barcode: '9310012045018',
-    sku: 'AU-PAN-001',
-    name: 'SunHarvest Extra Virgin Olive Oil 750ml',
-    supplierName: 'Southern Cross Pantry Co.',
-    supplierEmail: 'orders@southerncrosspantry.com.au',
-    packSize: 6,
-    unitCostExGst: 9.8,
-    gstApplicable: false,
-  },
-  {
-    barcode: '9310012045025',
-    sku: 'AU-PAN-002',
-    name: 'SunHarvest Organic Rolled Oats 1kg',
-    supplierName: 'Southern Cross Pantry Co.',
-    supplierEmail: 'orders@southerncrosspantry.com.au',
-    packSize: 12,
-    unitCostExGst: 3.15,
-    gstApplicable: false,
-  },
-  {
-    barcode: '9321456001122',
-    sku: 'AU-BEV-104',
-    name: 'Murray Valley Sparkling Spring Water 6x375ml',
-    supplierName: 'Murray Valley Beverages Pty Ltd',
-    supplierEmail: 'dispatch@murrayvalleybev.com.au',
-    packSize: 4,
-    unitCostExGst: 4.4,
-    gstApplicable: true,
-  },
-  {
-    barcode: '9321456001139',
-    sku: 'AU-BEV-109',
-    name: 'Murray Valley Cold Brew Oat Latte 250ml',
-    supplierName: 'Murray Valley Beverages Pty Ltd',
-    supplierEmail: 'dispatch@murrayvalleybev.com.au',
-    packSize: 12,
-    unitCostExGst: 2.45,
-    gstApplicable: true,
-  },
-  {
-    barcode: '9330088102041',
-    sku: 'AU-SNK-201',
-    name: 'Tasman Sea Salt Kettle Crisps 165g',
-    supplierName: 'Tasman Craft Snacks',
-    supplierEmail: 'trade@tasmancraftsnacks.com.au',
-    packSize: 16,
-    unitCostExGst: 2.6,
-    gstApplicable: true,
-  },
-  {
-    barcode: '9330088102058',
-    sku: 'AU-SNK-204',
-    name: 'Tasman Dark Chocolate Pretzel Bites 140g',
-    supplierName: 'Tasman Craft Snacks',
-    supplierEmail: 'trade@tasmancraftsnacks.com.au',
-    packSize: 12,
-    unitCostExGst: 3.2,
-    gstApplicable: true,
-  },
-];
+export const INITIAL_AU_SCAN_CATALOGUE: ScanCatalogueItem[] = [];
+
+function hasActiveWorkspaceSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(localStorage.getItem('rangecraft_active_uid_v1'));
+  } catch {
+    return false;
+  }
+}
 
 export function normalizeBarcode(raw: string): string {
   const trimmed = raw.replace(/\s+/g, '').trim();
@@ -221,14 +169,11 @@ export function getDefaultPoMetadata(): ScanPoOrderMetadata {
 }
 
 export function getSampleScanCatalogue(): ScanCatalogueItem[] {
-  return INITIAL_AU_SCAN_CATALOGUE.map((item) => ({
-    ...item,
-    aiNotes: 'Sample Data — verify supplier & pricing',
-  }));
+  return [];
 }
 
 export function loadScanCatalogue(): ScanCatalogueItem[] {
-  if (typeof window === 'undefined') return [];
+  if (!hasActiveWorkspaceSession()) return [];
   try {
     const raw = localStorage.getItem(SCAN_CATALOGUE_STORAGE_KEY);
     if (raw) {
@@ -267,7 +212,7 @@ export function loadScanCatalogue(): ScanCatalogueItem[] {
 }
 
 export function loadSupplierProfiles(): ScanSupplierProfile[] {
-  if (typeof window === 'undefined') return [];
+  if (!hasActiveWorkspaceSession()) return [];
   try {
     const raw = localStorage.getItem(SCAN_SUPPLIER_PROFILES_STORAGE_KEY);
     if (!raw) return [];
@@ -293,7 +238,7 @@ export function loadSupplierProfiles(): ScanSupplierProfile[] {
 }
 
 export function saveSupplierProfiles(profiles: ScanSupplierProfile[]): void {
-  if (typeof window === 'undefined') return;
+  if (!hasActiveWorkspaceSession()) return;
   try {
     localStorage.setItem(SCAN_SUPPLIER_PROFILES_STORAGE_KEY, JSON.stringify(profiles));
   } catch (err) {
@@ -343,7 +288,7 @@ export function upsertSupplierProfileList(
 }
 
 export function saveScanCatalogue(items: ScanCatalogueItem[]): void {
-  if (typeof window === 'undefined') return;
+  if (!hasActiveWorkspaceSession()) return;
   try {
     localStorage.setItem(SCAN_CATALOGUE_STORAGE_KEY, JSON.stringify(items));
   } catch (err) {
@@ -357,7 +302,7 @@ export interface PersistedScanPoDraft {
 }
 
 export function loadScanPoDraft(): PersistedScanPoDraft {
-  if (typeof window === 'undefined') {
+  if (!hasActiveWorkspaceSession()) {
     return { metadata: getDefaultPoMetadata(), lines: [] };
   }
   try {
@@ -419,7 +364,7 @@ export function loadScanPoDraft(): PersistedScanPoDraft {
 }
 
 export function saveScanPoDraft(draft: PersistedScanPoDraft): void {
-  if (typeof window === 'undefined') return;
+  if (!hasActiveWorkspaceSession()) return;
   try {
     localStorage.setItem(SCAN_PO_DRAFT_STORAGE_KEY, JSON.stringify(draft));
   } catch (err) {
@@ -427,196 +372,10 @@ export function saveScanPoDraft(draft: PersistedScanPoDraft): void {
   }
 }
 
-function buildSeedHistoryEntry(
-  id: string,
-  poNumber: string,
-  daysAgo: number,
-  supplierName: string,
-  supplierEmail: string,
-  orderMode: 'store_order' | 'rep_draft',
-  exportedVia: ScanPoHistoryEntry['exportedVia'],
-  notes: string,
-  lines: ScanPoLineItem[]
-): ScanPoHistoryEntry {
-  const created = new Date();
-  created.setDate(created.getDate() - daysAgo);
-  const delivery = new Date(created);
-  delivery.setDate(delivery.getDate() + 3);
-
-  let totalCartons = 0;
-  let totalUnits = 0;
-  let subtotalExGst = 0;
-  let gstAmount = 0;
-
-  lines.forEach((line) => {
-    const units = line.cartonQty * Math.max(1, line.packSize);
-    const ex = units * line.unitCostExGst;
-    const gst = line.gstApplicable ? ex * 0.1 : 0;
-    totalCartons += line.cartonQty;
-    totalUnits += units;
-    subtotalExGst += ex;
-    gstAmount += gst;
-  });
-
-  return {
-    id,
-    poNumber,
-    supplierName,
-    supplierEmail,
-    orderMode,
-    storeName: 'Melbourne Central Market Store',
-    storeAbn: '53 004 085 616',
-    storeEmail: 'orders@centralmarketstore.com.au',
-    deliveryDate: delivery.toISOString().slice(0, 10),
-    notes,
-    createdAt: created.toISOString(),
-    exportedVia,
-    lines,
-    totalCartons,
-    totalUnits,
-    subtotalExGst: Number(subtotalExGst.toFixed(2)),
-    gstAmount: Number(gstAmount.toFixed(2)),
-    totalIncGst: Number((subtotalExGst + gstAmount).toFixed(2)),
-  };
-}
-
-export const INITIAL_SCAN_PO_HISTORY: ScanPoHistoryEntry[] = [
-  buildSeedHistoryEntry(
-    'hist-scp-01',
-    'PO-RC-20261118-412',
-    9,
-    'Southern Cross Pantry Co.',
-    'orders@southerncrosspantry.com.au',
-    'store_order',
-    'email',
-    'Weekly pantry replenishment — priority end-cap olive oil restock.',
-    [
-      {
-        id: 'hist-line-scp-1',
-        barcode: '9310012045018',
-        sku: 'AU-PAN-001',
-        name: 'SunHarvest Extra Virgin Olive Oil 750ml',
-        supplierName: 'Southern Cross Pantry Co.',
-        supplierEmail: 'orders@southerncrosspantry.com.au',
-        packSize: 6,
-        unitCostExGst: 9.8,
-        cartonQty: 4,
-        gstApplicable: false,
-      },
-      {
-        id: 'hist-line-scp-2',
-        barcode: '9310012045025',
-        sku: 'AU-PAN-002',
-        name: 'SunHarvest Organic Rolled Oats 1kg',
-        supplierName: 'Southern Cross Pantry Co.',
-        supplierEmail: 'orders@southerncrosspantry.com.au',
-        packSize: 12,
-        unitCostExGst: 3.15,
-        cartonQty: 3,
-        gstApplicable: false,
-      },
-    ]
-  ),
-  buildSeedHistoryEntry(
-    'hist-scp-02',
-    'PO-RC-20261104-189',
-    23,
-    'Southern Cross Pantry Co.',
-    'orders@southerncrosspantry.com.au',
-    'rep_draft',
-    'print',
-    'Catalogue promo build ahead of pantry feature week.',
-    [
-      {
-        id: 'hist-line-scp-3',
-        barcode: '9310012045018',
-        sku: 'AU-PAN-001',
-        name: 'SunHarvest Extra Virgin Olive Oil 750ml',
-        supplierName: 'Southern Cross Pantry Co.',
-        supplierEmail: 'orders@southerncrosspantry.com.au',
-        packSize: 6,
-        unitCostExGst: 9.8,
-        cartonQty: 6,
-        gstApplicable: false,
-      },
-    ]
-  ),
-  buildSeedHistoryEntry(
-    'hist-mvb-01',
-    'PO-RC-20261121-705',
-    6,
-    'Murray Valley Beverages Pty Ltd',
-    'dispatch@murrayvalleybev.com.au',
-    'store_order',
-    'email',
-    'Chilled grab-and-go fridge top-up + sparkling multipack.',
-    [
-      {
-        id: 'hist-line-mvb-1',
-        barcode: '9321456001122',
-        sku: 'AU-BEV-104',
-        name: 'Murray Valley Sparkling Spring Water 6x375ml',
-        supplierName: 'Murray Valley Beverages Pty Ltd',
-        supplierEmail: 'dispatch@murrayvalleybev.com.au',
-        packSize: 4,
-        unitCostExGst: 4.4,
-        cartonQty: 8,
-        gstApplicable: true,
-      },
-      {
-        id: 'hist-line-mvb-2',
-        barcode: '9321456001139',
-        sku: 'AU-BEV-109',
-        name: 'Murray Valley Cold Brew Oat Latte 250ml',
-        supplierName: 'Murray Valley Beverages Pty Ltd',
-        supplierEmail: 'dispatch@murrayvalleybev.com.au',
-        packSize: 12,
-        unitCostExGst: 2.45,
-        cartonQty: 5,
-        gstApplicable: true,
-      },
-    ]
-  ),
-  buildSeedHistoryEntry(
-    'hist-tcs-01',
-    'PO-RC-20261114-318',
-    13,
-    'Tasman Craft Snacks',
-    'trade@tasmancraftsnacks.com.au',
-    'store_order',
-    'csv',
-    'Weekend snack aisle fill — include clip-strips if available.',
-    [
-      {
-        id: 'hist-line-tcs-1',
-        barcode: '9330088102041',
-        sku: 'AU-SNK-201',
-        name: 'Tasman Sea Salt Kettle Crisps 165g',
-        supplierName: 'Tasman Craft Snacks',
-        supplierEmail: 'trade@tasmancraftsnacks.com.au',
-        packSize: 16,
-        unitCostExGst: 2.6,
-        cartonQty: 4,
-        gstApplicable: true,
-      },
-      {
-        id: 'hist-line-tcs-2',
-        barcode: '9330088102058',
-        sku: 'AU-SNK-204',
-        name: 'Tasman Dark Chocolate Pretzel Bites 140g',
-        supplierName: 'Tasman Craft Snacks',
-        supplierEmail: 'trade@tasmancraftsnacks.com.au',
-        packSize: 12,
-        unitCostExGst: 3.2,
-        cartonQty: 3,
-        gstApplicable: true,
-      },
-    ]
-  ),
-];
+export const INITIAL_SCAN_PO_HISTORY: ScanPoHistoryEntry[] = [];
 
 export function loadScanPoHistory(): ScanPoHistoryEntry[] {
-  if (typeof window === 'undefined') return [];
+  if (!hasActiveWorkspaceSession()) return [];
   try {
     const raw = localStorage.getItem(SCAN_PO_HISTORY_STORAGE_KEY);
     if (raw === null) {
@@ -633,7 +392,7 @@ export function loadScanPoHistory(): ScanPoHistoryEntry[] {
 }
 
 export function saveScanPoHistory(entries: ScanPoHistoryEntry[]): void {
-  if (typeof window === 'undefined') return;
+  if (!hasActiveWorkspaceSession()) return;
   try {
     localStorage.setItem(SCAN_PO_HISTORY_STORAGE_KEY, JSON.stringify(entries));
   } catch (err) {
@@ -863,40 +622,5 @@ export function buildSampleCatalogueCsv(): string {
     'GST Applicable',
   ];
 
-  const rows = [
-    [
-      '9310012045018',
-      'AU-PAN-001',
-      'SunHarvest Extra Virgin Olive Oil 750ml',
-      'Southern Cross Pantry Co.',
-      'orders@southerncrosspantry.com.au',
-      '6',
-      '9.80',
-      'No',
-    ],
-    [
-      '9321456001122',
-      'AU-BEV-104',
-      'Murray Valley Sparkling Spring Water 6x375ml',
-      'Murray Valley Beverages Pty Ltd',
-      'dispatch@murrayvalleybev.com.au',
-      '4',
-      '4.40',
-      'Yes',
-    ],
-    [
-      '9330088102041',
-      'AU-SNK-201',
-      'Tasman Sea Salt Kettle Crisps 165g',
-      'Tasman Craft Snacks',
-      'trade@tasmancraftsnacks.com.au',
-      '16',
-      '2.60',
-      'Yes',
-    ],
-  ];
-
-  return [header, ...rows]
-    .map((cols) => cols.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
+  return header.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
 }

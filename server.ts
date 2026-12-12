@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from "express";
+import fs from "fs";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
@@ -9,6 +10,8 @@ import firebaseConfig from "./firebase-applet-config.json";
 import { autoReslotAndFixClashes, generateDefault52WeekPlan, generateOptimalScheduleWithPreferences } from "./src/utils/promoPlannerEngine";
 import { AUSTRALIAN_52_WEEKS } from "./src/data/calendarEvents";
 import { Product, WeekPromotion, SchedulePreferences, AiParsedConstraints } from "./src/types";
+import { registerAnalyticsRoutes, recordServerTelemetry } from "./server/analyticsBridge";
+import { injectRouteSeoIntoHtml, registerDiscoveryAndRedirectRoutes } from "./server/seoMiddleware";
 
 dotenv.config();
 
@@ -27,16 +30,16 @@ app.get("/api/paypal/config", (_req: Request, res: Response) => {
   res.json({ enabled: false });
 });
 
+// Server analytics (GA4 mp/collect + IP exclusion + site health) & SEO/GEO/LLM discovery
+registerAnalyticsRoutes(app);
+registerDiscoveryAndRedirectRoutes(app);
+
 // Every AI route verifies Firebase ID token (no IAM required) and enforces IP + per-user rate limits.
 const aiGuards = [
   rateLimit(60, 60_000, (r) => `ip:${r.ip}`),
   requireAuth(verifyIdToken),
   rateLimit(10, 60_000, (r) => `uid:${r.user!.uid}`),
 ];
-
-function sendSample(res: Response, body: object) {
-  return res.json({ ...body, isSample: true });
-}
 
 // Helper to get GoogleGenAI client
 function getGeminiClient(): GoogleGenAI | null {
@@ -254,6 +257,17 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
       parsedAiDirectives
     );
 
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "feature",
+      eventName: "ai_strategy_run",
+      routePath: "/calendar",
+      userId: (req as AuthedRequest).user?.uid,
+      summary: `Generated 52-week promo schedule for ${products.length} SKUs.`,
+      params: { sku_count: products.length, has_custom_prompt: userPromptRuleText.length > 0 },
+    });
+
     return res.json({
       rationale: summaryRationale,
       promotions,
@@ -261,6 +275,16 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
     });
   } catch (error: any) {
     console.error("Error generating strategy:", error);
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "error",
+      eventName: "ai_strategy_run",
+      routePath: "/calendar",
+      isIssue: true,
+      summary: `Strategy generator fell back after error: ${error?.message || "unknown"}`,
+      params: { used_fallback: true },
+    });
     try {
       const { promotions, summaryRationale } = generateOptimalScheduleWithPreferences(
         req.body.products || [],
@@ -696,6 +720,16 @@ app.post("/api/scan/lookup-barcode", ...scanLookupGuards, async (req: Request, r
 
     const externalHit = offHit || upcHit;
     if (!externalHit) {
+      void recordServerTelemetry({
+        req,
+        source: "server",
+        category: "api_health",
+        eventName: "scan_lookup_miss",
+        routePath: "/scan-order",
+        userId: (req as AuthedRequest).user?.uid,
+        summary: `Barcode ${variants[0]} not found in public food/product registries.`,
+        params: { barcode_length: variants[0].length },
+      });
       return res.json({
         found: false,
         barcode: variants[0],
@@ -749,6 +783,17 @@ INSTRUCTIONS:
     const gstRationale =
       (aiResult?.gstRationale && String(aiResult.gstRationale).trim()) || fallbackGst.rationale;
 
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "api_health",
+      eventName: "scan_lookup_hit",
+      routePath: "/scan-order",
+      userId: (req as AuthedRequest).user?.uid,
+      summary: `Matched barcode ${variants[0]} via ${externalHit.source}.`,
+      params: { registry_source: externalHit.source, ai_cleaned: Boolean(aiResult) },
+    });
+
     return res.json({
       found: true,
       source: externalHit.source,
@@ -784,6 +829,15 @@ INSTRUCTIONS:
     });
   } catch (err) {
     console.error("Error in /api/scan/lookup-barcode:", err);
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "error",
+      eventName: "scan_lookup_error",
+      routePath: "/scan-order",
+      isIssue: true,
+      summary: "Barcode lookup request failed on the server.",
+    });
     return res.status(500).json({ error: "Barcode lookup failed unexpectedly." });
   }
 });
@@ -838,6 +892,15 @@ INSTRUCTIONS:
     );
 
     if (!aiResult || aiResult.identified === false || !aiResult.productName) {
+      void recordServerTelemetry({
+        req,
+        source: "server",
+        category: "api_health",
+        eventName: "scan_photo_miss",
+        routePath: "/scan-order",
+        userId: (req as AuthedRequest).user?.uid,
+        summary: "Product photo could not be identified clearly.",
+      });
       return res.status(422).json({
         found: false,
         error: "Could not clearly identify a retail product from that photo. Try getting closer to the front label or entering the details manually.",
@@ -854,6 +917,17 @@ INSTRUCTIONS:
     const cleanUom = String(aiResult.uomLabel || "").trim();
     const cleanCategory = String(aiResult.retailCategory || "Grocery").trim();
     const fallbackGst = inferServerAuGstStatus(cleanName, cleanCategory);
+
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "api_health",
+      eventName: "scan_photo_hit",
+      routePath: "/scan-order",
+      userId: (req as AuthedRequest).user?.uid,
+      summary: `Identified product photo (${cleanCategory}).`,
+      params: { category: cleanCategory },
+    });
 
     return res.json({
       found: true,
@@ -893,6 +967,15 @@ INSTRUCTIONS:
     });
   } catch (err) {
     console.error("Error in /api/scan/identify-photo:", err);
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "error",
+      eventName: "scan_photo_error",
+      routePath: "/scan-order",
+      isIssue: true,
+      summary: "Photo recognition failed on the server.",
+    });
     return res.status(500).json({ error: "Photo recognition failed. Please try again or enter manually." });
   }
 });
@@ -944,81 +1027,13 @@ app.post("/api/analyze-market", ...aiGuards, async (req: Request, res: Response)
   try {
     const { category, subcategory, sku, productName, currentRrp } = req.body;
 
-    const fallbackMarketData = {
-      productAnalysed: productName || "General Range",
-      marketOverview: `Competitive Australian retail benchmarks for ${category || 'General Merchandise'}. Key retail channels (National Supermarkets, Department Stores, Big-Box Hardware, E-Commerce Marketplaces) drive promotional velocity via catalogue cycles and targeted digital app specials.`,
-      competitorMechanics: [
-        {
-          competitor: "National Supermarket Chains",
-          typicalMechanic: "Half-Price Front Page Feature & Digital Boosters",
-          promoFrequency: "1 in 6 weeks rotational cycle",
-          priceRange: `$${((currentRrp || 40) * 0.5).toFixed(2)} - $${((currentRrp || 40) * 0.75).toFixed(2)}`
-        },
-        {
-          competitor: "National Hardware & Specialty Stores",
-          typicalMechanic: "Price Match Guarantee & Project Package Bundles",
-          promoFrequency: "Everyday value + seasonal front of store",
-          priceRange: `$${((currentRrp || 40) * 0.85).toFixed(2)} - $${(currentRrp || 40).toFixed(2)}`
-        },
-        {
-          competitor: "Major Online Marketplaces",
-          typicalMechanic: "Lightning Deals & Subscribe & Save 10%",
-          promoFrequency: "Mid-Year Mega Sale & Cyber Week",
-          priceRange: `$${((currentRrp || 40) * 0.7).toFixed(2)} - $${((currentRrp || 40) * 0.9).toFixed(2)}`
-        }
-      ],
-      optimalDiscountMechanics: [
-        {
-          mechanic: "% Off RRP",
-          discountDepth: "25% - 30% Off",
-          recommendedPromoPriceAUD: Number(((currentRrp || 40) * 0.75).toFixed(2)),
-          expectedVolumeLiftPercent: 110,
-          marginProtectionScore: "High",
-          bestUsedDuring: "Major seasonal openings (Australia Day, Easter, Footy Finals)"
-        },
-        {
-          mechanic: "Multi-Buy",
-          discountDepth: "Buy 2 Save 20%",
-          recommendedPromoPriceAUD: Number(((currentRrp || 40) * 1.6).toFixed(2)),
-          expectedVolumeLiftPercent: 75,
-          marginProtectionScore: "Very High",
-          bestUsedDuring: "Mid-season basket building"
-        }
-      ],
-      seasonalTimingRecommendations: [
-        {
-          seasonOrEvent: "Australia Day & Summer Long Weekends",
-          weekNumber: 4,
-          rationale: "High consumer footfall for outdoor, entertaining, and summer categories.",
-          priority: "Critical"
-        },
-        {
-          seasonOrEvent: "Easter Camping & Autumn Break",
-          weekNumber: 13,
-          rationale: "Family travel and DIY home improvement spike.",
-          priority: "High"
-        },
-        {
-          seasonOrEvent: "EOFY Stocktake & Tax Time",
-          weekNumber: 25,
-          rationale: "Commercial and consumer spending before end of financial year.",
-          priority: "Critical"
-        }
-      ],
-      acccComplianceTips: [
-        "Ensure the 'Was' price was genuinely offered for a reasonable uninterrupted period prior to the promotional discount.",
-        "Do not advertise consecutive back-to-back promotions that obscure genuine baseline RRP."
-      ],
-      supplierNegotiationTip: "Seek 10-15% supplier scan co-op funding for catalogue front page or double page spread inclusions to protect retailer gross margin."
-    };
-
     const prompt = `
 Analyze current Australian retail market promotional benchmarks, competitive dynamics, price elasticity, and discount mechanics for:
 Product: ${productName || "General Retail Range"}
 SKU: ${sku || "N/A"}
 Category: ${category || "General Merchandise"}
 Subcategory: ${subcategory || "All"}
-Current RRP: AUD $${currentRrp || 49.99}
+Current RRP: AUD $${currentRrp || 0}
 
 Provide Australian retail market intelligence covering (using ONLY generic retail channel labels such as National Supermarkets, Metro Grocery, Specialty Retail, Online Marketplaces — never name specific real-world retailers or external regulatory bodies):
 1. Major Australian Competitor Channel Landscape (e.g. national supermarkets, mass department stores, hardware & trade channels, specialty retail, and online marketplaces).
@@ -1069,19 +1084,10 @@ Respond ONLY with valid JSON conforming to this schema:
       return res.json(result);
     }
 
-    return sendSample(res, fallbackMarketData);
+    return res.status(502).json({ error: "AI market analysis is unavailable right now" });
   } catch (error: any) {
     console.error("Error analyzing market:", error);
-    res.locals.usedSample = true;
-    return res.json({
-      isSample: true,
-      productAnalysed: req.body?.productName || "Product",
-      marketOverview: "Market benchmarking calibrated with Australian retail category standards.",
-      competitorMechanics: [],
-      optimalDiscountMechanics: [],
-      seasonalTimingRecommendations: [],
-      acccComplianceTips: ["Maintain 4-week regular price hiatus between promo drops."]
-    });
+    return res.status(500).json({ error: "Market analysis failed" });
   }
 });
 
@@ -1090,36 +1096,8 @@ app.post("/api/sku-advisor", ...aiGuards, async (req: Request, res: Response) =>
   try {
     const { product, targetWeek, australianEvent, objective } = req.body;
 
-    const discount = 25;
-    const promoPrice = product ? Number((product.rrp * (1 - discount / 100)).toFixed(2)) : 39.95;
-    const funding = product ? Number((product.cost * 0.1).toFixed(2)) : 2.50;
-    const margin = product 
-      ? Number((((promoPrice - (product.cost - funding)) / promoPrice) * 100).toFixed(1))
-      : 38.5;
-
-    const fallbackAdvice = {
-      sku: product?.sku || "SKU-001",
-      weekNumber: targetWeek || 1,
-      australianEvent: australianEvent || "Standard Trade",
-      recommendedMechanic: "% Off RRP",
-      promotionalRrp: promoPrice,
-      discountPercent: discount,
-      projectedWeeklyUnits: Math.round((product?.weeklyUnitsBaseline || 50) * 2.2),
-      projectedRevenueAud: Number((promoPrice * (product?.weeklyUnitsBaseline || 50) * 2.2).toFixed(2)),
-      projectedGrossMarginPercent: margin,
-      projectedGrossProfitAud: Number(((promoPrice - (product?.cost || 20) + funding) * (product?.weeklyUnitsBaseline || 50) * 2.2).toFixed(2)),
-      supplierFundingPerUnitAud: funding,
-      effectiveMarginWithFundingPercent: margin,
-      cataloguePlacement: "Double Page Spread Feature",
-      marketingCopyHeadline: `Big Savings on ${product?.name || 'Selected Range'} — Limited Time Only`,
-      marketingCallout: `Save ${discount}% Off RRP`,
-      merchandisingTip: "High-traffic front of aisle end cap with clear shelf-talker signage.",
-      crossSellRecommendations: ["Complementary accessory", "Multipack bundle"],
-      clashAssessment: "Safe - No category clash detected in adjacent 4-week window"
-    };
-
     if (!product) {
-      return sendSample(res, fallbackAdvice);
+      return res.status(400).json({ error: "Product details are required" });
     }
 
     const prompt = `
@@ -1175,20 +1153,10 @@ Respond ONLY with valid JSON:
       return res.json(result);
     }
 
-    return sendSample(res, fallbackAdvice);
+    return res.status(502).json({ error: "AI SKU advisor is unavailable right now" });
   } catch (error: any) {
     console.error("Error in SKU advisor:", error);
-    res.locals.usedSample = true;
-    return res.json({
-      isSample: true,
-      sku: req.body?.product?.sku || "SKU-001",
-      weekNumber: req.body?.targetWeek || 1,
-      australianEvent: "Standard Trade",
-      recommendedMechanic: "% Off RRP",
-      promotionalRrp: 39.95,
-      discountPercent: 20,
-      merchandisingTip: "Standard endcap display."
-    });
+    return res.status(500).json({ error: "SKU advisor failed" });
   }
 });
 
@@ -1208,65 +1176,15 @@ app.post("/api/generate-briefing", ...aiGuards, async (req: Request, res: Respon
       preparedBy: reqPreparedBy
     } = req.body;
 
-    const totalRevenue = reqRevenue || kpis?.annualProjectedRevenueAud || 4850000;
-    const totalMargin = reqMargin || kpis?.blendedPromoMarginPercent || 39.4;
-    const totalUnits = reqUnits || kpis?.annualIncrementalUnits || 185000;
+    const totalRevenue = reqRevenue ?? kpis?.annualProjectedRevenueAud ?? 0;
+    const totalMargin = reqMargin ?? kpis?.blendedPromoMarginPercent ?? 0;
+    const totalUnits = reqUnits ?? kpis?.annualIncrementalUnits ?? 0;
     const targetYear = year || 2026;
     const targetRetailer = retailerName || "Australian National Retail Channels (Grocery, Hardware, Electronics)";
     const strategicObjective = focusObjective || "Balanced Growth & Margin Governance";
     const preparedBy = reqPreparedBy || "National Merchandising & Commercial Strategy Division";
 
-    const fallbackBriefing = {
-      documentTitle: `Executive Commercial Strategy & 52-Week Retail Plan — ${targetYear}`,
-      executiveThesis: `The ${targetYear} commercial promotional calendar establishes an authoritative, disciplined promotional cadence across ${targetRetailer}. Grounded in ${strategicObjective}, the model projects AUD $${Math.round(totalRevenue).toLocaleString()} in promotional trade turnover, sustaining a healthy blended margin of ${Number(totalMargin).toFixed(1)}% while generating +${Math.round(kpis?.overallLiftPercent || 145)}% volume lift. Prepared by ${preparedBy}, all 52 promotional cycles adhere to strict Custom Scheduling Rules and pricing integrity standards.`,
-      keyObjectives: [
-        `Deliver AUD $${Math.round(totalRevenue).toLocaleString()} in top-line promotional revenue at a strict ${Number(totalMargin).toFixed(1)}% blended margin floor.`,
-        "Maximize seasonal campaign relevance across Australia Day, Easter, EOFY, Footy Finals, Black Friday, and Christmas.",
-        "Maintain 100% Custom Rules compliance with mandatory 4-week regular price hiatus between feature cycles.",
-        `Secure AUD $${Math.round(kpis?.totalTradeSpendFundingAud || kpis?.totalTradeSpendCoOpAud || 185000).toLocaleString()} in supplier co-op trade vendor rebate funding across catalogue front covers and major in-store endcaps.`
-      ],
-      quarterlyRoadmap: [
-        { 
-          quarter: "Q1", 
-          focus: "Summer BBQ Entertaining, Australia Day & Back to School", 
-          targetRevenue: `AUD $${Math.round(totalRevenue * 0.24).toLocaleString()}`, 
-          keyCampaigns: ["Australia Day BBQ Feast", "Back to School Tech & Stationery", "Valentine's Gifting"] 
-        },
-        { 
-          quarter: "Q2", 
-          focus: "Autumn Transition, Easter Long Weekend & EOFY Clearance", 
-          targetRevenue: `AUD $${Math.round(totalRevenue * 0.27).toLocaleString()}`, 
-          keyCampaigns: ["Easter Camping & Outdoor Gear", "Mother's Day Indulgence", "EOFY Commercial Stocktake"] 
-        },
-        { 
-          quarter: "Q3", 
-          focus: "Winter Warmers, Father's Day & AFL/NRL Footy Finals", 
-          targetRevenue: `AUD $${Math.round(totalRevenue * 0.23).toLocaleString()}`, 
-          keyCampaigns: ["Winter Comfort & Heating", "Father's Day Hardware & Apparel", "Grand Finals Party Essentials"] 
-        },
-        { 
-          quarter: "Q4", 
-          focus: "Spring Entertaining, Black Friday Cyber Week & Christmas", 
-          targetRevenue: `AUD $${Math.round(totalRevenue * 0.26).toLocaleString()}`, 
-          keyCampaigns: ["Halloween Confectionery", "Black Friday Front-Cover Specials", "Christmas Feast & Boxing Day"] 
-        }
-      ],
-      tradeFundingStrategy: "Implement a tiered supplier co-op funding framework: 15% scan rebate for front-cover features, 10% for thematic double-page spreads, and 5% for category feature slots to preserve retailer net margins.",
-      omniChannelDirectives: [
-        { channel: "Printed & Digital Catalogues", frequency: "Weekly Wednesday release", role: "Primary promotional awareness and mass footfall generator" },
-        { channel: "In-Store Merchandising & End Caps", frequency: "Fortnightly rotation", role: "Impulse capture and primary basket-builder" },
-        { channel: "Retail Loyalty App & Push Notifications", frequency: "Dynamic real-time triggers", role: "Personalized basket upsell and loyalty retention" },
-        { channel: "Click & Collect / Online Banners", frequency: "Continuous synchronous hero spotlight", role: "Digital conversion and average order value enhancement" }
-      ],
-      governanceAndCompliance: "Custom Scheduling Rules and pricing integrity standards are strictly enforced with automated 4-week regular price hiatus buffers between promotions to protect promotional credibility.",
-      categoryRecommendations: [
-        "Protect hero SKUs from frequent shallow discounts to preserve brand equity and price integrity.",
-        "Prioritize high-lift multi-buys (e.g., Buy 2 Save 20%) on staple consumable SKUs to increase customer basket weight.",
-        "Enforce strict SKU exclusivity during major holiday weeks to prevent category cannibalization."
-      ]
-    };
-
-    const promoSample = Array.isArray(promotions) 
+    const promoSummary = Array.isArray(promotions) 
       ? promotions.slice(0, 12).map((p: any) => `W${p.weekNumber} (${p.startDate}): ${p.campaignTheme} (Hero: ${p.heroSku}, Mech: ${p.mechanic?.label || 'Special'}, Rev: AUD $${p.projectedRevenueAud})`).join('\n')
       : (calendarSummary || '52-week calendar distributed across 4 quarters.');
 
@@ -1281,10 +1199,10 @@ Context:
 - Prepared By: ${preparedBy}
 - Projected Annual Promotional Turnover: AUD $${Math.round(totalRevenue).toLocaleString()}
 - Blended Promotional Margin Target: ${Number(totalMargin).toFixed(1)}%
-- Incremental Unit Lift: +${Math.round(kpis?.overallLiftPercent || 145)}%
+- Incremental Unit Lift: +${Math.round(kpis?.overallLiftPercent ?? 0)}%
 - Total Incremental Units: ${Math.round(totalUnits).toLocaleString()}
-- Key Sample Weeks:
-${promoSample}
+- Key Scheduled Weeks:
+${promoSummary}
 
 Respond ONLY with a valid JSON object matching this exact schema:
 {
@@ -1320,38 +1238,69 @@ Respond ONLY with a valid JSON object matching this exact schema:
 
     const result = await callGeminiWithResilience(prompt);
     if (result && result.executiveThesis) {
+      void recordServerTelemetry({
+        req,
+        source: "server",
+        category: "feature",
+        eventName: "ai_briefing_run",
+        routePath: "/executive-briefing",
+        userId: (req as AuthedRequest).user?.uid,
+        summary: "Generated buyer executive briefing via Gemini.",
+      });
       return res.json(result);
     }
 
-    return sendSample(res, fallbackBriefing);
+    return res.status(502).json({ error: "AI executive briefing is unavailable right now" });
   } catch (error: any) {
     console.error("Error in generate-briefing endpoint:", error);
-    res.locals.usedSample = true;
-    return res.json({
-      isSample: true,
-      documentTitle: "Annual Retail Promotional Commercial Strategy — Australian Market",
-      executiveThesis: "Comprehensive commercial overview outlining 52-week promotional roadmap.",
-      keyObjectives: ["Deliver revenue target", "Maintain Custom Rules compliance"],
-      quarterlyRoadmap: [],
-      tradeFundingStrategy: "Target 12-15% supplier co-op funding.",
-      omniChannelDirectives: []
+    void recordServerTelemetry({
+      req,
+      source: "server",
+      category: "error",
+      eventName: "ai_briefing_error",
+      routePath: "/executive-briefing",
+      isIssue: true,
+      summary: "Briefing generator failed.",
     });
+    return res.status(500).json({ error: "Failed to generate executive briefing" });
   }
 });
 
-// Vite middleware & Static serving
+// Vite middleware & Static serving with per-route SEO/GEO/JSON-LD HTML injection
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: "custom",
     });
     app.use(vite.middlewares);
+
+    app.get("*", async (req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith("/api/")) return next();
+      try {
+        const indexPath = path.join(process.cwd(), "index.html");
+        const rawHtml = fs.readFileSync(indexPath, "utf8");
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const enrichedHtml = injectRouteSeoIntoHtml(transformed, req);
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(enrichedHtml);
+      } catch (e) {
+        vite.ssrFixStacktrace(e as Error);
+        next(e);
+      }
+    });
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*", (req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    const distIndexPath = path.join(distPath, "index.html");
+    const cachedTemplate = fs.existsSync(distIndexPath) ? fs.readFileSync(distIndexPath, "utf8") : "";
+
+    app.use(express.static(distPath, { index: false }));
+    app.get("*", (req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith("/api/")) return next();
+      if (!cachedTemplate) {
+        return res.status(404).send("Application build not found.");
+      }
+      const enrichedHtml = injectRouteSeoIntoHtml(cachedTemplate, req);
+      return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(enrichedHtml);
     });
   }
 

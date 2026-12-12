@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Upload, Sparkles, Info } from 'lucide-react';
+import { Plus, Upload, Info } from 'lucide-react';
 import { ThemeMode } from '../types';
 
 interface EmptyRangeNoticeCardProps {
@@ -8,7 +8,6 @@ interface EmptyRangeNoticeCardProps {
   currentTheme?: ThemeMode | string;
   onAddSku?: () => void;
   onImportCsv?: () => void;
-  onLoadExample?: () => void;
   compact?: boolean;
 }
 
@@ -18,7 +17,6 @@ export const EmptyRangeNoticeCard: React.FC<EmptyRangeNoticeCardProps> = ({
   currentTheme = 'light',
   onAddSku,
   onImportCsv,
-  onLoadExample,
   compact = false,
 }) => {
   const isLight = String(currentTheme).includes('light');
@@ -68,20 +66,6 @@ export const EmptyRangeNoticeCard: React.FC<EmptyRangeNoticeCardProps> = ({
             >
               <Upload className="w-4 h-4 shrink-0" />
               <span>Import CSV Range</span>
-            </button>
-          )}
-          {onLoadExample && (
-            <button
-              type="button"
-              onClick={onLoadExample}
-              className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                isLight
-                  ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                  : 'bg-amber-950/30 border-amber-700/60 text-amber-200 hover:bg-amber-900/40'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Load Example Range</span>
             </button>
           )}
         </div>

@@ -1,4 +1,3 @@
-import { SampleDataNotice } from './SampleDataNotice';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { WeekPromotion, Product, MechanicType, CataloguePlacement, PromoMechanic, StrategicObjective, CaseDealType } from '../types';
@@ -1161,7 +1160,6 @@ export const WeekDetailDrawer: React.FC<WeekDetailDrawerProps> = ({
             )}
 
             {/* AI Advice Output */}
-            {aiAdvice?.isSample && <SampleDataNotice />}
             {aiAdvice && (
               <div className="bg-slate-50 dark:bg-slate-950 rounded-xl p-4 border border-amber-300 dark:border-amber-500/40 text-xs space-y-3 shadow-sm animate-fadeIn">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-amber-700 dark:text-amber-400 font-bold">

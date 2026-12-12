@@ -16,6 +16,7 @@ import {
   Zap,
   HelpCircle,
   ScanBarcode,
+  Activity,
 } from 'lucide-react';
 import { AppTab, UserProfile } from '../types';
 import { RangeCraftLogo } from './RangeCraftLogo';
@@ -82,7 +83,8 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     { id: 'crm', label: 'Team & CRM', icon: Users },
     { id: 'wholesale', label: 'Wholesale & POs', icon: Link2 },
     { id: 'clashes', label: 'Custom Rules', icon: ShieldCheck, badge: clashCount > 0 ? clashCount : undefined },
-    { id: 'billing', label: 'Billing & Logs', icon: Settings, matchTabs: ['billing', 'activity-log'] },
+    { id: 'billing', label: 'Billing & Plans', icon: Settings },
+    { id: 'activity-log', label: 'Tracking & Health', icon: Activity },
   ];
 
   const isNavActive = (item: { id: AppTab; matchTabs?: AppTab[] }) => {
@@ -93,7 +95,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
   const planLabel = trialCountdown.isTrialing
     ? `Trial · ${trialCountdown.badgeLabel}`
     : isGuest
-    ? 'Guest (Local)'
+    ? 'Signed Out'
     : user?.subscriptionTier === 'enterprise_tier'
     ? 'Enterprise'
     : user?.subscriptionTier === 'pro_planner'
@@ -198,7 +200,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
             <span className="text-xs font-semibold text-white truncate">
               {!isGuest
                 ? user?.companyName || user?.displayName || 'Commercial Team'
-                : 'Guest Workspace'}
+                : 'Account'}
             </span>
             <span
               className={`text-[11px] font-semibold shrink-0 tabular-nums ${
@@ -217,18 +219,14 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
             <div className="text-[11px] text-emerald-300 font-medium leading-snug tabular-nums">
               {trialCountdown.detailLabel}
             </div>
-          ) : user ? (
+          ) : !isGuest && user ? (
             <div className="text-xs text-slate-400 flex items-center justify-between tabular-nums">
               <span>Scenario credits</span>
               <span className="text-slate-200 font-semibold">
                 {user.unlimitedAi ? 'Unlimited' : (user.aiGenerationsRemaining ?? 0) + (user.aiTopUpCredits ?? 0)}
               </span>
             </div>
-          ) : (
-            <p className="text-xs text-slate-400 leading-snug">
-              Work is saved locally on this device and auto-migrates when you sign in or start a trial.
-            </p>
-          )}
+          ) : null}
 
           {(isGuest || user?.subscriptionTier === 'free_trial') && (
             <div className="space-y-1.5 pt-0.5">
@@ -248,7 +246,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                   onClick={onOpenAuthModal}
                   className="w-full min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  Sign In to Sync to Cloud
+                  Sign In to Account
                 </button>
               )}
               {!isGuest && !trialEligible && (
@@ -274,7 +272,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
             <HelpCircle className="w-3.5 h-3.5" />
             <span>Workspace Hub</span>
           </button>
-          {user && (
+          {!isGuest && (
             <button
               type="button"
               onClick={onLogout}

@@ -58,7 +58,7 @@ import {
   generatePoNumber,
   getDefaultDeliveryDate,
   getDefaultIssueDate,
-  getSampleScanCatalogue,
+  getDefaultPoMetadata,
   groupPoLinesBySupplier,
   inferAuGroceryGstStatus,
   isSameBarcode,
@@ -81,7 +81,6 @@ import {
   downloadScanPoExcel,
   downloadScanPoPdf,
 } from '../utils/scanPoExport';
-import { markGuestLocalWorkDirty } from '../utils/guestMigration';
 import { safeFetch } from '../utils/api';
 import { ScanCatalogueImportModal } from './ScanCatalogueImportModal';
 import { ScanPoPrintSheet } from './ScanPoPrintSheet';
@@ -91,6 +90,8 @@ interface StoreScanPoBuilderViewProps {
   currentTheme: ThemeMode;
   rangeProducts: Product[];
   showToast: (msg: string, type?: 'success' | 'info') => void;
+  isAuthenticated?: boolean;
+  userUid?: string;
 }
 
 const SCAN_READER_ELEMENT_ID = 'rangecraft-html5-qrcode-reader';
@@ -182,55 +183,48 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   currentTheme,
   rangeProducts,
   showToast,
+  isAuthenticated = false,
+  userUid,
 }) => {
   const isLight = currentTheme.includes('light');
+  const hasSession = Boolean(isAuthenticated && userUid);
 
-  // Persistent Catalogue + PO Draft + Order History + Saved Supplier Directory
-  const [catalogue, setCatalogue] = useState<ScanCatalogueItem[]>(() => loadScanCatalogue());
-  const initialDraft = useMemo(() => loadScanPoDraft(), []);
+  // Persistent Catalogue + PO Draft + Order History + Saved Supplier Directory (authenticated sessions only)
+  const [catalogue, setCatalogue] = useState<ScanCatalogueItem[]>(() =>
+    hasSession ? loadScanCatalogue() : []
+  );
+  const initialDraft = useMemo(
+    () => (hasSession ? loadScanPoDraft() : { metadata: getDefaultPoMetadata(), lines: [] }),
+    [hasSession, userUid]
+  );
   const [metadata, setMetadata] = useState<ScanPoOrderMetadata>(initialDraft.metadata);
   const [lines, setLines] = useState<ScanPoLineItem[]>(initialDraft.lines);
-  const [orderHistory, setOrderHistory] = useState<ScanPoHistoryEntry[]>(() => loadScanPoHistory());
+  const [orderHistory, setOrderHistory] = useState<ScanPoHistoryEntry[]>(() =>
+    hasSession ? loadScanPoHistory() : []
+  );
   const [supplierProfiles, setSupplierProfiles] = useState<ScanSupplierProfile[]>(() =>
-    loadSupplierProfiles()
+    hasSession ? loadSupplierProfiles() : []
   );
 
   useEffect(() => {
+    if (!hasSession) return;
     saveScanCatalogue(catalogue);
-    if (catalogue.length > 0) {
-      markGuestLocalWorkDirty(true);
-    }
-  }, [catalogue]);
+  }, [catalogue, hasSession]);
 
   useEffect(() => {
+    if (!hasSession) return;
     saveScanPoDraft({ metadata, lines });
-    if (lines.length > 0 || metadata.storeName.trim() || metadata.storeEmail.trim()) {
-      markGuestLocalWorkDirty(true);
-    }
-  }, [metadata, lines]);
+  }, [metadata, lines, hasSession]);
 
   useEffect(() => {
+    if (!hasSession) return;
     saveScanPoHistory(orderHistory);
-  }, [orderHistory]);
+  }, [orderHistory, hasSession]);
 
   useEffect(() => {
+    if (!hasSession) return;
     saveSupplierProfiles(supplierProfiles);
-  }, [supplierProfiles]);
-
-  const handleLoadSampleScanCatalogue = () => {
-    const sampleItems = getSampleScanCatalogue();
-    setCatalogue((prev) => {
-      const existing = new Set(prev.map((c) => normalizeBarcode(c.barcode)));
-      const merged = [...prev];
-      sampleItems.forEach((item) => {
-        if (!existing.has(normalizeBarcode(item.barcode))) {
-          merged.push(item);
-        }
-      });
-      return merged;
-    });
-    showToast(`Loaded ${sampleItems.length} Sample Scan SKUs (marked Sample Data).`, 'info');
-  };
+  }, [supplierProfiles, hasSession]);
 
   // Camera & Audio Scanner Controls
   const [cameraActive, setCameraActive] = useState(false);
@@ -247,6 +241,25 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
   const [lookingUpBarcode, setLookingUpBarcode] = useState<string | null>(null);
   const [lookupStageLabel, setLookupStageLabel] = useState<string>('Looking up barcode...');
   const [lastNotFoundBarcode, setLastNotFoundBarcode] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasSession) {
+      setCatalogue([]);
+      setMetadata(getDefaultPoMetadata());
+      setLines([]);
+      setOrderHistory([]);
+      setSupplierProfiles([]);
+      setScanFlashItem(null);
+      setLastNotFoundBarcode(null);
+      return;
+    }
+    setCatalogue(loadScanCatalogue());
+    const nextDraft = loadScanPoDraft();
+    setMetadata(nextDraft.metadata);
+    setLines(nextDraft.lines);
+    setOrderHistory(loadScanPoHistory());
+    setSupplierProfiles(loadSupplierProfiles());
+  }, [hasSession, userUid]);
   const inFlightLookupRef = useRef<Set<string>>(new Set());
   const isLookupActiveRef = useRef(false);
   const lookupSeqRef = useRef(0);
@@ -1657,20 +1670,6 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {catalogue.length === 0 && (
-              <button
-                type="button"
-                onClick={handleLoadSampleScanCatalogue}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
-                  isLight
-                    ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                    : 'bg-amber-950/40 border-amber-700/70 text-amber-200 hover:bg-amber-900/50'
-                }`}
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Load Sample Scan SKUs</span>
-              </button>
-            )}
             {rangeProducts.length > 0 && (
               <button
                 type="button"
@@ -2712,20 +2711,6 @@ export const StoreScanPoBuilderView: React.FC<StoreScanPoBuilderViewProps> = ({
                       <Upload className="w-4 h-4" />
                       <span>Import Catalogue CSV</span>
                     </button>
-                    {catalogue.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={handleLoadSampleScanCatalogue}
-                        className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
-                          isLight
-                            ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                            : 'bg-amber-950/40 border-amber-700 text-amber-200 hover:bg-amber-900/50'
-                        }`}
-                      >
-                        <Sparkles className="w-4 h-4" />
-                        <span>Load Sample Scan SKUs</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => openSupplierHistoryModal(null)}

@@ -186,77 +186,6 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
     }, 4500);
   };
 
-  // Load sample Australian FMCG products if catalog is empty
-  const handleLoadSampleCatalog = () => {
-    const SAMPLE_RANGE: Product[] = [
-      {
-        sku: 'SKU-AUS-001',
-        name: 'Organic Australian Native Honey 500g',
-        category: 'Grocery & FMCG',
-        subcategory: 'Pantry & Spreads',
-        rrp: 14.50,
-        cost: 6.20,
-        marginPercent: 57.2,
-        weeklyUnitsBaseline: 620,
-        performanceTier: 'tier1_hero',
-        seasonalPeak: 'Winter Warmers / Autumn',
-        targetWeeks: [4, 12, 20, 26, 36, 48],
-        tags: ['Example Data', 'Hero SKU', 'Australian Made', 'Pantry'],
-        minPromoGapWeeks: 4
-      },
-      {
-        sku: 'SKU-AUS-002',
-        name: 'Artisan Sourdough Crisps Olive Oil & Sea Salt 175g',
-        category: 'Grocery & FMCG',
-        subcategory: 'Snacking & Entertaining',
-        rrp: 6.50,
-        cost: 2.80,
-        marginPercent: 56.9,
-        weeklyUnitsBaseline: 1100,
-        performanceTier: 'tier1_hero',
-        seasonalPeak: 'Summer & Footy Finals',
-        targetWeeks: [4, 16, 26, 38, 44, 51],
-        tags: ['Example Data', 'Entertaining', 'High Velocity', 'Snack'],
-        minPromoGapWeeks: 4
-      },
-      {
-        sku: 'SKU-AUS-003',
-        name: 'Sparkling Cold Brew Botanical Tea 4x330ml',
-        category: 'Grocery & FMCG',
-        subcategory: 'Beverages & Sodas',
-        rrp: 11.00,
-        cost: 4.80,
-        marginPercent: 56.4,
-        weeklyUnitsBaseline: 480,
-        performanceTier: 'tier2_margin',
-        seasonalPeak: 'Summer / Australia Day',
-        targetWeeks: [2, 6, 18, 42, 50],
-        tags: ['Example Data', 'Beverage', 'Summer Hero', '4-Pack'],
-        minPromoGapWeeks: 4
-      },
-      {
-        sku: 'SKU-AUS-004',
-        name: 'Pure Plant Protein Bar Salted Caramel 60g',
-        category: 'Health & Wellness',
-        subcategory: 'Active Nutrition',
-        rrp: 4.50,
-        cost: 1.75,
-        marginPercent: 61.1,
-        weeklyUnitsBaseline: 1450,
-        performanceTier: 'tier1_hero',
-        seasonalPeak: 'New Year / Back-to-Gym',
-        targetWeeks: [1, 3, 14, 22, 34, 46],
-        tags: ['Example Data', 'On-The-Go', 'Healthy Snack', 'High Repeat'],
-        minPromoGapWeeks: 4
-      }
-    ];
-
-    onImportProducts(SAMPLE_RANGE);
-    const newPlan = generateScenarioPlan(SAMPLE_RANGE, activeScenario);
-    onUpdatePromotions(newPlan);
-    showToast('Loaded 4 Australian sample FMCG SKUs into your master canvas!', 'success');
-  };
-
   return (
     <div className="space-y-8 animate-fade-in pb-16">
       
@@ -424,14 +353,6 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
                 Every Australian retail banner enforces unique margin hurdle rates and promotional hiatus rules.
               </p>
             </div>
-
-            <button
-              onClick={handleLoadSampleCatalog}
-              className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer shrink-0"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Load Sample FMCG Catalog</span>
-            </button>
           </div>
 
           {/* Retailer Channel Selection Cards */}
@@ -519,7 +440,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
 
               {products.length === 0 ? (
                 <div className={`text-center py-6 text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                  No SKUs currently loaded. Click "Load Sample FMCG Catalog" above or import your CSV.
+                  No SKUs currently loaded. Add a SKU or import your CSV range in Catalog.
                 </div>
               ) : (
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -614,7 +535,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
             }`}>
               <h3 className="text-base font-bold">No SKUs in Your Range Yet</h3>
               <p className={`text-xs max-w-lg mx-auto ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                Your workspace starts completely blank. Import your product CSV, add an SKU, or load the optional 4-SKU Australian FMCG sample range to test margin safety floors.
+                Your workspace starts completely blank. Import your product CSV or add a SKU to test margin safety floors.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
@@ -623,17 +544,6 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
                   className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
                   Add SKU or Import CSV
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLoadSampleCatalog}
-                  className={`min-h-[40px] px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
-                    isLight
-                      ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                      : 'bg-amber-950/40 border-amber-700 text-amber-200 hover:bg-amber-900/50'
-                  }`}
-                >
-                  Load Sample FMCG Data
                 </button>
               </div>
             </div>

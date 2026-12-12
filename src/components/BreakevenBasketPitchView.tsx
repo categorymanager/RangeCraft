@@ -30,7 +30,6 @@ interface BreakevenBasketPitchViewProps {
   onOpenWeekStudio?: (weekNum: number) => void;
   onAddSku?: () => void;
   onImportCsv?: () => void;
-  onLoadExample?: () => void;
   userProfile?: UserProfile | null;
   currentTheme?: ThemeMode;
 }
@@ -41,7 +40,6 @@ export const BreakevenBasketPitchView: React.FC<BreakevenBasketPitchViewProps> =
   onUnlockExport,
   onAddSku,
   onImportCsv,
-  onLoadExample,
   userProfile,
   currentTheme = 'light'
 }) => {
@@ -204,11 +202,10 @@ Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
       <div className="my-4 sm:my-6">
         <EmptyRangeNoticeCard
           title="Commercial Breakeven & Pitch Studio"
-          description="Your catalog is currently empty. Add SKUs, import a CSV range, or load the clearly marked example dataset to simulate promotional breakeven lift, build cross-merchandised baskets, and generate buyer proposals."
+          description="Your catalog is currently empty. Add SKUs or import a CSV range to simulate promotional breakeven lift, build cross-merchandised baskets, and generate buyer proposals."
           currentTheme={currentTheme}
           onAddSku={onAddSku}
           onImportCsv={onImportCsv}
-          onLoadExample={onLoadExample}
         />
       </div>
     );

@@ -81,12 +81,12 @@ export function generate52WeekCommercialPlanExcel(
 
   // Sheet 3: Financial & Commercial Summary KPIs
   const summaryRows = [
-    { 'Commercial Metric': 'Total Annual Projected Revenue (AUD)', 'Value': `$${Math.round(kpis?.annualProjectedRevenueAud || 4850000).toLocaleString()}`, 'Benchmark / Notes': 'Targeted across 52 operational weeks' },
-    { 'Commercial Metric': 'Blended Promotional Gross Margin %', 'Value': `${Number(kpis?.blendedPromoMarginPercent || 39.4).toFixed(1)}%`, 'Benchmark / Notes': 'Maintains minimum 35% margin floor' },
-    { 'Commercial Metric': 'Total Projected Gross Profit (AUD)', 'Value': `$${Math.round(kpis?.totalGrossProfitAud || 1910900).toLocaleString()}`, 'Benchmark / Notes': 'Net profit before marketing deductions' },
-    { 'Commercial Metric': 'Annual Incremental Promotional Units', 'Value': `${Math.round(kpis?.annualProjectedUnits || 185000).toLocaleString()} units`, 'Benchmark / Notes': 'Volume lift above everyday baseline' },
-    { 'Commercial Metric': 'Overall Volume Lift %', 'Value': `+${Math.round(kpis?.overallLiftPercent || 145)}%`, 'Benchmark / Notes': 'Catalog & gondola end execution' },
-    { 'Commercial Metric': 'Supplier Co-Op Trade Scan Funding (AUD)', 'Value': `$${Math.round(kpis?.totalTradeSpendFundingAud || 185000).toLocaleString()}`, 'Benchmark / Notes': 'Recovered vendor allowances' },
+    { 'Commercial Metric': 'Total Annual Projected Revenue (AUD)', 'Value': `$${Math.round(kpis?.annualProjectedRevenueAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Targeted across 52 operational weeks' },
+    { 'Commercial Metric': 'Blended Promotional Gross Margin %', 'Value': `${Number(kpis?.blendedPromoMarginPercent ?? 0).toFixed(1)}%`, 'Benchmark / Notes': 'Maintains minimum 35% margin floor' },
+    { 'Commercial Metric': 'Total Projected Gross Profit (AUD)', 'Value': `$${Math.round(kpis?.totalGrossProfitAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Net profit before marketing deductions' },
+    { 'Commercial Metric': 'Annual Incremental Promotional Units', 'Value': `${Math.round(kpis?.annualProjectedUnits ?? 0).toLocaleString()} units`, 'Benchmark / Notes': 'Volume lift above everyday baseline' },
+    { 'Commercial Metric': 'Overall Volume Lift %', 'Value': `+${Math.round(kpis?.overallLiftPercent ?? 0)}%`, 'Benchmark / Notes': 'Catalog & gondola end execution' },
+    { 'Commercial Metric': 'Supplier Co-Op Trade Scan Funding (AUD)', 'Value': `$${Math.round(kpis?.totalTradeSpendFundingAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Recovered vendor allowances' },
     { 'Commercial Metric': 'Custom Rule Hiatus Compliance', 'Value': `100% Passed`, 'Benchmark / Notes': 'Strict 4-week regular price hiatus adhered' },
     { 'Commercial Metric': 'Total Range Active SKUs', 'Value': `${products.length} SKUs`, 'Benchmark / Notes': 'Optimized commercial range' }
   ];
@@ -249,10 +249,10 @@ export function generateExecutiveJbpPdf(
 
   // Key KPI Cards Grid (4 boxes)
   const kpiData = [
-    { label: 'ANNUAL PROMO TURNOVER', val: `$${Math.round(kpis?.annualProjectedRevenueAud || 4850000).toLocaleString()} AUD` },
-    { label: 'BLENDED GROSS MARGIN', val: `${Number(kpis?.blendedPromoMarginPercent || 39.4).toFixed(1)}%` },
-    { label: 'PROJECTED GROSS PROFIT', val: `$${Math.round(kpis?.totalGrossProfitAud || 1910900).toLocaleString()} AUD` },
-    { label: 'SUPPLIER CO-OP FUNDING', val: `$${Math.round(kpis?.totalTradeSpendFundingAud || 185000).toLocaleString()} AUD` }
+    { label: 'ANNUAL PROMO TURNOVER', val: `$${Math.round(kpis?.annualProjectedRevenueAud ?? 0).toLocaleString()} AUD` },
+    { label: 'BLENDED GROSS MARGIN', val: `${Number(kpis?.blendedPromoMarginPercent ?? 0).toFixed(1)}%` },
+    { label: 'PROJECTED GROSS PROFIT', val: `$${Math.round(kpis?.totalGrossProfitAud ?? 0).toLocaleString()} AUD` },
+    { label: 'SUPPLIER CO-OP FUNDING', val: `$${Math.round(kpis?.totalTradeSpendFundingAud ?? 0).toLocaleString()} AUD` }
   ];
 
   const boxWidth = (contentWidth - 30) / 4;

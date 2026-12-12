@@ -1,4 +1,3 @@
-import { SampleDataNotice } from './SampleDataNotice';
 import React, { useState, useMemo } from 'react';
 import { AppTab, WeekPromotion, Product, StrategyKPIs, ThemeMode, UserProfile } from '../types';
 import { safeFetch } from '../utils/api';
@@ -45,7 +44,6 @@ interface ExecutiveReportViewProps {
   onOpenPricingModal?: () => void;
   onAddSku?: () => void;
   onImportCsv?: () => void;
-  onLoadExample?: () => void;
 }
 
 export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
@@ -60,7 +58,6 @@ export const ExecutiveReportView: React.FC<ExecutiveReportViewProps> = ({
   onSelectTab,
   onAddSku,
   onImportCsv,
-  onLoadExample,
 }) => {
   const isLight = currentTheme.includes('light');
 
@@ -306,11 +303,10 @@ ${promotions.map(p => {
         <div className="print:hidden">
           <EmptyRangeNoticeCard
             title="Add SKUs to build your Executive JBP Pitch Deck"
-            description="Add at least one SKU or load the clearly marked example dataset to populate promotional financials, category review memos, and buyer exports."
+            description="Add at least one SKU or import a CSV range to populate promotional financials, category review memos, and buyer exports."
             currentTheme={currentTheme}
             onAddSku={onAddSku}
             onImportCsv={onImportCsv}
-            onLoadExample={onLoadExample}
             compact
           />
         </div>
@@ -620,8 +616,6 @@ ${promotions.map(p => {
           </div>
         </div>
       </div>
-
-      {aiBriefing?.isSample && <SampleDataNotice />}
 
       {error && (
         <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">

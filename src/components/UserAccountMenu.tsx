@@ -46,10 +46,8 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
   const mobilePortalRef = useRef<HTMLDivElement>(null);
 
   const isGuest = !user || user.uid === 'guest-local';
-  const effectiveEmail = !user
-    ? 'Guest Workspace (Saved Locally)'
-    : user.uid === 'guest-local'
-    ? 'Guest Mode (Unsynced)'
+  const effectiveEmail = !user || user.uid === 'guest-local'
+    ? 'Not Signed In'
     : user.email || userEmail || 'Commercial Account';
   const tier = user?.subscriptionTier || 'free_trial';
   const trialCountdown = getTrialCountdown(user);
@@ -59,15 +57,11 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
     : tier === 'enterprise_tier'
     ? 'ENTERPRISE'
     : tier === 'pro_planner'
-    ? isGuest
-      ? 'GUEST · GROWTH'
-      : 'GROWTH ACTIVE'
+    ? 'GROWTH ACTIVE'
     : tier === 'starter_plan'
-    ? isGuest
-      ? 'GUEST · STARTER'
-      : 'STARTER'
+    ? 'STARTER'
     : isGuest
-    ? 'GUEST MODE'
+    ? 'SIGN IN'
     : 'FREE FOREVER';
 
   const tierTitle = trialCountdown.isTrialing
@@ -79,7 +73,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
     : tier === 'starter_plan'
     ? 'Starter Plan ($59/mo inc. GST)'
     : isGuest
-    ? 'Guest Workspace (Local Storage)'
+    ? 'Sign in to access workspace'
     : 'Free Forever ($0)';
 
   const aiCreditsTotal = user?.unlimitedAi
@@ -189,10 +183,10 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <h4 className="font-bold text-sm tracking-tight truncate text-[#FFFFFF]">
-                {user && !isGuest ? effectiveEmail : 'Guest Workspace'}
+                {user && !isGuest ? effectiveEmail : 'RangeCraft Account'}
               </h4>
               <span className="text-[11px] text-indigo-200 font-medium block truncate">
-                {user?.companyName || (isGuest ? 'Saved locally on this device' : 'RangeCraft AU Workspace')}
+                {user?.companyName || (isGuest ? 'Sign in or create a free account' : 'RangeCraft AU Workspace')}
               </span>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-[10px] font-bold tabular-nums">
@@ -347,7 +341,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#121728] border-slate-800'
         }`}
       >
-        {onSelectTab && (
+        {!isGuest && onSelectTab && (
           <button
             type="button"
             onClick={() => {
@@ -363,7 +357,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           </button>
         )}
 
-        {onOpenInventoryManager && (
+        {!isGuest && onOpenInventoryManager && (
           <button
             type="button"
             onClick={() => {
@@ -382,7 +376,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           </button>
         )}
 
-        {onOpenEditRange && (
+        {!isGuest && onOpenEditRange && (
           <button
             type="button"
             onClick={() => {
@@ -420,7 +414,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           </button>
         )}
 
-        {user && onSignOut ? (
+        {!isGuest && onSignOut ? (
           <button
             type="button"
             onClick={() => {
@@ -515,7 +509,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
 
         <div className="hidden md:flex flex-col text-left leading-tight pr-1">
           <span className="text-[11px] font-bold truncate max-w-[110px]">
-            {isGuest ? 'Guest' : effectiveEmail.split('@')[0]}
+            {isGuest ? 'Sign In' : effectiveEmail.split('@')[0]}
           </span>
           <span className={`text-[9px] font-bold tabular-nums ${isOpen ? 'text-indigo-100' : trialCountdown.urgency === 'warning' ? 'text-amber-600' : 'text-emerald-600'}`}>
             {tierBadge}

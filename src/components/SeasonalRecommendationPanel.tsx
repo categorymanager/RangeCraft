@@ -262,6 +262,10 @@ export const SeasonalRecommendationPanel: React.FC<SeasonalRecommendationPanelPr
     );
   };
 
+  if (products.length === 0) {
+    return null;
+  }
+
   // =========================================================================
   // WEEK STUDIO MODE
   // =========================================================================

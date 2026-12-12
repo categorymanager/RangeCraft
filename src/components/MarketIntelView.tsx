@@ -1,4 +1,3 @@
-import { SampleDataNotice } from './SampleDataNotice';
 import { EmptyRangeNoticeCard } from './EmptyRangeNoticeCard';
 import React, { useState, useEffect } from 'react';
 import { Product, ThemeMode } from '../types';
@@ -23,14 +22,12 @@ interface MarketIntelViewProps {
   currentTheme?: ThemeMode | string;
   onSelectProductToPlan?: (sku: string) => void;
   onAddSku?: () => void;
-  onLoadExample?: () => void;
 }
 
 export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
   products,
   currentTheme = 'light',
   onAddSku,
-  onLoadExample,
 }) => {
   const [selectedSku, setSelectedSku] = useState(products[0]?.sku || '');
   const [customProductPrompt, setCustomProductPrompt] = useState('');
@@ -63,8 +60,8 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
           productName: targetName,
           category: prod?.category || 'General Merchandise',
           subcategory: prod?.subcategory || 'All',
-          currentRrp: prod?.rrp || 49.95,
-          rrp: prod?.rrp || 49.95,
+          currentRrp: prod?.rrp || 0,
+          rrp: prod?.rrp || 0,
           historicalBaseline: prod?.weeklyUnitsBaseline || 0
         })
       });
@@ -152,7 +149,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Example: Choc Protein Bar 200g, Sparkling Water 12-Pack..."
+                placeholder="Enter a product name or category..."
                 value={customProductPrompt}
                 onChange={(e) => setCustomProductPrompt(e.target.value)}
                 onKeyDown={(e) => {
@@ -185,7 +182,6 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
           description="Enter a product name above to run an AI market benchmark immediately, or add your own SKUs to inspect competitor mechanics for your catalog."
           currentTheme={currentTheme}
           onAddSku={onAddSku}
-          onLoadExample={onLoadExample}
           compact
         />
       )}
@@ -200,7 +196,7 @@ export const MarketIntelView: React.FC<MarketIntelViewProps> = ({
       {/* Intel Results View */}
       {marketData ? (
         <div className="space-y-4 sm:space-y-6 animate-fadeIn">
-          {marketData.isSample ? <SampleDataNotice /> : <p className="text-xs text-slate-500">AI-generated estimate, not live market or competitor data.</p>}
+          <p className="text-xs text-slate-500">AI-generated estimate, not live market or competitor data.</p>
           {/* Top Banner with Summary */}
           <div className="bg-white dark:bg-[#111726] border border-blue-200 dark:border-blue-500/30 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

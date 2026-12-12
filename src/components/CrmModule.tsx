@@ -41,7 +41,6 @@ import {
   Sliders
 } from 'lucide-react';
 import { formatAud } from '../utils/formatters';
-import { SAMPLE_CRM_ACCOUNTS, SAMPLE_CRM_DEALS, SAMPLE_CRM_ACTIVITIES } from '../data/crmInitialData';
 import { WorkspacePageHero } from './WorkspacePageHero';
 
 interface CrmModuleProps {
@@ -495,7 +494,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 No Partner Accounts Found
               </h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto mb-5">
-                Your CRM is currently clean. You can add your own retail partner accounts (Major Supermarkets & Chains, Wholesale Groups, Online Marketplaces) or load FMCG benchmark samples.
+                Your CRM is currently clean. Add your retail partner accounts to start tracking contacts and agreements.
               </p>
               <div className="flex items-center justify-center gap-3 flex-wrap">
                 <button
@@ -504,18 +503,6 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add First Account</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setAccounts(SAMPLE_CRM_ACCOUNTS);
-                    setDeals(SAMPLE_CRM_DEALS);
-                    setActivities(SAMPLE_CRM_ACTIVITIES);
-                    showToast('Loaded FMCG sample retail partners & deals', 'success');
-                  }}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 border border-slate-700 transition-all cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>Load FMCG Sample Records</span>
                 </button>
               </div>
             </div>
@@ -948,7 +935,7 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 No Deal Opportunities Logged
               </h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto mb-5">
-                No pipeline deals or promotional commitments currently tracked. Create a promotional slot deal or load FMCG samples.
+                No pipeline deals or promotional commitments currently tracked. Create a promotional slot deal to begin.
               </p>
               <div className="flex items-center justify-center gap-3 flex-wrap">
                 <button
@@ -957,18 +944,6 @@ export const CrmModule: React.FC<CrmModuleProps> = ({
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add First Deal</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setAccounts(SAMPLE_CRM_ACCOUNTS);
-                    setDeals(SAMPLE_CRM_DEALS);
-                    setActivities(SAMPLE_CRM_ACTIVITIES);
-                    showToast('Loaded FMCG sample deals & accounts', 'success');
-                  }}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 border border-slate-700 transition-all cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>Load Sample Deals</span>
                 </button>
               </div>
             </div>

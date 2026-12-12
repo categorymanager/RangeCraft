@@ -70,7 +70,6 @@ interface ProductCatalogViewProps {
   onClearAllProducts?: () => void;
   onOpenUploadModal: () => void;
   onAutoGeneratePlanFromRange: () => void;
-  onLoadExamplePortfolio?: () => void;
   openAddSkuTrigger?: number;
   onUnlockExport?: (exportId: string, itemName: string, priceAud: number) => void;
   onOpenPricingModal?: () => void;
@@ -127,7 +126,6 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   onClearAllProducts,
   onOpenUploadModal,
   onAutoGeneratePlanFromRange,
-  onLoadExamplePortfolio,
   openAddSkuTrigger,
   onUnlockExport,
   onOpenPricingModal,
@@ -204,14 +202,14 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   // Create / Edit Catalog Form State
   const [newCatalogName, setNewCatalogName] = useState('');
   const [newCatalogDescription, setNewCatalogDescription] = useState('');
-  const [newCatalogCategoryFocus, setNewCatalogCategoryFocus] = useState('Grocery & FMCG');
-  const [newCatalogRetailerBanner, setNewCatalogRetailerBanner] = useState('National Supermarkets & Grocery');
+  const [newCatalogCategoryFocus, setNewCatalogCategoryFocus] = useState('');
+  const [newCatalogRetailerBanner, setNewCatalogRetailerBanner] = useState('');
   const [newCatalogCloneFromCurrent, setNewCatalogCloneFromCurrent] = useState(false);
 
   // 4. Multi-select & Bulk Action State
   const [selectedSkus, setSelectedSkus] = useState<string[]>([]);
   const [bulkCategoryModalOpen, setBulkCategoryModalOpen] = useState(false);
-  const [newBulkCategory, setNewBulkCategory] = useState('Outdoor & Camping');
+  const [newBulkCategory, setNewBulkCategory] = useState('');
   const [bulkTagsModalOpen, setBulkTagsModalOpen] = useState(false);
   const [newBulkTags, setNewBulkTags] = useState('');
   const [bulkDiscountModalOpen, setBulkDiscountModalOpen] = useState(false);
@@ -222,20 +220,20 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   // 5. New Product Form State
   const [newSku, setNewSku] = useState('');
   const [newName, setNewName] = useState('');
-  const [newCategory, setNewCategory] = useState('Outdoor & Camping');
-  const [newSubcategory, setNewSubcategory] = useState('BBQ & Fireplace');
-  const [newRrp, setNewRrp] = useState('49.99');
-  const [newCost, setNewCost] = useState('22.00');
-  const [newBaselineUnits, setNewBaselineUnits] = useState('120');
+  const [newCategory, setNewCategory] = useState('');
+  const [newSubcategory, setNewSubcategory] = useState('');
+  const [newRrp, setNewRrp] = useState('');
+  const [newCost, setNewCost] = useState('');
+  const [newBaselineUnits, setNewBaselineUnits] = useState('');
   const [newPerformanceTier, setNewPerformanceTier] = useState<PerformanceTier>('tier1_hero');
-  const [newSeasonalPeak, setNewSeasonalPeak] = useState('Summer / Australia Day');
+  const [newSeasonalPeak, setNewSeasonalPeak] = useState('');
   const [newMinHiatus, setNewMinHiatus] = useState('4');
   const [newStockLevel, setNewStockLevel] = useState('');
-  const [newCoOpEligible, setNewCoOpEligible] = useState(true);
-  const [newTags, setNewTags] = useState('Australia Day, Hero, Volume');
+  const [newCoOpEligible, setNewCoOpEligible] = useState(false);
+  const [newTags, setNewTags] = useState('');
   const [newSupplierBrand, setNewSupplierBrand] = useState('');
   const [newVariantGroup, setNewVariantGroup] = useState('');
-  const [newUnitsPerCarton, setNewUnitsPerCarton] = useState('12');
+  const [newUnitsPerCarton, setNewUnitsPerCarton] = useState('');
   const [newDefaultCaseDealType, setNewDefaultCaseDealType] = useState<CaseDealType>('none');
   const [newDefaultCaseDealValue, setNewDefaultCaseDealValue] = useState('');
 
@@ -759,8 +757,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   const handleOpenCreateCatalog = () => {
     setNewCatalogName('');
     setNewCatalogDescription('');
-    setNewCatalogCategoryFocus('Grocery & FMCG');
-    setNewCatalogRetailerBanner('National Supermarkets & Grocery');
+    setNewCatalogCategoryFocus('');
+    setNewCatalogRetailerBanner('');
     setNewCatalogCloneFromCurrent(false);
     setIsCreateCatalogModalOpen(true);
   };
@@ -773,9 +771,9 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     const newCatalog: SkuCatalog = {
       id: newId,
       name: newCatalogName.trim(),
-      description: newCatalogDescription.trim() || 'Custom Australian Retail SKU Range',
-      categoryFocus: newCatalogCategoryFocus,
-      retailerBanner: newCatalogRetailerBanner,
+      description: newCatalogDescription.trim(),
+      categoryFocus: newCatalogCategoryFocus.trim(),
+      retailerBanner: newCatalogRetailerBanner.trim(),
       isDefault: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -793,8 +791,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     if (!currentCatalog) return;
     setNewCatalogName(currentCatalog.name);
     setNewCatalogDescription(currentCatalog.description || '');
-    setNewCatalogCategoryFocus(currentCatalog.categoryFocus || 'Grocery & FMCG');
-    setNewCatalogRetailerBanner(currentCatalog.retailerBanner || 'National Supermarkets & Grocery');
+    setNewCatalogCategoryFocus(currentCatalog.categoryFocus || '');
+    setNewCatalogRetailerBanner(currentCatalog.retailerBanner || '');
     setIsEditCatalogModalOpen(true);
   };
 
@@ -908,19 +906,26 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
   // Create Product Submit
   const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    const rrpNum = parseFloat(newRrp) || 29.99;
-    const costNum = parseFloat(newCost) || 12.00;
+    const cleanSku = newSku.trim();
+    const cleanName = newName.trim();
+    const rrpNum = parseFloat(newRrp);
+    const costNum = parseFloat(newCost);
+    if (!cleanSku || !cleanName || !Number.isFinite(rrpNum) || rrpNum <= 0 || !Number.isFinite(costNum) || costNum < 0) {
+      showToast('Please enter a valid SKU code, product name, RRP, and unit cost.');
+      return;
+    }
+
     const margin = Number((((rrpNum - costNum) / rrpNum) * 100).toFixed(1));
     const parsedStock = normalizeOptionalStock(newStockLevel);
-
+    const parsedBaseline = Math.max(0, parseInt(newBaselineUnits, 10) || 0);
     const parsedCaseDealVal = parseFloat(newDefaultCaseDealValue) || 0;
-    const parsedCartonUnits = Math.max(1, parseInt(newUnitsPerCarton) || 12);
+    const parsedCartonUnits = Math.max(1, parseInt(newUnitsPerCarton, 10) || 1);
 
     const product: Product = {
-      sku: newSku || `SKU-CUST-${Date.now().toString().slice(-4)}`,
-      name: newName || 'New Product Range Item',
-      category: newCategory,
-      subcategory: newSubcategory,
+      sku: cleanSku,
+      name: cleanName,
+      category: newCategory.trim() || 'Uncategorized',
+      subcategory: newSubcategory.trim() || 'General',
       supplierBrand: newSupplierBrand.trim() || undefined,
       variantGroup: newVariantGroup.trim() || undefined,
       unitsPerCarton: parsedCartonUnits,
@@ -929,12 +934,12 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
       rrp: rrpNum,
       cost: costNum,
       marginPercent: margin,
-      weeklyUnitsBaseline: parseInt(newBaselineUnits) || 50,
+      weeklyUnitsBaseline: parsedBaseline,
       performanceTier: newPerformanceTier,
-      seasonalPeak: newSeasonalPeak,
-      targetWeeks: [4, 18, 34, 47],
+      seasonalPeak: newSeasonalPeak.trim() || 'All Year',
+      targetWeeks: [],
       tags: newTags.split(',').map(t => t.trim()).filter(Boolean),
-      minPromoGapWeeks: parseInt(newMinHiatus) || 4,
+      minPromoGapWeeks: Math.max(1, parseInt(newMinHiatus, 10) || 4),
       supplierCoOpEligible: newCoOpEligible,
       ...(parsedStock !== undefined ? { stockLevel: parsedStock } : {}),
     };
@@ -943,8 +948,17 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     setNewStockLevel('');
     setNewSku('');
     setNewName('');
+    setNewCategory('');
+    setNewSubcategory('');
+    setNewRrp('');
+    setNewCost('');
+    setNewBaselineUnits('');
+    setNewSeasonalPeak('');
+    setNewTags('');
     setNewSupplierBrand('');
     setNewVariantGroup('');
+    setNewUnitsPerCarton('');
+    setNewCoOpEligible(false);
     setNewDefaultCaseDealType('none');
     setNewDefaultCaseDealValue('');
     setIsAddModalOpen(false);
@@ -1585,15 +1599,6 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                       >
                         Add Single SKU
                       </button>
-                      {onLoadExamplePortfolio && (
-                        <button
-                          type="button"
-                          onClick={onLoadExamplePortfolio}
-                          className="min-h-[40px] px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs font-bold cursor-pointer"
-                        >
-                          Load Example Range
-                        </button>
-                      )}
                     </div>
                   ) : (
                     <button
@@ -1798,7 +1803,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                         </p>
                         <p className="text-xs text-slate-500 mt-1">
                           {products.length === 0
-                            ? 'Add your first SKU, import a CSV file, or load the clearly marked example range to test calculations.'
+                            ? 'Add your first SKU or import a CSV file to build your product range.'
                             : 'Try resetting your filters or adding a new SKU to this range.'}
                         </p>
                       </td>
@@ -3099,6 +3104,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <input
                     type="text"
                     required
+                    placeholder="e.g. Grocery & FMCG"
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
@@ -3110,6 +3116,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <input
                     type="text"
                     required
+                    placeholder="e.g. Pantry & Spreads"
                     value={newSubcategory}
                     onChange={(e) => setNewSubcategory(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
@@ -3123,7 +3130,9 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                     <input
                       type="number"
                       step="0.01"
+                      min="0.01"
                       required
+                      placeholder="0.00"
                       value={newRrp}
                       onChange={(e) => setNewRrp(e.target.value)}
                       className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-7 pr-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
@@ -3138,7 +3147,9 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                     <input
                       type="number"
                       step="0.01"
+                      min="0"
                       required
+                      placeholder="0.00"
                       value={newCost}
                       onChange={(e) => setNewCost(e.target.value)}
                       className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-7 pr-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
@@ -3150,6 +3161,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Weekly Baseline Units</label>
                   <input
                     type="number"
+                    min="0"
+                    placeholder="0"
                     value={newBaselineUnits}
                     onChange={(e) => setNewBaselineUnits(e.target.value)}
                     className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
@@ -3298,6 +3311,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                 <input
                   type="text"
                   required
+                  placeholder="e.g. Grocery & FMCG"
                   value={newBulkCategory}
                   onChange={(e) => setNewBulkCategory(e.target.value)}
                   className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white"

@@ -150,6 +150,68 @@ export function hasGuestLocalWorkDirty(): boolean {
   }
 }
 
+export const ACTIVE_UID_STORAGE_KEY = 'rangecraft_active_uid_v1';
+
+const WORKSPACE_PURGE_KEYS = [
+  ACTIVE_UID_STORAGE_KEY,
+  'rangecraft_user_catalogs',
+  'rangecraft_active_catalog_id',
+  PROMO_PLAN_STORAGE_KEY,
+  CUSTOM_RULES_STORAGE_KEY,
+  CRM_ACCOUNTS_STORAGE_KEY,
+  CRM_DEALS_STORAGE_KEY,
+  CRM_ACTIVITIES_STORAGE_KEY,
+  TRADING_TERMS_STORAGE_KEY,
+  'rangecraft_wholesale_orders',
+  ACTIVITY_LOGS_STORAGE_KEY,
+  'rangecraft_scan_catalogue_v1',
+  'rangecraft_scan_po_draft_v1',
+  'rangecraft_scan_po_history_v1',
+  'rangecraft_scan_supplier_profiles_v1',
+  'rangecraft_auth_user',
+  'rangecraft_guest_session',
+  'rangecraft_guest_pending_entitlements',
+  GUEST_WORK_DIRTY_KEY,
+];
+
+export function getStoredWorkspaceUid(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredWorkspaceUid(uid: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (uid) {
+      localStorage.setItem(ACTIVE_UID_STORAGE_KEY, uid);
+    } else {
+      localStorage.removeItem(ACTIVE_UID_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
+
+/**
+ * Purges all cached workspace/product/supplier/PO/CRM/auth keys from localStorage
+ * when signed out or signing out, while preserving UI/analytics preferences
+ * (theme, active currency, analytics exclusion flag, GA client ID, camera pref).
+ */
+export function purgeWorkspaceLocalStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    WORKSPACE_PURGE_KEYS.forEach((key) => {
+      localStorage.removeItem(key);
+    });
+  } catch {
+    // ignore storage failures
+  }
+}
+
 function deduplicateProducts(list: Product[]): Product[] {
   const bySku = new Map<string, Product>();
   list.forEach((item) => {

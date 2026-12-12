@@ -37,8 +37,8 @@ export const WholesaleOrdersHub: React.FC<WholesaleOrdersHubProps> = ({
 
   // New Carton PO form state
   const defaultProduct = products[0];
-  const [selectedSku, setSelectedSku] = useState<string>(defaultProduct?.sku || 'SKU-01');
-  const [accountName, setAccountName] = useState<string>('Independent Retailers & Wholesale Group');
+  const [selectedSku, setSelectedSku] = useState<string>(defaultProduct?.sku || '');
+  const [accountName, setAccountName] = useState<string>('');
   const [cartons, setCartons] = useState<number>(10);
   const [unitsPerCarton, setUnitsPerCarton] = useState<number>(12);
   const [paymentTerms, setPaymentTerms] = useState<string>('Net 30 Days');
@@ -50,8 +50,8 @@ export const WholesaleOrdersHub: React.FC<WholesaleOrdersHubProps> = ({
 
   // Auto volume break discount rules: 5+ cartons -> 5%, 10+ cartons -> 10%
   const calculatedPreview = useMemo(() => {
-    const unitCost = activeProduct ? activeProduct.cost : 4.2;
-    const unitRrp = activeProduct ? activeProduct.rrp : 9.5;
+    const unitCost = activeProduct ? activeProduct.cost : 0;
+    const unitRrp = activeProduct ? activeProduct.rrp : 0;
     const baseCartonCostAud = Number((unitCost * 1.45 * unitsPerCarton).toFixed(2));
     const volumeDiscountPercent = cartons >= 10 ? 10 : cartons >= 5 ? 5 : 0;
     const netCartonCostAud = Number((baseCartonCostAud * (1 - volumeDiscountPercent / 100)).toFixed(2));
@@ -59,8 +59,10 @@ export const WholesaleOrdersHub: React.FC<WholesaleOrdersHubProps> = ({
     const storeUnitBuyAud = netCartonCostAud / Math.max(1, unitsPerCarton);
     const deadNetMarginPercent = unitRrp > 0
       ? Number((((unitRrp - storeUnitBuyAud) / unitRrp) * 100).toFixed(1))
-      : 32.0;
-    const storeBreakevenUnits = Math.max(12, Math.round((totalAud / Math.max(0.5, unitRrp - storeUnitBuyAud)) * 0.25));
+      : 0;
+    const storeBreakevenUnits = unitRrp > storeUnitBuyAud
+      ? Math.max(0, Math.round((totalAud / (unitRrp - storeUnitBuyAud)) * 0.25))
+      : 0;
 
     return {
       baseCartonCostAud,

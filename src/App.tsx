@@ -18,13 +18,12 @@ import {
   WholesaleOrder,
   CustomRulesSettings
 } from './types';
-import { EXAMPLE_STARTER_PRODUCTS, isExamplePortfolio } from './data/exampleProducts';
-import { INITIAL_CATALOGS } from './data/catalogsData';
 import { generateDefault52WeekPlan, calculateStrategyKPIs, auditClashes, autoReslotAndFixClashes } from './utils/promoPlannerEngine';
 import { exportPromotionsToCsv, sanitizeProducts } from './utils/csvHelpers';
 import { buildSkuPromoDemandMap, computeSkuInventoryForecast } from './utils/inventoryForecast';
 import { canClaimFreeTrial } from './utils/entitlements';
 import {
+  DEFAULT_CUSTOM_RULES,
   loadCustomRules,
   saveCustomRules,
   loadSavedPromoPlan,
@@ -40,27 +39,33 @@ import {
   CRM_ACTIVITIES_STORAGE_KEY,
   TRADING_TERMS_STORAGE_KEY,
   ACTIVITY_LOGS_STORAGE_KEY,
-  markGuestLocalWorkDirty,
-  hasGuestLocalWorkDirty,
   mergeCatalogCollections,
-  countMeaningfulLocalItems,
+  purgeWorkspaceLocalStorage,
+  getStoredWorkspaceUid,
+  setStoredWorkspaceUid,
 } from './utils/guestMigration';
 import {
   handlePayPalReturn,
   fetchEntitlements,
   consumeClientAiRun,
-  getStoredGuestProfile,
-  applyPendingGuestCheckoutToUser,
   clearGuestSession,
   isGuestUser,
   startFreeTrial,
 } from './lib/billing';
 import {
   initAnalytics,
-  GA4_MEASUREMENT_ID,
   setUserAnalyticsContext,
   trackModuleAccess,
+  trackPageViewPath,
+  trackPurchaseSuccess,
+  trackTrialStarted,
+  trackCheckoutAbandoned,
 } from './utils/analytics';
+import {
+  buildCanonicalPath,
+  parseCheckoutParamsFromSearch,
+  resolveRouteFromLocation,
+} from './shared/seoRoutes';
 import {
   auth,
   ensureAuthInitialized,
@@ -77,11 +82,9 @@ import {
   SlidersHorizontal,
   ScanBarcode,
   Menu as MenuIcon,
-  Info,
-  Trash2,
-  Upload,
-  UserPlus,
-  Zap
+  Lock,
+  LogIn,
+  ArrowLeft,
 } from 'lucide-react';
 
 // Components
@@ -105,6 +108,7 @@ import { ProductRangeEditorModal } from './components/ProductRangeEditorModal';
 import { FloatingStepNavPaddles } from './components/FloatingStepNavPaddles';
 import { EnterpriseQuoteModal } from './components/EnterpriseQuoteModal';
 import { EnterpriseSidebar } from './components/EnterpriseSidebar';
+import { SEOHead } from './components/SEOHead';
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -167,16 +171,46 @@ export default function App() {
     setIsAuthModalOpen(true);
   };
 
-  // Full-Page Friendly Checkout State
-  const [checkoutContext, setCheckoutContext] = useState<CheckoutContext>({
-    isOpen: false,
-    exportId: '',
-    itemName: '',
-    priceAud: 19,
-    planType: 'single_export',
-    billingCycle: 'monthly',
-    excludesGst: false,
-    returnTab: 'overview'
+  const initialRouteMatch = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return resolveRouteFromLocation({ pathname: '/' });
+    }
+    return resolveRouteFromLocation({
+      pathname: window.location.pathname,
+      hash: window.location.hash,
+      search: window.location.search,
+    });
+  }, []);
+
+  const isPopStateNavigationRef = React.useRef(false);
+  const isInitialRouteSyncRef = React.useRef(true);
+  const lastTrackedRouteRef = React.useRef<string>('');
+
+  // Full-Page Friendly Checkout State (also hydrates directly from /checkout?... URL)
+  const [checkoutContext, setCheckoutContext] = useState<CheckoutContext>(() => {
+    if (initialRouteMatch.key === 'checkout' && typeof window !== 'undefined') {
+      const parsed = parseCheckoutParamsFromSearch(window.location.search);
+      return {
+        isOpen: true,
+        exportId: parsed.exportId,
+        itemName: parsed.itemName,
+        priceAud: parsed.priceAud,
+        planType: parsed.planType,
+        billingCycle: parsed.billingCycle,
+        excludesGst: false,
+        returnTab: 'overview',
+      };
+    }
+    return {
+      isOpen: false,
+      exportId: '',
+      itemName: '',
+      priceAud: 19,
+      planType: 'single_export',
+      billingCycle: 'monthly',
+      excludesGst: false,
+      returnTab: 'overview',
+    };
   });
 
   const [isEnterpriseQuoteOpen, setIsEnterpriseQuoteOpen] = useState(false);
@@ -194,205 +228,223 @@ export default function App() {
     showToast(`Pre-loaded SKU ${config.sku} and suggested modification into Promotion Builder.`, 'success');
   };
 
-  // 2. Core Operational State & Multi-Catalogue Ranges
-  const [catalogs, setCatalogs] = useState<SkuCatalog[]>(() => {
-    try {
-      const saved = localStorage.getItem('rangecraft_user_catalogs');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((c: any) => ({
-            ...c,
-            products: sanitizeProducts(c.products || [])
-          }));
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to load catalogs from localStorage:', e);
-    }
-    return INITIAL_CATALOGS.map(c => ({
-      ...c,
-      products: sanitizeProducts(c.products || [])
-    }));
-  });
-
-  const [activeCatalogId, setActiveCatalogId] = useState<string>(() => {
-    try {
-      const savedId = localStorage.getItem('rangecraft_active_catalog_id');
-      if (savedId) return savedId;
-    } catch (e) {}
-    return INITIAL_CATALOGS[0]?.id || 'cat-default-range';
-  });
-
-  // Get active catalog products
-  const activeCatalog = useMemo(() => {
-    return catalogs.find(c => c.id === activeCatalogId) || catalogs[0] || INITIAL_CATALOGS[0] || null;
-  }, [catalogs, activeCatalogId]);
-
-  const [products, setProducts] = useState<Product[]>(() => {
-    const raw = activeCatalog?.products || [];
-    return sanitizeProducts(raw);
-  });
-
-  const [customRules, setCustomRules] = useState<CustomRulesSettings>(() => loadCustomRules());
-
-  const [promotions, setPromotions] = useState<WeekPromotion[]>(() => {
-    const saved = loadSavedPromoPlan();
-    if (saved && saved.length > 0) return saved;
-    return generateDefault52WeekPlan(activeCatalog?.products || []);
-  });
+  // 2. Core Operational State & Multi-Catalogue Ranges (starts completely blank until signed in)
+  const [catalogs, setCatalogs] = useState<SkuCatalog[]>([]);
+  const [activeCatalogId, setActiveCatalogId] = useState<string>('');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [customRules, setCustomRules] = useState<CustomRulesSettings>(() => ({ ...DEFAULT_CUSTOM_RULES }));
+  const [promotions, setPromotions] = useState<WeekPromotion[]>([]);
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const hash = window.location.hash.replace('#/', '').replace('#', '');
-      const parts = hash.split('/');
-      const tab = parts[0];
-      const validTabs: AppTab[] = [
-        'overview',
-        'dashboard',
-        'promotion-builder',
-        'commercial-insights',
-        'directory',
-        'wholesale',
-        'calendar',
-        'week-studio',
-        'catalog',
-        'analytics',
-        'market-intel',
-        'clashes',
-        'executive-briefing',
-        'activity-log',
-        'crm',
-        'billing',
-        'commercial-journey',
-        'deletion-engine',
-        'breakeven-basket',
-        'scan-order'
-      ];
-      if (validTabs.includes(tab as AppTab)) {
-        return tab as AppTab;
-      }
+    if (initialRouteMatch.key === 'checkout') {
+      return 'overview';
     }
-    return 'overview';
+    return initialRouteMatch.key;
   });
 
   const [selectedWeekNum, setSelectedWeekNum] = useState<number>(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const hash = window.location.hash.replace('#/', '').replace('#', '');
-      const parts = hash.split('/');
-      if (parts[0] === 'week-studio' && parts[1]) {
-        const wNum = parseInt(parts[1].replace('w', ''), 10);
-        if (!isNaN(wNum) && wNum >= 1 && wNum <= 52) return wNum;
-      }
-    }
-    return 4;
+    return initialRouteMatch.weekNumber || 4;
   });
 
-  // Sync activeTab & selectedWeekNum to URL hash and push Google Analytics page views
+  // Sync activeTab, selectedWeekNum & checkoutContext to clean URL path and track page views
   useEffect(() => {
-    const hash = activeTab === 'week-studio' ? `#/${activeTab}/w${selectedWeekNum}` : `#/${activeTab}`;
-    if (window.location.hash !== hash) {
-      window.history.replaceState(null, '', hash);
-    }
+    if (typeof window === 'undefined') return;
 
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-      (window as any).gtag('config', GA4_MEASUREMENT_ID, {
-        page_path: hash,
-        page_title: `RangeCraft — ${activeTab.toUpperCase()}`
-      });
-      (window as any).gtag('event', 'page_view', {
-        page_path: hash,
-        page_title: `RangeCraft — ${activeTab.toUpperCase()}`
-      });
+    const buildCheckoutSearch = (): string => {
+      if (!checkoutContext.isOpen) return '';
+      if (checkoutContext.planType === 'starter_subscription') return '?plan=starter_plan';
+      if (checkoutContext.planType === 'pro_subscription') return '?plan=pro_planner';
+      if (checkoutContext.planType === 'enterprise_subscription') return '?plan=enterprise_tier';
+      if (checkoutContext.planType === 'one_off_service' && checkoutContext.exportId) {
+        return `?service=${encodeURIComponent(checkoutContext.exportId)}`;
+      }
+      if (checkoutContext.planType === 'ai_topup') {
+        return `?type=ai_topup&exportId=${encodeURIComponent(checkoutContext.exportId || 'ai_topup_50')}`;
+      }
+      if (checkoutContext.exportId) {
+        return `?type=single_export&exportId=${encodeURIComponent(checkoutContext.exportId)}`;
+      }
+      return '';
+    };
+
+    const targetPath = checkoutContext.isOpen
+      ? '/checkout'
+      : buildCanonicalPath(activeTab, selectedWeekNum);
+
+    // Preserve PayPal redirect query tokens if present on load
+    const currentParams = new URLSearchParams(window.location.search);
+    const hasPaypalReturn = currentParams.has('subscription_id') || currentParams.has('token') || currentParams.has('ba_token');
+    const targetSearch = checkoutContext.isOpen
+      ? buildCheckoutSearch()
+      : hasPaypalReturn
+      ? window.location.search
+      : '';
+
+    const targetUrl = `${targetPath}${targetSearch}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+    if (currentUrl !== targetUrl) {
+      if (isInitialRouteSyncRef.current || isPopStateNavigationRef.current) {
+        window.history.replaceState(null, '', targetUrl);
+      } else {
+        window.history.pushState(null, '', targetUrl);
+      }
     }
-    trackModuleAccess(activeTab, user?.subscriptionTier || 'free_trial');
-  }, [activeTab, selectedWeekNum, user?.subscriptionTier]);
+    isInitialRouteSyncRef.current = false;
+    isPopStateNavigationRef.current = false;
+
+    const trackedKey = `${targetPath}${targetSearch}`;
+    if (lastTrackedRouteRef.current !== trackedKey) {
+      lastTrackedRouteRef.current = trackedKey;
+      const routeTitle = checkoutContext.isOpen
+        ? `${checkoutContext.itemName} | Checkout | RangeCraft AU`
+        : document.title || `RangeCraft AU — ${activeTab}`;
+      trackPageViewPath(targetPath, routeTitle, user?.subscriptionTier || 'guest');
+      trackModuleAccess(checkoutContext.isOpen ? 'checkout' : activeTab, user?.subscriptionTier || 'guest');
+    }
+  }, [
+    activeTab,
+    selectedWeekNum,
+    checkoutContext.isOpen,
+    checkoutContext.planType,
+    checkoutContext.exportId,
+    checkoutContext.itemName,
+    user?.subscriptionTier,
+  ]);
 
   useEffect(() => {
-    if (user) {
+    if (user && !isGuestUser(user)) {
       setUserAnalyticsContext(user.uid, user.subscriptionTier, user.companyName);
+    } else {
+      setUserAnalyticsContext('', 'guest', '');
     }
   }, [user]);
 
-  // Listen to hashchange for browser back/forward navigation
+  // Listen to popstate & legacy hashchange for browser Back/Forward and updated-slug auto-redirects
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#/', '').replace('#', '');
-      const parts = hash.split('/');
-      const tab = parts[0];
-      const validTabs: AppTab[] = [
-        'overview',
-        'dashboard',
-        'promotion-builder',
-        'commercial-insights',
-        'directory',
-        'wholesale',
-        'calendar',
-        'week-studio',
-        'catalog',
-        'analytics',
-        'market-intel',
-        'clashes',
-        'executive-briefing',
-        'activity-log',
-        'crm',
-        'billing',
-        'commercial-journey',
-        'deletion-engine',
-        'breakeven-basket',
-        'scan-order'
-      ];
-      if (validTabs.includes(tab as AppTab)) {
-        const resolvedTab: AppTab = tab === 'overview' && user && !isGuestUser(user) ? 'dashboard' : (tab as AppTab);
-        if (resolvedTab !== activeTab) {
-          setActiveTab(resolvedTab);
-        }
+    const syncFromBrowserLocation = () => {
+      isPopStateNavigationRef.current = true;
+      const match = resolveRouteFromLocation({
+        pathname: window.location.pathname,
+        hash: window.location.hash,
+        search: window.location.search,
+      });
+
+      if (match.key === 'checkout') {
+        const parsed = parseCheckoutParamsFromSearch(window.location.search);
+        setCheckoutContext({
+          isOpen: true,
+          exportId: parsed.exportId,
+          itemName: parsed.itemName,
+          priceAud: parsed.priceAud,
+          planType: parsed.planType,
+          billingCycle: parsed.billingCycle,
+          excludesGst: false,
+          returnTab: user && !isGuestUser(user) ? 'dashboard' : 'overview',
+        });
+        return;
       }
-      if (parts[0] === 'week-studio' && parts[1]) {
-        const wNum = parseInt(parts[1].replace('w', ''), 10);
-        if (!isNaN(wNum) && wNum >= 1 && wNum <= 52 && wNum !== selectedWeekNum) {
-          setSelectedWeekNum(wNum);
-        }
+
+      setCheckoutContext((prev) => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+      const resolvedTab: AppTab =
+        match.key === 'overview' && user && !isGuestUser(user) ? 'dashboard' : match.key;
+      setActiveTab(resolvedTab);
+      if (match.weekNumber) {
+        setSelectedWeekNum(match.weekNumber);
       }
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [activeTab, selectedWeekNum, user]);
+    window.addEventListener('popstate', syncFromBrowserLocation);
+    window.addEventListener('hashchange', syncFromBrowserLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromBrowserLocation);
+      window.removeEventListener('hashchange', syncFromBrowserLocation);
+    };
+  }, [user]);
   
-  // CRM & Trading Terms State (starts completely blank unless saved locally)
-  const [accounts, setAccounts] = useState<CrmAccount[]>(() => loadCrmAccountsLocal());
-  const [deals, setDeals] = useState<CrmDeal[]>(() => loadCrmDealsLocal());
-  const [activities, setActivities] = useState<CrmActivity[]>(() => loadCrmActivitiesLocal());
-  const [tradingTerms, setTradingTerms] = useState<TradingTerms[]>(() => loadTradingTermsLocal());
+  // CRM & Trading Terms State (starts completely blank until signed in)
+  const [accounts, setAccounts] = useState<CrmAccount[]>([]);
+  const [deals, setDeals] = useState<CrmDeal[]>([]);
+  const [activities, setActivities] = useState<CrmActivity[]>([]);
+  const [tradingTerms, setTradingTerms] = useState<TradingTerms[]>([]);
   const [businessPersona, setBusinessPersona] = useState<BusinessPersona>('brand_sales_rep');
 
-  // Wholesale Carton Orders State (starts completely blank unless user has persisted orders)
-  const [wholesaleOrders, setWholesaleOrders] = useState<WholesaleOrder[]>(() => {
-    try {
-      const saved = localStorage.getItem('rangecraft_wholesale_orders');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {}
-    return [];
-  });
+  // Wholesale Carton Orders State (starts completely blank until signed in)
+  const [wholesaleOrders, setWholesaleOrders] = useState<WholesaleOrder[]>([]);
+
+  const isAuthenticated = Boolean(authReady && user && !isGuestUser(user) && auth.currentUser && auth.currentUser.uid === user.uid);
+  const sessionVersionRef = React.useRef<number>(0);
+  const hydratedUidRef = React.useRef<string | null>(null);
+  const lastSyncedUidRef = React.useRef<string | null>(null);
+  const pendingTrialRef = React.useRef<boolean>(false);
+  const paypalReturnHandled = React.useRef(false);
+
+  const resetAllWorkspaceState = (options?: { closeCheckout?: boolean }) => {
+    setCatalogs([]);
+    setActiveCatalogId('');
+    setProducts([]);
+    setPromotions([]);
+    setCustomRules({ ...DEFAULT_CUSTOM_RULES });
+    setAccounts([]);
+    setDeals([]);
+    setActivities([]);
+    setTradingTerms([]);
+    setBusinessPersona('brand_sales_rep');
+    setWholesaleOrders([]);
+    setActivityLogs([]);
+    setPreloadedPromoConfig(null);
+    setPendingTabAfterAuth(null);
+    setPendingTrialAfterAuth(false);
+    setAuthIntendedMessage(undefined);
+    setOpenAddSkuRequest(0);
+    setPaywallFeatureTriggered('Premium Feature');
+    setIsSaving(false);
+    setLastSyncedTime(null);
+    setIsPricingModalOpen(false);
+    setIsUploadModalOpen(false);
+    setIsImportTutorialOpen(false);
+    setIsAiModalOpen(false);
+    setIsInventoryManagerOpen(false);
+    setIsEditRangeOpen(false);
+    setIsTradingTermsModalOpen(false);
+    setActiveTradingTermsEditing(null);
+    setPreselectedAccountForTerms(undefined);
+    setIsEnterpriseQuoteOpen(false);
+    if (options?.closeCheckout) {
+      setCheckoutContext((prev) => ({
+        ...prev,
+        isOpen: false,
+        exportId: '',
+        itemName: '',
+        returnTab: 'overview',
+      }));
+    }
+  };
+
+  // Ensure absolute blank workspace and zero retained data when signed out or guest
+  useEffect(() => {
+    if (!isAuthenticated) {
+      hydratedUidRef.current = null;
+      resetAllWorkspaceState();
+      purgeWorkspaceLocalStorage();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated || !user || hydratedUidRef.current !== user.uid) return;
+    setStoredWorkspaceUid(user.uid);
     try {
       localStorage.setItem('rangecraft_wholesale_orders', JSON.stringify(wholesaleOrders));
-      if (wholesaleOrders.length > 0 && (!user || isGuestUser(user))) {
-        markGuestLocalWorkDirty(true);
-      }
     } catch (e) {}
-  }, [wholesaleOrders, user]);
+  }, [wholesaleOrders, isAuthenticated, user?.uid]);
 
   useEffect(() => {
+    if (!isAuthenticated || !user || hydratedUidRef.current !== user.uid) return;
+    setStoredWorkspaceUid(user.uid);
     saveJsonArrayToStorage(CRM_ACCOUNTS_STORAGE_KEY, accounts);
     saveJsonArrayToStorage(CRM_DEALS_STORAGE_KEY, deals);
     saveJsonArrayToStorage(CRM_ACTIVITIES_STORAGE_KEY, activities);
     saveJsonArrayToStorage(TRADING_TERMS_STORAGE_KEY, tradingTerms);
-  }, [accounts, deals, activities, tradingTerms]);
+  }, [accounts, deals, activities, tradingTerms, isAuthenticated, user?.uid]);
   
   // Admin & Creator Analytics & Payout State
   const [isTradingTermsModalOpen, setIsTradingTermsModalOpen] = useState(false);
@@ -409,29 +461,58 @@ export default function App() {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState<string | null>(null);
 
+  const upsertActiveCatalogProducts = (sanitized: Product[]) => {
+    const now = new Date().toISOString();
+    setCatalogs(prev => {
+      if (prev.length === 0 || !activeCatalogId || !prev.some(c => c.id === activeCatalogId)) {
+        const createdId = `cat-${Date.now()}`;
+        const created: SkuCatalog = {
+          id: createdId,
+          name: 'My Product Range',
+          description: '',
+          retailerBanner: '',
+          categoryFocus: sanitized[0]?.category || '',
+          isDefault: true,
+          createdAt: now,
+          updatedAt: now,
+          products: sanitized,
+        };
+        setActiveCatalogId(createdId);
+        return [created];
+      }
+      return prev.map(c => (c.id === activeCatalogId ? { ...c, products: sanitized, updatedAt: now } : c));
+    });
+  };
+
   // Save updated product range from ProductRangeEditorModal (recalculates 52-week plan on pricing/spec changes)
   const handleSaveRangeProducts = (updatedProducts: Product[]) => {
     const sanitized = sanitizeProducts(updatedProducts);
     setProducts(sanitized);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: sanitized, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    
-    // Regenerate and audit promotions with new product pricing/costs
-    const updatedPlan = generateDefault52WeekPlan(sanitized);
-    const audited = auditClashes(updatedPlan, sanitized, customRules);
-    setPromotions(audited);
-    
+    upsertActiveCatalogProducts(sanitized);
+
+    if (sanitized.length === 0) {
+      setPromotions([]);
+    } else {
+      const updatedPlan = generateDefault52WeekPlan(sanitized);
+      const audited = auditClashes(updatedPlan, sanitized, customRules);
+      setPromotions(audited);
+    }
+
     logActivity('Catalog', 'Updated Range Specifications', `Saved changes to ${sanitized.length} products across active range.`);
-    showToast(`Saved specifications for ${sanitized.length} SKUs and recalculated 52-week plan!`, 'success');
+    showToast(
+      sanitized.length > 0
+        ? `Saved specifications for ${sanitized.length} SKUs and recalculated 52-week plan!`
+        : 'Cleared all SKU specifications.',
+      'success'
+    );
   };
 
   // Save inventory-only updates across products without overwriting custom 52-week promotions
   const handleUpdateProductsInventory = (updatedProducts: Product[]) => {
     const sanitized = sanitizeProducts(updatedProducts);
     setProducts(sanitized);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: sanitized, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    setPromotions(prev => auditClashes(prev, sanitized, customRules));
+    upsertActiveCatalogProducts(sanitized);
+    setPromotions(prev => (sanitized.length === 0 ? [] : auditClashes(prev, sanitized, customRules)));
     logActivity('Catalog', 'Updated SKU Inventory', `Updated inventory levels across ${sanitized.length} SKUs.`);
     showToast(`Saved SKU inventory levels for ${sanitized.length} SKUs.`, 'success');
   };
@@ -441,18 +522,18 @@ export default function App() {
     const nextRaw = products.map(p => (p.sku === updatedProduct.sku ? updatedProduct : p));
     const sanitized = sanitizeProducts(nextRaw);
     setProducts(sanitized);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: sanitized, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    setPromotions(prev => auditClashes(prev, sanitized, customRules));
+    upsertActiveCatalogProducts(sanitized);
+    setPromotions(prev => (sanitized.length === 0 ? [] : auditClashes(prev, sanitized, customRules)));
     logActivity('Catalog', 'Updated SKU', `Updated ${updatedProduct.sku} (${updatedProduct.name}).`);
   };
 
   const handleUpdateCustomRules = (nextRules: CustomRulesSettings) => {
     const updated: CustomRulesSettings = { ...nextRules, updatedAt: new Date().toISOString() };
     setCustomRules(updated);
-    saveCustomRules(updated);
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    setPromotions(prev => auditClashes(prev, products, updated));
+    if (isAuthenticated) {
+      saveCustomRules(updated);
+    }
+    setPromotions(prev => (products.length === 0 ? [] : auditClashes(prev, products, updated)));
     logActivity(
       'Compliance',
       'Updated Custom Scheduling Rules',
@@ -461,105 +542,150 @@ export default function App() {
     showToast('Custom scheduling rules saved and calendar re-audited.', 'success');
   };
 
-  // Activity Log State (starts completely blank unless saved locally)
-  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>(() => loadActivityLogsLocal());
+  // Activity Log State (starts completely blank until signed in)
+  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>([]);
 
   useEffect(() => {
+    if (!isAuthenticated || !user || hydratedUidRef.current !== user.uid) return;
+    setStoredWorkspaceUid(user.uid);
     saveJsonArrayToStorage(ACTIVITY_LOGS_STORAGE_KEY, activityLogs);
-  }, [activityLogs]);
+  }, [activityLogs, isAuthenticated, user?.uid]);
 
   const logActivity = (category: ActivityLogEntry['category'], action: string, description: string) => {
+    if (!isAuthenticated || !user) return;
     const entry: ActivityLogEntry = {
       id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       timestamp: new Date().toISOString(),
       category,
       action,
       description,
-      userEmail: user?.email || 'Guest User'
+      userEmail: user.email || 'Account User'
     };
     setActivityLogs(prev => [entry, ...prev].slice(0, 250));
   };
 
-  const lastSyncedUidRef = React.useRef<string | null>(null);
-  const pendingTrialRef = React.useRef<boolean>(false);
   useEffect(() => {
     pendingTrialRef.current = pendingTrialAfterAuth;
   }, [pendingTrialAfterAuth]);
 
-  const migrateLocalWorkspaceToCloud = async (profile: UserProfile): Promise<UserProfile> => {
+  const loadSignedInAccountWorkspace = async (profile: UserProfile, sessionVersion: number): Promise<UserProfile> => {
     const uid = profile.uid;
     if (!uid || uid === 'guest-local') return profile;
-
-    let localCatalogsSnapshot: SkuCatalog[] = catalogs;
-    try {
-      const rawCats = localStorage.getItem('rangecraft_user_catalogs');
-      if (rawCats) {
-        const parsed = JSON.parse(rawCats);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          localCatalogsSnapshot = parsed.map((c: any) => ({
-            ...c,
-            products: sanitizeProducts(c.products || []),
-          }));
-        }
-      }
-    } catch {
-      // use state snapshot
+    if (sessionVersionRef.current !== sessionVersion || auth.currentUser?.uid !== uid) {
+      return profile;
     }
 
-    const savedLocalPlan = loadSavedPromoPlan();
-    const localPlanSnapshot = savedLocalPlan && savedLocalPlan.length > 0 ? savedLocalPlan : promotions;
-    const localDirty = hasGuestLocalWorkDirty();
-    const localCounts = countMeaningfulLocalItems(localCatalogsSnapshot, localPlanSnapshot);
+    hydratedUidRef.current = null;
+    const storedUid = getStoredWorkspaceUid();
+    const canReadLocalCache = storedUid === uid;
+
+    if (!canReadLocalCache) {
+      purgeWorkspaceLocalStorage();
+    }
+
+    const rules = canReadLocalCache ? loadCustomRules() : { ...DEFAULT_CUSTOM_RULES };
+    setCustomRules(rules);
+    setAccounts(canReadLocalCache ? loadCrmAccountsLocal() : []);
+    setDeals(canReadLocalCache ? loadCrmDealsLocal() : []);
+    setActivities(canReadLocalCache ? loadCrmActivitiesLocal() : []);
+    setTradingTerms(canReadLocalCache ? loadTradingTermsLocal() : []);
+    setActivityLogs(canReadLocalCache ? loadActivityLogsLocal() : []);
+    if (canReadLocalCache) {
+      try {
+        const savedOrders = localStorage.getItem('rangecraft_wholesale_orders');
+        if (savedOrders) {
+          const parsedOrders = JSON.parse(savedOrders);
+          if (Array.isArray(parsedOrders)) setWholesaleOrders(parsedOrders);
+        } else {
+          setWholesaleOrders([]);
+        }
+      } catch {
+        setWholesaleOrders([]);
+      }
+    } else {
+      setWholesaleOrders([]);
+    }
+
+    let localCatalogsSnapshot: SkuCatalog[] = [];
+    if (canReadLocalCache) {
+      try {
+        const rawCats = localStorage.getItem('rangecraft_user_catalogs');
+        if (rawCats) {
+          const parsed = JSON.parse(rawCats);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            localCatalogsSnapshot = parsed.map((c: any) => ({
+              ...c,
+              products: sanitizeProducts(c.products || []),
+            }));
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const savedLocalPlan = canReadLocalCache ? loadSavedPromoPlan() : null;
+    const localPlanSnapshot = savedLocalPlan && savedLocalPlan.length > 0 ? savedLocalPlan : [];
+    let savedActiveId = '';
+    if (canReadLocalCache) {
+      try {
+        savedActiveId = localStorage.getItem('rangecraft_active_catalog_id') || '';
+      } catch {
+        // ignore
+      }
+    }
 
     const cloudCatalogs = await loadUserCatalogsFromCloud(uid);
-    const mergedCatalogs = mergeCatalogCollections(localCatalogsSnapshot, cloudCatalogs);
-    const sanitizedMergedCatalogs = mergedCatalogs.map((c) => ({
-      ...c,
-      products: sanitizeProducts(c.products || []),
-    }));
+    if (sessionVersionRef.current !== sessionVersion || auth.currentUser?.uid !== uid) {
+      return profile;
+    }
 
+    const mergedCatalogs = mergeCatalogCollections(localCatalogsSnapshot, cloudCatalogs);
+    const sanitizedMergedCatalogs = mergedCatalogs
+      .map((c) => ({
+        ...c,
+        products: sanitizeProducts(c.products || []),
+      }))
+      .filter((c) => !(c.id === 'cat-default-range' && c.products.length === 0));
+
+    let nextActiveProducts: Product[] = [];
     if (sanitizedMergedCatalogs.length > 0) {
       setCatalogs(sanitizedMergedCatalogs);
       const nextActiveCat =
-        sanitizedMergedCatalogs.find((c) => c.id === activeCatalogId) || sanitizedMergedCatalogs[0];
+        sanitizedMergedCatalogs.find((c) => c.id === savedActiveId) || sanitizedMergedCatalogs[0];
       if (nextActiveCat) {
         setActiveCatalogId(nextActiveCat.id);
         setProducts(nextActiveCat.products);
+        nextActiveProducts = nextActiveCat.products;
       }
-      if (localDirty || !cloudCatalogs || cloudCatalogs.length === 0 || localCounts.skus > 0) {
-        await saveUserCatalogsToCloud(uid, sanitizedMergedCatalogs);
-      }
+    } else {
+      setCatalogs([]);
+      setActiveCatalogId('');
+      setProducts([]);
     }
 
     const cloudPlan = await loadUserPlanFromCloud(uid);
-    const localHasScheduled = localPlanSnapshot.some((p) => !p.isPromoSkipped && Boolean(p.heroSku));
-    const cloudHasScheduled = Boolean(cloudPlan && cloudPlan.some((p) => !p.isPromoSkipped && Boolean(p.heroSku)));
+    if (sessionVersionRef.current !== sessionVersion || auth.currentUser?.uid !== uid) {
+      return profile;
+    }
 
-    const activeProductsForAudit =
-      (sanitizedMergedCatalogs.find((c) => c.id === activeCatalogId) || sanitizedMergedCatalogs[0])?.products ||
-      products;
-
-    if (localHasScheduled && (localDirty || !cloudHasScheduled || !cloudPlan || cloudPlan.length === 0)) {
-      const auditedLocalPlan = auditClashes(localPlanSnapshot, activeProductsForAudit, customRules);
-      setPromotions(auditedLocalPlan);
-      savePromoPlanLocal(auditedLocalPlan);
-      await saveUserPlanToCloud(uid, auditedLocalPlan);
+    if (nextActiveProducts.length === 0) {
+      setPromotions([]);
     } else if (cloudPlan && cloudPlan.length > 0) {
-      const auditedCloudPlan = auditClashes(cloudPlan, activeProductsForAudit, customRules);
+      const auditedCloudPlan = auditClashes(cloudPlan, nextActiveProducts, rules);
       setPromotions(auditedCloudPlan);
+      setStoredWorkspaceUid(uid);
       savePromoPlanLocal(auditedCloudPlan);
+    } else if (localPlanSnapshot.length > 0) {
+      const auditedLocalPlan = auditClashes(localPlanSnapshot, nextActiveProducts, rules);
+      setPromotions(auditedLocalPlan);
+      await saveUserPlanToCloud(uid, auditedLocalPlan);
+      if (sessionVersionRef.current !== sessionVersion || auth.currentUser?.uid !== uid) {
+        return profile;
+      }
+    } else {
+      setPromotions([]);
     }
-
-    if (localDirty && (localCounts.skus > 0 || localCounts.scheduledWeeks > 0 || localCounts.scanItems > 0 || localCounts.draftPoLines > 0)) {
-      const parts: string[] = [];
-      if (localCounts.skus > 0) parts.push(`${localCounts.skus} SKUs`);
-      if (localCounts.scanItems > 0) parts.push(`${localCounts.scanItems} scanned products`);
-      if (localCounts.draftPoLines > 0) parts.push(`${localCounts.draftPoLines} PO records`);
-      if (localCounts.scheduledWeeks > 0) parts.push(`${localCounts.scheduledWeeks} promo weeks`);
-      showToast(`Migrated local workspace (${parts.join(', ')}) to your account.`, 'success');
-    }
-
-    markGuestLocalWorkDirty(false);
 
     let finalProfile = profile;
     if (pendingTrialRef.current && canClaimFreeTrial(profile)) {
@@ -567,6 +693,9 @@ export default function App() {
       setPendingTrialAfterAuth(false);
       try {
         const trialFields = await startFreeTrial();
+        if (sessionVersionRef.current !== sessionVersion || auth.currentUser?.uid !== uid) {
+          return profile;
+        }
         finalProfile = { ...profile, ...trialFields };
         setUser(finalProfile);
         showToast('Your 14-day Growth free trial is active!', 'success');
@@ -575,6 +704,11 @@ export default function App() {
           showToast(trialErr.message, 'info');
         }
       }
+    }
+
+    if (sessionVersionRef.current === sessionVersion && auth.currentUser?.uid === uid) {
+      setStoredWorkspaceUid(uid);
+      hydratedUidRef.current = uid;
     }
 
     return finalProfile;
@@ -591,36 +725,41 @@ export default function App() {
         unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
           if (!active) return;
           if (firebaseUser) {
+            const version = ++sessionVersionRef.current;
             try {
-              const baseProfile = await syncUserProfile(firebaseUser);
-              const guestSyncedFields = await applyPendingGuestCheckoutToUser(firebaseUser.uid);
-              const hasSyncedGuest = Boolean(guestSyncedFields && Object.keys(guestSyncedFields).length > 0);
-              const profile = hasSyncedGuest && guestSyncedFields
-                ? { ...baseProfile, ...guestSyncedFields }
-                : baseProfile;
-              if (!active) return;
-              setUser(profile);
-              if (hasSyncedGuest) {
-                showToast('Your guest session purchases & plan entitlements are now synced to your account.', 'success');
+              const profile = await syncUserProfile(firebaseUser);
+              if (!active || sessionVersionRef.current !== version || auth.currentUser?.uid !== firebaseUser.uid) {
+                return;
               }
+              setUser(profile);
               setActiveTab(prev => (prev === 'overview' ? 'dashboard' : prev));
-              if (lastSyncedUidRef.current !== firebaseUser.uid) {
+              if (lastSyncedUidRef.current !== firebaseUser.uid || hydratedUidRef.current !== firebaseUser.uid) {
                 lastSyncedUidRef.current = firebaseUser.uid;
-                await migrateLocalWorkspaceToCloud(profile);
+                await loadSignedInAccountWorkspace(profile, version);
               }
             } catch (err) {
               console.error('Error syncing user profile on load:', err);
             }
           } else {
+            sessionVersionRef.current += 1;
             lastSyncedUidRef.current = null;
-            const guestProfile = getStoredGuestProfile();
-            setUser(guestProfile);
+            hydratedUidRef.current = null;
+            paypalReturnHandled.current = false;
+            clearGuestSession();
+            purgeWorkspaceLocalStorage();
+            resetAllWorkspaceState();
+            setUser(null);
           }
           if (active) setAuthReady(true);
         });
       })
       .catch((err) => {
         console.error('Firebase Auth initialization failed:', err);
+        sessionVersionRef.current += 1;
+        lastSyncedUidRef.current = null;
+        hydratedUidRef.current = null;
+        purgeWorkspaceLocalStorage();
+        resetAllWorkspaceState();
         if (active) setAuthReady(true);
       });
 
@@ -630,18 +769,17 @@ export default function App() {
     };
   }, []);
 
-  // Route signed-in accounts out of public marketing landing page while keeping all workspace pages open to guests
+  // Route signed-in accounts out of public marketing landing page
   useEffect(() => {
     if (!authReady) return;
-    if (user && !isGuestUser(user) && activeTab === 'overview') {
+    if (isAuthenticated && activeTab === 'overview') {
       setActiveTab('dashboard');
     }
-  }, [authReady, user, activeTab]);
+  }, [authReady, isAuthenticated, activeTab]);
 
   // 2. Confirm a payment when PayPal sends the buyer back (needs the signed-in user)
-  const paypalReturnHandled = React.useRef(false);
   useEffect(() => {
-    if (!user || paypalReturnHandled.current) return;
+    if (!isAuthenticated || !user || paypalReturnHandled.current) return;
     paypalReturnHandled.current = true;
     handlePayPalReturn().then(async (result) => {
       if (!result) return;
@@ -649,43 +787,43 @@ export default function App() {
       const fields = await fetchEntitlements();
       setUser(prev => (prev ? { ...prev, ...fields } : prev));
     }).catch((err) => console.warn('PayPal return handling failed:', err));
-  }, [user?.uid]);
+  }, [isAuthenticated, user?.uid]);
 
-  // Save changes to cloud & localStorage
+  // Save changes to cloud & localStorage only when signed in AND workspace hydration finished for current uid
   useEffect(() => {
+    if (!isAuthenticated || !user || hydratedUidRef.current !== user.uid) return;
+    setStoredWorkspaceUid(user.uid);
     try {
       localStorage.setItem('rangecraft_user_catalogs', JSON.stringify(catalogs));
       localStorage.setItem('rangecraft_active_catalog_id', activeCatalogId);
     } catch (e) {}
 
-    if (user && auth.currentUser && auth.currentUser.uid === user.uid && catalogs.length > 0) {
-      setIsSaving(true);
-      saveUserCatalogsToCloud(user.uid, catalogs)
-        .then(() => {
-          setIsSaving(false);
-          setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-        })
-        .catch(() => setIsSaving(false));
-    } else {
-      setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    }
-  }, [catalogs, activeCatalogId, user?.uid]);
+    setIsSaving(true);
+    const savingUid = user.uid;
+    saveUserCatalogsToCloud(savingUid, catalogs)
+      .then(() => {
+        if (auth.currentUser?.uid !== savingUid) return;
+        setIsSaving(false);
+        setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      })
+      .catch(() => setIsSaving(false));
+  }, [catalogs, activeCatalogId, isAuthenticated, user?.uid]);
 
   useEffect(() => {
+    if (!isAuthenticated || !user || hydratedUidRef.current !== user.uid) return;
+    setStoredWorkspaceUid(user.uid);
     savePromoPlanLocal(promotions);
 
-    if (user && auth.currentUser && auth.currentUser.uid === user.uid && promotions.length > 0) {
-      setIsSaving(true);
-      saveUserPlanToCloud(user.uid, promotions)
-        .then(() => {
-          setIsSaving(false);
-          setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-        })
-        .catch(() => setIsSaving(false));
-    } else {
-      setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    }
-  }, [promotions, user?.uid]);
+    setIsSaving(true);
+    const savingUid = user.uid;
+    saveUserPlanToCloud(savingUid, promotions)
+      .then(() => {
+        if (auth.currentUser?.uid !== savingUid) return;
+        setIsSaving(false);
+        setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      })
+      .catch(() => setIsSaving(false));
+  }, [promotions, isAuthenticated, user?.uid]);
   
   // Theme State
   const [currentTheme, setCurrentTheme] = useState<ThemeMode>(() => {
@@ -737,7 +875,7 @@ export default function App() {
     intendedMessage?: string,
     targetTab?: any
   ) => {
-    if (!user) {
+    if (!isAuthenticated || !user) {
       setAuthIntendedMessage(intendedMessage || 'Please sign in or create a free account to access this category planning feature.');
       if (targetTab) setPendingTabAfterAuth(targetTab);
       setIsAuthModalOpen(true);
@@ -753,7 +891,7 @@ export default function App() {
     featureName: string,
     requiredTier: SubscriptionTier = 'pro_planner'
   ) => {
-    if (!user) {
+    if (!isAuthenticated || !user) {
       setAuthIntendedMessage(`Create an account to unlock ${featureName} and commercial planning tools.`);
       setIsAuthModalOpen(true);
       return false;
@@ -777,24 +915,35 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    sessionVersionRef.current += 1;
+    lastSyncedUidRef.current = null;
+    hydratedUidRef.current = null;
+    paypalReturnHandled.current = false;
+    clearGuestSession();
+    purgeWorkspaceLocalStorage();
+    resetAllWorkspaceState({ closeCheckout: true });
+    setUser(null);
+    setActiveTab('overview');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '/');
+    }
     try {
-      clearGuestSession();
-      lastSyncedUidRef.current = null;
       await ensureAuthInitialized();
       if (auth.currentUser) {
         await signOut(auth);
       }
-      setUser(null);
-      logActivity('Auth', 'Signed Out', 'User signed out of their account session. Local device workspace retained.');
-      showToast('Signed out. Your saved local workspace data stays on this device.', 'info');
+      showToast('Signed out. Workspace cache cleared.', 'info');
     } catch (err) {
       console.error('Sign out error:', err);
+    } finally {
+      clearGuestSession();
+      purgeWorkspaceLocalStorage();
     }
   };
 
   const handleTabNavigation = (tab: AppTab) => {
     if (tab === 'overview') {
-      setActiveTab(user && !isGuestUser(user) ? 'dashboard' : 'overview');
+      setActiveTab(isAuthenticated ? 'dashboard' : 'overview');
       return;
     }
 
@@ -807,22 +956,6 @@ export default function App() {
     setOpenAddSkuRequest(prev => prev + 1);
   };
 
-  const handleLoadExamplePortfolio = () => {
-    const exampleSkus = sanitizeProducts(EXAMPLE_STARTER_PRODUCTS);
-    setProducts(exampleSkus);
-    setCatalogs(prev =>
-      prev.map(c =>
-        c.id === activeCatalogId
-          ? { ...c, products: exampleSkus, updatedAt: new Date().toISOString() }
-          : c
-      )
-    );
-    const newPlan = generateDefault52WeekPlan(exampleSkus);
-    setPromotions(auditClashes(newPlan, exampleSkus, customRules));
-    logActivity('Catalog', 'Loaded Example Starter Range', `Loaded ${exampleSkus.length} clearly marked demo SKUs.`);
-    showToast('Loaded 5 example demo SKUs (marked "Example Data"). Clear or import your CSV anytime.', 'info');
-  };
-
   // 3. Handlers
   const handleUpdatePromotion = (updatedPromo: WeekPromotion) => {
     const newPromotions = promotions.map(p => 
@@ -830,7 +963,6 @@ export default function App() {
     );
     const audited = auditClashes(newPromotions, products, customRules);
     setPromotions(audited);
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
     const mechanicDesc = updatedPromo.mechanic?.label || `${updatedPromo.mechanic?.discountValue || 20}% Off`;
     const totalSkus = 1 + (updatedPromo.secondarySkus?.length || 0);
     logActivity('Promotion', 'Updated Week Mechanics', `Updated Week ${updatedPromo.weekNumber} (${updatedPromo.campaignTheme}): ${totalSkus} ${totalSkus === 1 ? 'SKU' : 'SKUs'} (Hero ${updatedPromo.heroSku}), Mechanic: ${mechanicDesc}.`);
@@ -838,16 +970,18 @@ export default function App() {
   };
 
   const handleApplyPromotionsPlan = (nextPromos: WeekPromotion[], message?: string) => {
+    if (products.length === 0) {
+      setPromotions([]);
+      return;
+    }
     const audited = auditClashes(nextPromos, products, customRules);
     setPromotions(audited);
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
     const msg = message || 'Updated 52-week seasonal promotional calendar.';
     logActivity('Promotion', 'Seasonal Engine Update', msg);
     showToast(msg, 'success');
   };
 
   const handleMovePromotion = (sourceWeekNum: number, targetWeekNum: number) => {
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
     setPromotions(prev => {
       const next = [...prev];
       const sourceIdx = next.findIndex(p => p.weekNumber === sourceWeekNum);
@@ -916,8 +1050,12 @@ export default function App() {
     const sanitized = sanitizeProducts(target.products || []);
     setActiveCatalogId(catId);
     setProducts(sanitized);
-    const newPlan = generateDefault52WeekPlan(sanitized);
-    setPromotions(auditClashes(newPlan, sanitized, customRules));
+    if (sanitized.length === 0) {
+      setPromotions([]);
+    } else {
+      const newPlan = generateDefault52WeekPlan(sanitized);
+      setPromotions(auditClashes(newPlan, sanitized, customRules));
+    }
     logActivity('Catalog', 'Switched Active Catalog', `Switched active catalog range to "${target.name}" (${sanitized.length} SKUs).`);
     showToast(`Switched active catalogue to "${target.name}".`, 'info');
   };
@@ -926,10 +1064,11 @@ export default function App() {
     setCatalogs(prev => [...prev, newCat]);
     setActiveCatalogId(newCat.id);
     setProducts(newCat.products);
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
     if (newCat.products.length > 0) {
       const newPlan = generateDefault52WeekPlan(newCat.products);
       setPromotions(auditClashes(newPlan, newCat.products, customRules));
+    } else {
+      setPromotions([]);
     }
     logActivity('Catalog', 'Created Catalogue Range', `Created new range catalogue "${newCat.name}" with ${newCat.products.length} SKUs.`);
     showToast(`Created new catalogue "${newCat.name}".`, 'success');
@@ -937,11 +1076,9 @@ export default function App() {
 
   const handleUpdateCatalog = (updatedCat: SkuCatalog) => {
     setCatalogs(prev => prev.map(c => c.id === updatedCat.id ? updatedCat : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
     if (updatedCat.id === activeCatalogId) {
       setProducts(updatedCat.products);
-      const audited = auditClashes(promotions, updatedCat.products, customRules);
-      setPromotions(audited);
+      setPromotions(updatedCat.products.length === 0 ? [] : auditClashes(promotions, updatedCat.products, customRules));
     }
     logActivity('Catalog', 'Updated Catalogue', `Updated catalogue "${updatedCat.name}" settings and SKU items.`);
     showToast(`Saved changes to catalogue "${updatedCat.name}".`, 'success');
@@ -950,19 +1087,22 @@ export default function App() {
   const handleDeleteCatalog = (catId: string) => {
     const target = catalogs.find(c => c.id === catId);
     if (!target) return;
-    if (catalogs.length <= 1) {
-      showToast('You must have at least one catalogue range.', 'info');
-      return;
-    }
     const remaining = catalogs.filter(c => c.id !== catId);
     setCatalogs(remaining);
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    if (activeCatalogId === catId) {
+    if (remaining.length === 0) {
+      setActiveCatalogId('');
+      setProducts([]);
+      setPromotions([]);
+    } else if (activeCatalogId === catId) {
       const nextActive = remaining[0];
       setActiveCatalogId(nextActive.id);
       setProducts(nextActive.products);
-      const newPlan = generateDefault52WeekPlan(nextActive.products);
-      setPromotions(auditClashes(newPlan, nextActive.products, customRules));
+      if (nextActive.products.length === 0) {
+        setPromotions([]);
+      } else {
+        const newPlan = generateDefault52WeekPlan(nextActive.products);
+        setPromotions(auditClashes(newPlan, nextActive.products, customRules));
+      }
     }
     logActivity('Catalog', 'Deleted Catalogue', `Deleted catalogue range "${target.name}".`);
     showToast(`Deleted catalogue "${target.name}".`, 'info');
@@ -971,10 +1111,8 @@ export default function App() {
   const handleDeleteProduct = (sku: string) => {
     const nextProducts = products.filter(p => p.sku !== sku);
     setProducts(nextProducts);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: nextProducts, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    const audited = auditClashes(promotions, nextProducts, customRules);
-    setPromotions(audited);
+    upsertActiveCatalogProducts(nextProducts);
+    setPromotions(nextProducts.length === 0 ? [] : auditClashes(promotions, nextProducts, customRules));
     logActivity('Catalog', 'Deleted SKU', `Deleted SKU ${sku} from catalog.`);
     showToast(`Deleted SKU ${sku} from active catalogue.`, 'info');
   };
@@ -983,24 +1121,22 @@ export default function App() {
     if (skus.length === 0) return;
     const nextProducts = products.filter(p => !skus.includes(p.sku));
     setProducts(nextProducts);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: nextProducts, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    const audited = auditClashes(promotions, nextProducts, customRules);
-    setPromotions(audited);
+    upsertActiveCatalogProducts(nextProducts);
+    setPromotions(nextProducts.length === 0 ? [] : auditClashes(promotions, nextProducts, customRules));
     logActivity('Catalog', 'Bulk Deleted SKUs', `Deleted ${skus.length} SKUs (${skus.slice(0, 3).join(', ')}${skus.length > 3 ? '...' : ''}) from catalog.`);
     showToast(`Deleted ${skus.length} SKUs from active catalogue.`, 'info');
   };
 
   const handleClearAllProducts = () => {
     setProducts([]);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: [], updatedAt: new Date().toISOString() } : c));
-    setPromotions(auditClashes(promotions, [], customRules));
+    upsertActiveCatalogProducts([]);
+    setPromotions([]);
     logActivity('Catalog', 'Cleared All SKUs', `Cleared all SKUs from active catalogue.`);
     showToast(`Cleared all SKUs from active catalogue.`, 'info');
   };
 
   const handleAddProduct = (newProduct: Product) => {
-    if (user && !isGuestUser(user)) {
+    if (isAuthenticated && user) {
       const limit = user.maxSkusAllowed ?? 1;
       if (!user.unlimitedAi && user.subscriptionTier !== 'enterprise_tier' && products.length >= limit) {
         setPaywallFeatureTriggered(`SKU Range Limit (${limit} SKUs on your current plan)`);
@@ -1010,29 +1146,41 @@ export default function App() {
     }
     const updatedProducts = [...products, newProduct];
     setProducts(updatedProducts);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: updatedProducts, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    setPromotions(prev => auditClashes(prev, updatedProducts, customRules));
+    upsertActiveCatalogProducts(updatedProducts);
+    setPromotions(prev =>
+      prev.length === 0
+        ? auditClashes(generateDefault52WeekPlan(updatedProducts), updatedProducts, customRules)
+        : auditClashes(prev, updatedProducts, customRules)
+    );
     logActivity('Catalog', 'Added SKU', `Added new custom SKU ${newProduct.sku} (${newProduct.name}, RRP $${newProduct.rrp}) to catalog.`);
     showToast(`Added SKU ${newProduct.sku} to range catalog.`);
   };
 
   const handleImportOnly = (importedProducts: Product[]) => {
     setProducts(importedProducts);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: importedProducts, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    const audited = auditClashes(promotions, importedProducts, customRules);
-    setPromotions(audited);
+    upsertActiveCatalogProducts(importedProducts);
+    if (importedProducts.length === 0) {
+      setPromotions([]);
+    } else {
+      setPromotions(prev =>
+        prev.length === 0
+          ? auditClashes(generateDefault52WeekPlan(importedProducts), importedProducts, customRules)
+          : auditClashes(prev, importedProducts, customRules)
+      );
+    }
     logActivity('Catalog', 'Imported CSV Catalog', `Successfully imported ${importedProducts.length} SKUs via CSV range upload.`);
     showToast(`Successfully imported ${importedProducts.length} SKUs into catalog.`, 'info');
   };
 
   const handleImportAndGeneratePlan = (importedProducts: Product[]) => {
     setProducts(importedProducts);
-    setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: importedProducts, updatedAt: new Date().toISOString() } : c));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
-    const newPlan = generateDefault52WeekPlan(importedProducts);
-    setPromotions(auditClashes(newPlan, importedProducts, customRules));
+    upsertActiveCatalogProducts(importedProducts);
+    if (importedProducts.length === 0) {
+      setPromotions([]);
+    } else {
+      const newPlan = generateDefault52WeekPlan(importedProducts);
+      setPromotions(auditClashes(newPlan, importedProducts, customRules));
+    }
     setActiveTab('calendar');
     logActivity('Promotion', 'Imported Range & Generated Plan', `Imported ${importedProducts.length} SKUs and auto-generated 52-week promotional plan.`);
     showToast(`Imported ${importedProducts.length} SKUs & auto-generated compliant 52-week promotional plan!`, 'success');
@@ -1046,7 +1194,6 @@ export default function App() {
     }
     const newPlan = generateDefault52WeekPlan(products);
     setPromotions(auditClashes(newPlan, products, customRules));
-    if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
     setActiveTab('calendar');
     logActivity('Promotion', 'Auto-Generated 52-Week Plan', `Regenerated 52-week promotional plan using ${products.length} current catalog SKUs.`);
     showToast(`Regenerated 52-week calendar using ${products.length} current catalog SKUs.`, 'success');
@@ -1061,7 +1208,6 @@ export default function App() {
     const applyReslot = () => {
       const result = autoReslotAndFixClashes(promotions, products);
       setPromotions(auditClashes(result.repairedPromotions, products, customRules));
-      if (!user || isGuestUser(user)) markGuestLocalWorkDirty(true);
       logActivity('Compliance', 'Auto-Reslotted Custom Rules', `Ran 1-click Custom Rules auto-reslot algorithm. Resolved ${result.fixedClashesCount} potential clashes.`);
       if (result.fixedClashesCount > 0) {
         showToast(
@@ -1073,8 +1219,8 @@ export default function App() {
       }
     };
 
-    if (!user || isGuestUser(user)) {
-      applyReslot();
+    if (!isAuthenticated) {
+      openAuthFlow({ intendedMessage: 'Sign in to run 1-Click Auto-Reslot.' });
       return;
     }
 
@@ -1138,7 +1284,7 @@ export default function App() {
   const handleApplyAiStrategy = async (aiPromotions: WeekPromotion[]) => {
     const audited = auditClashes(aiPromotions, products);
     setPromotions(audited);
-    if (user) {
+    if (isAuthenticated && user) {
       try {
         await consumeClientAiRun();
         const fields = await fetchEntitlements();
@@ -1200,6 +1346,12 @@ export default function App() {
           : 'bg-[#0b0f17] text-slate-100 selection:bg-blue-500 selection:text-white'
       }`}
     >
+      <SEOHead
+        routeKey={checkoutContext.isOpen ? 'checkout' : activeTab}
+        weekNumber={activeTab === 'week-studio' && !checkoutContext.isOpen ? selectedWeekNum : undefined}
+        customTitle={checkoutContext.isOpen ? `${checkoutContext.itemName} | Checkout | RangeCraft AU` : undefined}
+      />
+
       {/* Toast Notification */}
       {statusToast && (
         <div className="no-print fixed bottom-20 md:bottom-6 inset-x-3 md:inset-x-auto md:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900/95 text-white border border-slate-700 shadow-2xl backdrop-blur-md text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 max-w-md md:max-w-sm">
@@ -1218,9 +1370,10 @@ export default function App() {
             const target =
               checkoutContext.returnTab && checkoutContext.returnTab !== 'overview'
                 ? checkoutContext.returnTab
-                : user
+                : isAuthenticated
                 ? 'dashboard'
                 : 'overview';
+            trackCheckoutAbandoned(checkoutContext.itemName, checkoutContext.priceAud, 'error_return_home');
             setCheckoutContext(prev => ({ ...prev, isOpen: false }));
             setActiveTab(target);
           }}
@@ -1230,14 +1383,15 @@ export default function App() {
             itemName={checkoutContext.itemName}
             initialPlanType={checkoutContext.planType}
             returnTab={checkoutContext.returnTab}
-            user={user}
+            user={isAuthenticated ? user : null}
             onBack={() => {
               const target =
                 checkoutContext.returnTab && checkoutContext.returnTab !== 'overview'
                   ? checkoutContext.returnTab
-                  : user
+                  : isAuthenticated
                   ? 'dashboard'
                   : 'overview';
+              trackCheckoutAbandoned(checkoutContext.itemName, checkoutContext.priceAud, 'clicked_back');
               setCheckoutContext(prev => ({ ...prev, isOpen: false }));
               setActiveTab(target);
             }}
@@ -1245,7 +1399,15 @@ export default function App() {
               setAuthIntendedMessage('Sign in or create an account to continue to PayPal.');
               setIsAuthModalOpen(true);
             }}
-            onPaymentSuccess={(updatedFields, meta) => {
+            onPaymentSuccess={(updatedFields) => {
+              const txnId = `rc_${Date.now()}`;
+              trackPurchaseSuccess(
+                checkoutContext.exportId,
+                checkoutContext.itemName,
+                checkoutContext.priceAud,
+                txnId,
+                'paypal'
+              );
               setUser(prev => {
                 if (prev) return { ...prev, ...updatedFields };
                 return updatedFields as UserProfile;
@@ -1256,12 +1418,12 @@ export default function App() {
                   : 'dashboard';
               setCheckoutContext(prev => ({ ...prev, isOpen: false }));
               setActiveTab(target);
-              const modeDesc = meta?.isGuest ? 'Guest workspace unlocked.' : 'Entitlements updated.';
-              logActivity('Finance', 'Checkout Completed', `Completed checkout for ${checkoutContext.itemName}. ${modeDesc}`);
-              showToast(`${checkoutContext.itemName} activated! ${modeDesc}`, 'success');
+              logActivity('Finance', 'Checkout Completed', `Completed checkout for ${checkoutContext.itemName}. Entitlements updated.`);
+              showToast(`${checkoutContext.itemName} activated!`, 'success');
             }}
             onTrialStarted={async () => {
-              const fields = isGuestUser(user) ? getStoredGuestProfile() || {} : await fetchEntitlements();
+              trackTrialStarted('pro_planner', false);
+              const fields = await fetchEntitlements();
               setUser(prev => (prev ? { ...prev, ...fields } : (fields as UserProfile)));
               setCheckoutContext(prev => ({ ...prev, isOpen: false }));
               setActiveTab('dashboard');
@@ -1276,7 +1438,7 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={handleTabNavigation}
         kpis={kpis}
-        user={user}
+        user={isAuthenticated ? user : null}
         onOpenAuthModal={() => {
           setAuthIntendedMessage(undefined);
           setIsAuthModalOpen(true);
@@ -1299,7 +1461,7 @@ export default function App() {
         onSelectTheme={handleSelectTheme}
         isSaving={isSaving}
         lastSyncedTime={lastSyncedTime}
-        productsCount={products.length}
+        productsCount={isAuthenticated ? products.length : 0}
       />
 
       {/* Main Content Area */}
@@ -1308,7 +1470,7 @@ export default function App() {
           <LandingPageView
             kpis={kpis}
             currentTheme={currentTheme}
-            user={user}
+            user={isAuthenticated ? user : null}
             onNavigateTab={handleTabNavigation}
             onOpenAiOptimizer={handleOpenAiStrategist}
             onOpenUploadModal={() => handlePaidFeatureAction(() => setIsUploadModalOpen(true), 'Custom CSV SKU Range Import')}
@@ -1326,8 +1488,56 @@ export default function App() {
             onOpenAboutModal={() => setIsAboutModalOpen(true)}
           />
         </main>
+      ) : !authReady ? (
+        <main className="flex-1 flex items-center justify-center min-h-[60vh] px-4">
+          <div role="status" className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            Checking account session…
+          </div>
+        </main>
+      ) : !isAuthenticated ? (
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <div
+            className={`w-full max-w-lg rounded-3xl border p-8 text-center space-y-5 shadow-xl ${
+              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#111726] border-slate-800 text-slate-100'
+            }`}
+          >
+            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400">
+              <Lock className="w-6 h-6" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight">
+                Sign in to access your workspace
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Workspace screens remain completely blank with no preloaded SKUs, suppliers, purchase orders, or calendar slots until you sign in to your account.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => openAuthFlow({ intendedMessage: 'Sign in or create a free account to open your blank workspace.', pendingTab: activeTab })}
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Sign In or Create Account</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={`w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+                  isLight
+                    ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                    : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back to Home</span>
+              </button>
+            </div>
+          </div>
+        </main>
       ) : (
-        <div className="flex flex-1 min-h-[calc(100vh-4rem)] w-full">
+        <div key={user?.uid || 'signed-out'} className="flex flex-1 min-h-[calc(100vh-4rem)] w-full">
           <EnterpriseSidebar
             activeTab={activeTab}
             onSelectTab={handleTabNavigation}
@@ -1364,76 +1574,19 @@ export default function App() {
           <main className="flex-1 min-w-0 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 md:pb-8 space-y-5 sm:space-y-6">
           <ErrorBoundary
             variant="view"
-            resetKey={`${activeTab}-${selectedWeekNum}`}
-            onReturnHome={() => setActiveTab(user ? 'dashboard' : 'overview')}
-            returnHomeLabel={user ? 'Back to Dashboard' : 'Back to Home'}
+            resetKey={`${user?.uid || 'signed-out'}-${activeTab}-${selectedWeekNum}`}
+            onReturnHome={() => setActiveTab('dashboard')}
+            returnHomeLabel="Back to Dashboard"
           >
-          {isGuestUser(user) && (
-            <div className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
-              isLight
-                ? 'bg-indigo-50/90 border-indigo-200 text-indigo-950'
-                : 'bg-indigo-950/30 border-indigo-800/70 text-indigo-100'
-            }`}>
-              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <UserPlus className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 sm:mt-0" />
-                <div className="min-w-0">
-                  <span className="font-bold">Guest Workspace Active:</span>{' '}
-                  <span className="opacity-90">Your checkout entitlements are stored on this device. Create a free account anytime to sync across devices and save your 52-week plan to the cloud.</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthIntendedMessage('Create a free account to permanently save your guest purchases and workspace to the cloud.');
-                  setIsAuthModalOpen(true);
-                }}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Create Account to Save &amp; Sync</span>
-              </button>
-            </div>
-          )}
-
-          {isExamplePortfolio(products) && (
-            <div className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
-              isLight
-                ? 'bg-amber-50/90 border-amber-200 text-amber-950'
-                : 'bg-amber-950/30 border-amber-800/70 text-amber-100'
-            }`}>
-              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-                <div className="min-w-0">
-                  <span className="font-bold">Example Starter Range Active (Demo Data):</span>{' '}
-                  <span className="opacity-90">Showing 5 sample SKUs for preview calculations. Replace with your own CSV range or add SKUs anytime.</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-amber-100/60 dark:hover:bg-amber-900/40 whitespace-nowrap"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Import CSV</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearAllProducts}
-                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear Example Data</span>
-                </button>
-              </div>
-            </div>
-          )}
 
           {activeTab === 'scan-order' && (
             <StoreScanPoBuilderView
+              key={user?.uid || 'signed-out'}
               currentTheme={currentTheme}
               rangeProducts={products}
               showToast={showToast}
+              isAuthenticated={isAuthenticated}
+              userUid={user?.uid}
             />
           )}
 
@@ -1448,7 +1601,6 @@ export default function App() {
               onOpenWeekStudio={handleOpenWeekStudio}
               onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
               onOpenAddProductModal={triggerOpenAddSku}
-              onLoadExamplePortfolio={handleLoadExamplePortfolio}
               onAutoFormulatePlan={handleOpenAiStrategist}
               onOpenPromotionBuilderWithConfig={handleOpenPromotionBuilderPreloaded}
             />
@@ -1540,7 +1692,6 @@ export default function App() {
               onOpenAddProductModal={triggerOpenAddSku}
               onOpenCsvImportModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
               onOpenAutoBuildModal={() => handlePaidFeatureAction(handleAutoGeneratePlanFromRange, 'Auto-Build 52-Week Promo Plan')}
-              onLoadBenchmarkPortfolio={handleLoadExamplePortfolio}
               onNavigateTab={handleTabNavigation}
             />
           )}
@@ -1557,7 +1708,7 @@ export default function App() {
               }}
               onImportProducts={(newProducts) => {
                 setProducts(newProducts);
-                setCatalogs(prev => prev.map(c => c.id === activeCatalogId ? { ...c, products: newProducts, updatedAt: new Date().toISOString() } : c));
+                upsertActiveCatalogProducts(newProducts);
                 logActivity('Catalog', 'Loaded Products', `Imported ${newProducts.length} SKUs into active catalog.`);
               }}
               onAutoFixClashes={handleAutoFixClashes}
@@ -1597,7 +1748,7 @@ export default function App() {
                 onOpenEditRange={() => setIsEditRangeOpen(true)}
                 onOpenAddSku={triggerOpenAddSku}
                 onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-                onLoadExamplePortfolio={handleLoadExamplePortfolio}
+                onAutoGeneratePlan={handleAutoGeneratePlanFromRange}
                 currentTheme={currentTheme}
                 onSelectTheme={handleSelectTheme}
                 activeTab={activeTab}
@@ -1672,7 +1823,6 @@ export default function App() {
                 onClearAllProducts={handleClearAllProducts}
                 onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
                 onAutoGeneratePlanFromRange={handleAutoGeneratePlanFromRange}
-                onLoadExamplePortfolio={handleLoadExamplePortfolio}
                 openAddSkuTrigger={openAddSkuRequest}
                 onUnlockExport={handleOpenMicroCheckout}
                 onOpenPricingModal={() => {
@@ -1704,7 +1854,6 @@ export default function App() {
               onImportProducts={handleImportOnly}
               onAddSku={triggerOpenAddSku}
               onImportCsv={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-              onLoadExample={handleLoadExamplePortfolio}
               userProfile={user}
               currentTheme={currentTheme}
               onUnlockExport={handleOpenMicroCheckout}
@@ -1725,7 +1874,6 @@ export default function App() {
               onOpenWeekStudio={handleOpenWeekStudio}
               onAddSku={triggerOpenAddSku}
               onImportCsv={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-              onLoadExample={handleLoadExamplePortfolio}
             />
           )}
 
@@ -1754,7 +1902,6 @@ export default function App() {
               products={products}
               currentTheme={currentTheme}
               onAddSku={triggerOpenAddSku}
-              onLoadExample={handleLoadExamplePortfolio}
             />
           )}
 
@@ -1768,7 +1915,6 @@ export default function App() {
                 onSelectTab={handleTabNavigation}
                 onAddSku={triggerOpenAddSku}
                 onImportCsv={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-                onLoadExample={handleLoadExamplePortfolio}
               />
               <StepNavigationFooter
                 currentTab={activeTab}
@@ -1795,7 +1941,6 @@ export default function App() {
                 onSelectTab={handleTabNavigation}
                 onAddSku={triggerOpenAddSku}
                 onImportCsv={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-                onLoadExample={handleLoadExamplePortfolio}
               />
               <StepNavigationFooter
                 currentTab={activeTab}
@@ -1823,7 +1968,6 @@ export default function App() {
                 onSelectTab={handleTabNavigation}
                 onAddSku={triggerOpenAddSku}
                 onImportCsv={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-                onLoadExample={handleLoadExamplePortfolio}
                 onOpenPricingModal={() => {
                   setPaywallFeatureTriggered('Executive White-Label Export Packages');
                   setIsPricingModalOpen(true);
@@ -1893,26 +2037,30 @@ export default function App() {
       />
 
       {/* SKU Range Upload & Portfolio Analysis Modal */}
-      <SkuRangeUploadModal
-        isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
-        onImportAndGeneratePlan={handleImportAndGeneratePlan}
-        onImportOnly={handleImportOnly}
-        onOpenImportTutorial={() => {
-          setIsUploadModalOpen(false);
-          setIsImportTutorialOpen(true);
-        }}
-        currentTheme={currentTheme}
-      />
+      {isAuthenticated && (
+        <SkuRangeUploadModal
+          isOpen={isUploadModalOpen}
+          onClose={() => setIsUploadModalOpen(false)}
+          onImportAndGeneratePlan={handleImportAndGeneratePlan}
+          onImportOnly={handleImportOnly}
+          onOpenImportTutorial={() => {
+            setIsUploadModalOpen(false);
+            setIsImportTutorialOpen(true);
+          }}
+          currentTheme={currentTheme}
+        />
+      )}
 
       {/* AI Strategist Optimizer Modal */}
-      <AIStrategistModal
-        isOpen={isAiModalOpen}
-        onClose={() => setIsAiModalOpen(false)}
-        products={products}
-        currentPromotions={promotions}
-        onApplyGeneratedPlan={handleApplyAiStrategy}
-      />
+      {isAuthenticated && (
+        <AIStrategistModal
+          isOpen={isAiModalOpen}
+          onClose={() => setIsAiModalOpen(false)}
+          products={products}
+          currentPromotions={promotions}
+          onApplyGeneratedPlan={handleApplyAiStrategy}
+        />
+      )}
 
       {/* Theme & Color Schemes Explorer Modal */}
       <ThemeSelectorModal
@@ -1931,16 +2079,13 @@ export default function App() {
           setPendingTabAfterAuth(null);
         }}
         onSuccess={async (profile) => {
-          const guestSynced = await applyPendingGuestCheckoutToUser(profile.uid);
-          const hasSyncedGuest = Boolean(guestSynced && Object.keys(guestSynced).length > 0);
-          const mergedProfile = hasSyncedGuest && guestSynced ? { ...profile, ...guestSynced } : profile;
-          setUser(mergedProfile);
-          showToast(
-            hasSyncedGuest
-              ? `Welcome ${profile.displayName}! Your guest checkout entitlements have been synced.`
-              : `Welcome ${profile.displayName}! Signed in successfully.`,
-            'success'
-          );
+          const version = ++sessionVersionRef.current;
+          setUser(profile);
+          if (lastSyncedUidRef.current !== profile.uid || hydratedUidRef.current !== profile.uid) {
+            lastSyncedUidRef.current = profile.uid;
+            await loadSignedInAccountWorkspace(profile, version);
+          }
+          showToast(`Welcome ${profile.displayName}! Signed in successfully.`, 'success');
           if (pendingTabAfterAuth && pendingTabAfterAuth !== 'overview') {
             setActiveTab(pendingTabAfterAuth);
             setPendingTabAfterAuth(null);
@@ -1957,7 +2102,7 @@ export default function App() {
       <PricingPaywallModal
         isOpen={isPricingModalOpen}
         onClose={() => setIsPricingModalOpen(false)}
-        user={user}
+        user={isAuthenticated ? user : null}
         onUpgradeSuccess={(updatedProfile) => {
           setUser(updatedProfile);
           showToast(`Account updated to ${updatedProfile.subscriptionTier === 'starter_plan' ? 'Starter Plan' : updatedProfile.subscriptionTier === 'pro_planner' ? 'Growth Plan' : 'Enterprise Tier'}!`, 'success');
@@ -1983,8 +2128,8 @@ export default function App() {
         isOpen={isEnterpriseQuoteOpen}
         onClose={() => setIsEnterpriseQuoteOpen(false)}
         currentTheme={currentTheme}
-        defaultEmail={user?.email || ''}
-        defaultCompany={user?.companyName || ''}
+        defaultEmail={isAuthenticated ? user?.email || '' : ''}
+        defaultCompany={isAuthenticated ? user?.companyName || '' : ''}
         onSubmitQuote={(payload) => {
           logActivity('CRM', 'Requested Enterprise Quote', `Enterprise Custom Quote requested for ${payload.companyName} (${payload.brandCount}, ${payload.estimatedSkus}).`);
           showToast(`Enterprise Custom Quote request logged for ${payload.companyName}. We'll reach out within 1 business day.`, 'success');
@@ -1992,30 +2137,32 @@ export default function App() {
       />
 
       {/* Retail Trading Terms & Scan Rebates Builder Modal */}
-      <TradingTermsModal
-        isOpen={isTradingTermsModalOpen}
-        onClose={() => {
-          setIsTradingTermsModalOpen(false);
-          setActiveTradingTermsEditing(null);
-          setPreselectedAccountForTerms(undefined);
-        }}
-        terms={activeTradingTermsEditing}
-        existingTerms={activeTradingTermsEditing}
-        onSaveTerms={handleSaveTradingTerms}
-        onSaveTradingTerms={handleSaveTradingTerms}
-        products={products}
-        accounts={accounts}
-        preselectedAccount={preselectedAccountForTerms}
-        currentTheme={currentTheme}
-        showToast={showToast}
-      />
+      {isAuthenticated && (
+        <TradingTermsModal
+          isOpen={isTradingTermsModalOpen}
+          onClose={() => {
+            setIsTradingTermsModalOpen(false);
+            setActiveTradingTermsEditing(null);
+            setPreselectedAccountForTerms(undefined);
+          }}
+          terms={activeTradingTermsEditing}
+          existingTerms={activeTradingTermsEditing}
+          onSaveTerms={handleSaveTradingTerms}
+          onSaveTradingTerms={handleSaveTradingTerms}
+          products={products}
+          accounts={accounts}
+          preselectedAccount={preselectedAccountForTerms}
+          currentTheme={currentTheme}
+          showToast={showToast}
+        />
+      )}
 
       {/* About Company & Mission Showcase Modal */}
       <AboutCompanyModal
         isOpen={isAboutModalOpen}
         onClose={() => setIsAboutModalOpen(false)}
         currentTheme={currentTheme}
-        userProfile={user}
+        userProfile={isAuthenticated ? user : null}
         onOpenFreeTrial={() => {
           setIsAboutModalOpen(false);
           setIsPricingModalOpen(true);
@@ -2033,8 +2180,8 @@ export default function App() {
         currentTheme={currentTheme}
       />
 
-      {/* Persistent Left & Right Floating Step Navigation Paddles (Workspace step views only) */}
-      {activeTab !== 'overview' && (
+      {/* Persistent Left & Right Floating Step Navigation Paddles (Authenticated workspace step views only) */}
+      {isAuthenticated && activeTab !== 'overview' && (
         <FloatingStepNavPaddles
           currentTab={activeTab}
           onSelectTab={handleTabNavigation}
@@ -2043,38 +2190,42 @@ export default function App() {
       )}
 
       {/* SKU & Inventory Stock Manager Modal */}
-      <SkuInventoryManagerModal
-        isOpen={isInventoryManagerOpen}
-        onClose={() => setIsInventoryManagerOpen(false)}
-        products={products}
-        promotions={promotions}
-        onUpdateProducts={handleUpdateProductsInventory}
-        onOpenAddSku={() => {
-          setIsInventoryManagerOpen(false);
-          triggerOpenAddSku();
-        }}
-        onOpenEditRange={() => {
-          setIsInventoryManagerOpen(false);
-          setIsEditRangeOpen(true);
-        }}
-        currentTheme={currentTheme}
-      />
+      {isAuthenticated && (
+        <SkuInventoryManagerModal
+          isOpen={isInventoryManagerOpen}
+          onClose={() => setIsInventoryManagerOpen(false)}
+          products={products}
+          promotions={promotions}
+          onUpdateProducts={handleUpdateProductsInventory}
+          onOpenAddSku={() => {
+            setIsInventoryManagerOpen(false);
+            triggerOpenAddSku();
+          }}
+          onOpenEditRange={() => {
+            setIsInventoryManagerOpen(false);
+            setIsEditRangeOpen(true);
+          }}
+          currentTheme={currentTheme}
+        />
+      )}
 
       {/* Product Range Specs & Pricing Editor Modal */}
-      <ProductRangeEditorModal
-        isOpen={isEditRangeOpen}
-        onClose={() => setIsEditRangeOpen(false)}
-        products={products}
-        onSaveProducts={handleSaveRangeProducts}
-        onOpenInventoryManager={() => {
-          setIsEditRangeOpen(false);
-          setIsInventoryManagerOpen(true);
-        }}
-        currentTheme={currentTheme}
-      />
+      {isAuthenticated && (
+        <ProductRangeEditorModal
+          isOpen={isEditRangeOpen}
+          onClose={() => setIsEditRangeOpen(false)}
+          products={products}
+          onSaveProducts={handleSaveRangeProducts}
+          onOpenInventoryManager={() => {
+            setIsEditRangeOpen(false);
+            setIsInventoryManagerOpen(true);
+          }}
+          currentTheme={currentTheme}
+        />
+      )}
 
-      {/* Single Mobile Workspace Navigation Bar */}
-      {activeTab !== 'overview' && (
+      {/* Single Mobile Workspace Navigation Bar (Authenticated users only) */}
+      {isAuthenticated && activeTab !== 'overview' && (
         <nav
           aria-label="Workspace Mobile Navigation"
           className={`no-print fixed bottom-0 inset-x-0 z-40 md:hidden border-t h-16 px-1.5 grid grid-cols-5 items-center backdrop-blur-md ${

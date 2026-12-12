@@ -25,9 +25,9 @@ export const SubscriptionPanel: React.FC<Props> = ({ user, onStartCheckout, onRe
     return (
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 text-slate-900 dark:text-slate-100">
         <div>
-          <h3 className="text-lg font-black">Guest Mode · Cloud Account &amp; Trial</h3>
+          <h3 className="text-lg font-black">Sign In Required · Cloud Account &amp; Trial</h3>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            You can explore every RangeCraft page and build catalogs or POs on this device. Sign in or create a free account to sync your local work to the cloud, start a 14-day Growth trial, or manage billing.
+            You are not signed in. Workspace pages remain blank with no retained or sample data until you sign in or create an account to save catalogs, build POs, or start a 14-day Growth trial.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -43,7 +43,7 @@ export const SubscriptionPanel: React.FC<Props> = ({ user, onStartCheckout, onRe
             onClick={() => onRequireAuth?.({ isTrialIntent: false })}
             className="min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
           >
-            Sign In to Sync Data
+            Sign In to Open Workspace
           </button>
         </div>
       </div>

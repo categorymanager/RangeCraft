@@ -38,7 +38,6 @@ interface AnalyticsViewProps {
   onSelectTab?: (tab: AppTab) => void;
   onAddSku?: () => void;
   onImportCsv?: () => void;
-  onLoadExample?: () => void;
 }
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
@@ -49,7 +48,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   onSelectTab,
   onAddSku,
   onImportCsv,
-  onLoadExample,
 }) => {
   const [chartQuarter, setChartQuarter] = useState<'ALL' | 'Q1' | 'Q2' | 'Q3' | 'Q4'>('ALL');
 
@@ -160,7 +158,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           currentTheme={currentTheme}
           onAddSku={onAddSku}
           onImportCsv={onImportCsv}
-          onLoadExample={onLoadExample}
           compact
         />
       )}

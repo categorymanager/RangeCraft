@@ -67,11 +67,11 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
   const [channelId, setChannelId] = useState<string>(GENERIC_CHANNELS[0].id);
   const [targetWeek, setTargetWeek] = useState<number>(selectedWeekNum || 1);
 
-  // Ad-hoc scratch SKU values if catalog is empty so user can still simulate immediately
-  const [scratchName, setScratchName] = useState('Choc Protein Bar 200g');
-  const [scratchRrp, setScratchRrp] = useState<number>(8.5);
-  const [scratchCost, setScratchCost] = useState<number>(3.3);
-  const [scratchWeeklyUnits, setScratchWeeklyUnits] = useState<number>(400);
+  // Blank ad-hoc scenario fields when catalog is empty (zero mock data)
+  const [scratchName, setScratchName] = useState('');
+  const [scratchRrp, setScratchRrp] = useState<number>(0);
+  const [scratchCost, setScratchCost] = useState<number>(0);
+  const [scratchWeeklyUnits, setScratchWeeklyUnits] = useState<number>(0);
   const [scratchStockLevel, setScratchStockLevel] = useState<string>('');
 
   // Quick inline inventory editor for active catalog SKU
@@ -116,14 +116,14 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
     const parsedScratchStock = normalizeOptionalStock(scratchStockLevel);
     return {
       sku: 'SCENARIO-SKU',
-      name: scratchName || 'Custom SKU',
-      category: 'Grocery & FMCG',
-      subcategory: 'Core Range',
-      rrp: Math.max(0.5, scratchRrp),
-      cost: Math.max(0.1, scratchCost),
+      name: scratchName.trim() || 'No SKU Selected',
+      category: '',
+      subcategory: '',
+      rrp: Math.max(0, scratchRrp),
+      cost: Math.max(0, scratchCost),
       marginPercent:
-        scratchRrp > 0 ? Number((((scratchRrp - scratchCost) / scratchRrp) * 100).toFixed(1)) : 40,
-      weeklyUnitsBaseline: Math.max(10, scratchWeeklyUnits),
+        scratchRrp > 0 ? Number((((scratchRrp - scratchCost) / scratchRrp) * 100).toFixed(1)) : 0,
+      weeklyUnitsBaseline: Math.max(0, scratchWeeklyUnits),
       performanceTier: 'tier1_hero' as const,
       seasonalPeak: 'All Year',
       targetWeeks: [targetWeek],
@@ -156,22 +156,42 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
   // Live Waterfall & Forecast Engine (Case Deal reduces unit COGS before profit calculation)
   const calc = useMemo(() => {
+    if (activeProduct.rrp <= 0) {
+      return {
+        rrp: 0,
+        discountDollar: 0,
+        shelfPrice: 0,
+        unitsForecast: 0,
+        revenueForecast: 0,
+        caseDealUnitSavings: 0,
+        effectiveUnitCost: 0,
+        caseDealSavingsTotalAud: 0,
+        tradeSpendPerUnit: 0,
+        netProfitPerUnit: 0,
+        netMarginPct: 0,
+        projectedProfit: 0,
+        clashingWeeks: [] as WeekPromotion[],
+        approvalState: 'review' as const,
+        suggestedSafeDiscount: 20,
+      };
+    }
+
     const rrp = Math.max(0.01, activeProduct.rrp);
     const discountDollar = Number((rrp * (discountPercent / 100)).toFixed(2));
     const shelfPrice = Math.max(0.01, Number((rrp - discountDollar).toFixed(2)));
 
     const elasticityLift = 1 + (discountPercent / 100) * 2.1 * activeChannel.liftBonus;
     const unitsForecast = Math.max(
-      1,
-      Math.round((activeProduct.weeklyUnitsBaseline || 100) * elasticityLift)
+      0,
+      Math.round((activeProduct.weeklyUnitsBaseline || 0) * elasticityLift)
     );
     const revenueForecast = Number((unitsForecast * shelfPrice).toFixed(2));
 
     const caseDealUnitSavings = calculateCaseDealUnitSavings(activeProduct, caseDealType, caseDealValue);
-    const effectiveUnitCost = Number(Math.max(0.01, activeProduct.cost - caseDealUnitSavings).toFixed(2));
+    const effectiveUnitCost = Number(Math.max(0, activeProduct.cost - caseDealUnitSavings).toFixed(2));
     const caseDealSavingsTotalAud = Number((unitsForecast * caseDealUnitSavings).toFixed(2));
 
-    const tradeSpendPerUnit = Number((tradeSpendTotal / Math.max(1, unitsForecast)).toFixed(2));
+    const tradeSpendPerUnit = unitsForecast > 0 ? Number((tradeSpendTotal / unitsForecast).toFixed(2)) : 0;
     const totalUnitCostAndDeductions = Number(
       (effectiveUnitCost + scanRebatePerUnit + tradeSpendPerUnit + otherCostsPerUnit).toFixed(2)
     );
@@ -518,6 +538,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     </label>
                     <input
                       type="text"
+                      placeholder="Enter product name"
                       value={scratchName}
                       onChange={(e) => setScratchName(e.target.value)}
                       className={`w-full px-3 py-2 rounded-lg border text-sm ${
@@ -533,7 +554,9 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                       <input
                         type="number"
                         step="0.1"
-                        value={scratchRrp}
+                        min="0"
+                        placeholder="0.00"
+                        value={scratchRrp || ''}
                         onChange={(e) => setScratchRrp(Number(e.target.value) || 0)}
                         className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
                           isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
@@ -547,7 +570,9 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                       <input
                         type="number"
                         step="0.1"
-                        value={scratchCost}
+                        min="0"
+                        placeholder="0.00"
+                        value={scratchCost || ''}
                         onChange={(e) => setScratchCost(Number(e.target.value) || 0)}
                         className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
                           isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
@@ -561,7 +586,9 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                       <input
                         type="number"
                         step="10"
-                        value={scratchWeeklyUnits}
+                        min="0"
+                        placeholder="0"
+                        value={scratchWeeklyUnits || ''}
                         onChange={(e) => setScratchWeeklyUnits(Number(e.target.value) || 0)}
                         className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
                           isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'

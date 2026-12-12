@@ -1,0 +1,237 @@
+import type { Express, NextFunction, Request, Response } from 'express';
+import {
+  AUD_COMMERCIAL_OFFERS,
+  OG_IMAGE_PATH,
+  ROUTE_SEO_REGISTRY,
+  buildCanonicalPath,
+  buildLlmsTxt,
+  buildStructuredDataGraph,
+  resolveRouteFromLocation,
+  resolveServerOrigin,
+} from '../src/shared/seoRoutes';
+import { getGa4Config, getIpExclusionStatus } from './analyticsBridge';
+
+function escapeHtmlAttr(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeJsonForHtmlScript(obj: unknown): string {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+export function getOriginFromRequest(req: Request): string {
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  const forwardedHost = req.headers['x-forwarded-host'];
+  const hostHeader = req.headers.host;
+
+  return resolveServerOrigin({
+    appUrl: process.env.APP_URL || process.env.VITE_APP_URL || null,
+    forwardedProto: Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto,
+    forwardedHost: Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost,
+    hostHeader,
+  });
+}
+
+export function injectRouteSeoIntoHtml(html: string, req: Request): string {
+  const origin = getOriginFromRequest(req);
+  const match = resolveRouteFromLocation({
+    pathname: req.path || '/',
+    search: req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '',
+  });
+  const route = match.entry;
+  const canonicalPath = match.canonicalPath || buildCanonicalPath(route.key, match.weekNumber);
+  const canonicalUrl = `${origin}${canonicalPath}`;
+  const ogImageUrl = `${origin}${OG_IMAGE_PATH}`;
+
+  const title = match.weekNumber ? `Week ${match.weekNumber} Studio | RangeCraft AU` : route.title;
+  const description = route.description;
+  const robotsContent = route.indexable
+    ? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+    : 'noindex, nofollow';
+
+  const gaConfig = getGa4Config();
+  const exclusion = getIpExclusionStatus(req);
+  const structuredData = buildStructuredDataGraph({
+    origin,
+    route,
+    canonicalUrl,
+    weekNumber: match.weekNumber,
+  });
+
+  const bootPayload = {
+    canonicalOrigin: origin,
+    analyticsBlocked: exclusion.isBlocked,
+    measurementId: gaConfig.measurementId,
+    clarityProjectId: gaConfig.clarityProjectId,
+    hasServerSecret: gaConfig.hasServerSecret,
+  };
+
+  const bootScript = `
+    <script id="rangecraft-boot">
+      window.__RANGECRAFT_BOOT__ = ${escapeJsonForHtmlScript(bootPayload)};
+      window.__RANGECRAFT_CANONICAL_ORIGIN__ = ${escapeJsonForHtmlScript(origin)};
+      window['ga-disable-' + ${escapeJsonForHtmlScript(gaConfig.measurementId)}] = ${exclusion.isBlocked ? 'true' : 'false'};
+      window['ga-disable-G-VBHXZT3CNY'] = ${exclusion.isBlocked ? 'true' : 'false'};
+    </script>`;
+
+  const headInjections = `
+    <title>${escapeHtmlAttr(title)}</title>
+    <meta name="description" content="${escapeHtmlAttr(description)}" />
+    <meta name="keywords" content="${escapeHtmlAttr(route.keywords.join(', '))}" />
+    <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />
+    <link rel="alternate" type="text/plain" title="LLM Context" href="${escapeHtmlAttr(`${origin}/llms.txt`)}" />
+    <meta name="robots" content="${escapeHtmlAttr(robotsContent)}" />
+    <meta property="og:site_name" content="RangeCraft AU" />
+    <meta property="og:locale" content="en_AU" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />
+    <meta property="og:title" content="${escapeHtmlAttr(title)}" />
+    <meta property="og:description" content="${escapeHtmlAttr(description)}" />
+    <meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="RangeCraft AU — 52-Week Retail Promotional & Margin Planner" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="${escapeHtmlAttr(canonicalUrl)}" />
+    <meta name="twitter:title" content="${escapeHtmlAttr(title)}" />
+    <meta name="twitter:description" content="${escapeHtmlAttr(description)}" />
+    <meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />
+    <meta name="geo.region" content="AU-VIC" />
+    <meta name="geo.placename" content="Melbourne" />
+    <meta name="geo.position" content="-37.8136;144.9631" />
+    <meta name="ICBM" content="-37.8136, 144.9631" />
+    <script id="rangecraft-jsonld" type="application/ld+json">${escapeJsonForHtmlScript(structuredData)}</script>`;
+
+  // Strip hardcoded static SEO tags from template head before injecting live route metadata
+  let cleaned = html
+    .replace(/<title>[\s\S]*?<\/title>/i, '')
+    .replace(/<meta[^>]+name=["'](?:description|keywords|robots|geo\.[^"']+|ICBM|twitter:[^"']+)["'][^>]*>\s*/gi, '')
+    .replace(/<meta[^>]+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
+    .replace(/<link[^>]+rel=["']canonical["'][^>]*>\s*/gi, '')
+    .replace(/<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
+
+  if (cleaned.includes('<!-- Google tag (gtag.js) -->')) {
+    cleaned = cleaned.replace('<!-- Google tag (gtag.js) -->', `${bootScript}\n    <!-- Google tag (gtag.js) -->`);
+  } else if (cleaned.includes('</head>')) {
+    cleaned = cleaned.replace('</head>', `${bootScript}\n  </head>`);
+  }
+
+  if (cleaned.includes('</head>')) {
+    cleaned = cleaned.replace('</head>', `${headInjections}\n  </head>`);
+  }
+  return cleaned;
+}
+
+export function registerDiscoveryAndRedirectRoutes(app: Express): void {
+  // 1. Dynamic robots.txt
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = getOriginFromRequest(req);
+    const body = [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /api/',
+      'Disallow: /activity-log',
+      '',
+      `Sitemap: ${origin}/sitemap.xml`,
+      `# AI / LLM Discovery Manifest: ${origin}/llms.txt`,
+      `# Extended AI Context: ${origin}/llms-full.txt`,
+    ].join('\n');
+
+    res.type('text/plain; charset=utf-8').send(body + '\n');
+  });
+
+  // 2. Dynamic XML sitemap reflecting all clean path routes & checkout offers
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const origin = getOriginFromRequest(req);
+    const today = new Date().toISOString().slice(0, 10);
+
+    const routeUrls = ROUTE_SEO_REGISTRY.filter((r) => r.indexable).map((r) => ({
+      loc: `${origin}${r.path}`,
+      lastmod: today,
+      changefreq: r.changefreq,
+      priority: r.sitemapPriority,
+    }));
+
+    const offerUrls = AUD_COMMERCIAL_OFFERS.slice(0, 5).map((offer) => ({
+      loc: `${origin}/checkout${offer.checkoutQuery}`.replace(/&/g, '&amp;'),
+      lastmod: today,
+      changefreq: 'weekly',
+      priority: '0.7',
+    }));
+
+    const urlNodes = [...routeUrls, ...offerUrls]
+      .map(
+        (u) => `  <url>
+    <loc>${escapeHtmlAttr(u.loc)}</loc>
+    <lastmod>${u.lastmod}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+      )
+      .join('\n');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlNodes}
+</urlset>
+`;
+    res.type('application/xml; charset=utf-8').send(xml);
+  });
+
+  // 3. Machine-readable LLM discovery files (/llms.txt & /llms-full.txt)
+  app.get('/llms.txt', (req: Request, res: Response) => {
+    const origin = getOriginFromRequest(req);
+    res.type('text/markdown; charset=utf-8').send(buildLlmsTxt(origin, false));
+  });
+
+  app.get('/llms-full.txt', (req: Request, res: Response) => {
+    const origin = getOriginFromRequest(req);
+    res.type('text/markdown; charset=utf-8').send(buildLlmsTxt(origin, true));
+  });
+
+  // 4. Auto-redirect middleware for outdated slugs, aliases, uppercase paths, or trailing slashes
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const reqPath = req.path || '/';
+
+    // Skip API calls, asset files, Vite internals, and discovery files
+    if (
+      reqPath.startsWith('/api/') ||
+      reqPath.startsWith('/assets/') ||
+      reqPath.startsWith('/src/') ||
+      reqPath.startsWith('/@') ||
+      reqPath.startsWith('/node_modules/') ||
+      reqPath === '/favicon.ico' ||
+      reqPath === '/robots.txt' ||
+      reqPath === '/sitemap.xml' ||
+      reqPath === '/llms.txt' ||
+      reqPath === '/llms-full.txt' ||
+      /\.[a-z0-9]{1,8}$/i.test(reqPath)
+    ) {
+      return next();
+    }
+
+    const match = resolveRouteFromLocation({
+      pathname: reqPath,
+      search: req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '',
+    });
+
+    if (match.shouldRedirect && match.canonicalPath && match.canonicalPath !== reqPath) {
+      const queryIdx = req.url.indexOf('?');
+      const querySuffix = queryIdx >= 0 ? req.url.slice(queryIdx) : '';
+      return res.redirect(301, `${match.canonicalPath}${querySuffix}`);
+    }
+
+    return next();
+  });
+}

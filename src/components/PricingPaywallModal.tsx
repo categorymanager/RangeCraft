@@ -79,7 +79,7 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
       return;
     }
 
-    if (tier === 'pro_planner' && trialEligible && (!user || user.uid === 'guest-local')) {
+    if (tier === 'pro_planner' && trialEligible && !user) {
       onClose();
       onRequireAuth(true);
       return;

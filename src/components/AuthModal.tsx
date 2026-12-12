@@ -44,7 +44,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   onSuccess,
   currentTheme,
-  initialMode = 'signup',
+  initialMode = 'login',
   intendedActionMessage,
 }) => {
   const isLight = currentTheme.includes('light');
@@ -82,6 +82,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setMode(initialMode);
       setError(null);
       setResetSent(false);
+      setEmail('');
+      setPassword('');
+      setDisplayName('');
       const cached = getCachedAuthProviderCapabilities();
       if (cached) {
         setCapabilities(cached);
@@ -91,6 +94,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setCheckingProviders(true);
         void loadProviderCapabilities(false);
       }
+    } else {
+      setEmail('');
+      setPassword('');
+      setDisplayName('');
+      setError(null);
+      setResetSent(false);
     }
   }, [isOpen, initialMode]);
 
@@ -122,7 +131,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         email: result.user.email,
         displayName: result.user.displayName,
       });
-      localStorage.setItem('rangecraft_auth_user', JSON.stringify(profile));
       onSuccess(profile);
       onClose();
     } catch (err: any) {
@@ -130,7 +138,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setError(null);
         return;
       }
-      console.error('Google Sign In Error:', err);
       if (err instanceof AuthProviderUnavailableError) {
         setCapabilities(err.capabilities);
         const emailAvailable =
@@ -161,7 +168,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             ? 'This preview domain is not yet authorized for popup sign-in. Please use email & password below.'
             : 'This preview domain is not yet authorized for Google popup sign-in in Firebase Console.'
         );
+      } else if (err?.code === 'auth/account-exists-with-different-credential') {
+        setError('An account already exists with this email using a password. Please sign in with email and password below.');
       } else {
+        console.warn('Google Sign In notice:', err?.code || err?.message || err);
         setError(err?.message || 'Unable to sign in with Google right now. Please try again.');
       }
     } finally {
@@ -171,6 +181,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleSubmitEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (mode !== 'reset' && !password) {
+      setError('Please enter your password.');
+      return;
+    }
+    if (mode === 'signup' && password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
     setResetSent(false);
@@ -178,60 +202,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       await runAuthWithProviderGuard('emailPassword', async (verifiedAuth) => {
         if (mode === 'signup') {
-          if (!email.trim() || !password) {
-            throw new Error('Please enter your work email and a password.');
-          }
-          if (password.length < 6) {
-            throw new Error('Password must be at least 6 characters.');
-          }
           try {
-            const userCredential = await createUserWithEmailAndPassword(verifiedAuth, email.trim(), password);
+            const userCredential = await createUserWithEmailAndPassword(verifiedAuth, trimmedEmail, password);
             const profile = await syncUserProfile({
               uid: userCredential.user.uid,
-              email: userCredential.user.email || email.trim(),
-              displayName: displayName.trim() || userCredential.user.displayName || email.trim().split('@')[0],
+              email: userCredential.user.email || trimmedEmail,
+              displayName: displayName.trim() || userCredential.user.displayName || trimmedEmail.split('@')[0],
             });
-            localStorage.setItem('rangecraft_auth_user', JSON.stringify(profile));
             onSuccess(profile);
             onClose();
           } catch (firebaseErr: any) {
             if (firebaseErr?.code === 'auth/email-already-in-use') {
-              const loginCred = await signInWithEmailAndPassword(verifiedAuth, email.trim(), password);
-              const profile = await syncUserProfile({
-                uid: loginCred.user.uid,
-                email: loginCred.user.email || email.trim(),
-                displayName: loginCred.user.displayName || displayName.trim() || email.trim().split('@')[0],
-              });
-              localStorage.setItem('rangecraft_auth_user', JSON.stringify(profile));
-              onSuccess(profile);
-              onClose();
+              setMode('login');
+              setPassword('');
+              setError(
+                'An account already exists for this email. Enter your password to sign in, use "Forgot password?", or click "Continue with Google".'
+              );
               return;
             }
             throw firebaseErr;
           }
         } else if (mode === 'login') {
-          if (!email.trim() || !password) {
-            throw new Error('Please enter your email and password.');
-          }
-          const userCredential = await signInWithEmailAndPassword(verifiedAuth, email.trim(), password);
+          const userCredential = await signInWithEmailAndPassword(verifiedAuth, trimmedEmail, password);
           const profile = await syncUserProfile({
             uid: userCredential.user.uid,
-            email: userCredential.user.email || email.trim(),
-            displayName: userCredential.user.displayName || email.trim().split('@')[0],
+            email: userCredential.user.email || trimmedEmail,
+            displayName: userCredential.user.displayName || trimmedEmail.split('@')[0],
           });
-          localStorage.setItem('rangecraft_auth_user', JSON.stringify(profile));
           onSuccess(profile);
           onClose();
         } else if (mode === 'reset') {
-          if (!email.trim()) {
-            throw new Error('Please enter your work email to receive a reset link.');
-          }
-          await sendPasswordResetEmail(verifiedAuth, email.trim());
+          await sendPasswordResetEmail(verifiedAuth, trimmedEmail);
           setResetSent(true);
         }
       });
     } catch (err: any) {
-      console.error('Auth Error:', err);
       if (err instanceof AuthProviderUnavailableError) {
         setCapabilities(err.capabilities);
         const googleAvailable = err.capabilities.google.supported && err.capabilities.google.enabled;
@@ -257,24 +262,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
 
-      let msg = err?.message || 'Authentication error. Please check your details and try again.';
+      const code = String(err?.code || '');
+      let msg = 'Authentication could not be completed. Please check your details and try again.';
       if (
-        err?.code === 'auth/user-not-found' ||
-        err?.code === 'auth/wrong-password' ||
-        err?.code === 'auth/invalid-credential'
+        code === 'auth/user-not-found' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/invalid-credential'
       ) {
-        msg = 'Invalid email or password. Double-check your credentials or create a new account.';
-      } else if (err?.code === 'auth/invalid-email') {
+        msg = isGoogleEnabled
+          ? 'Incorrect email or password, or this account uses Google Sign-In. Try "Continue with Google", click "Forgot password?", or create a new account.'
+          : 'Incorrect email or password. Double-check your details, click "Forgot password?", or create a new account.';
+      } else if (code === 'auth/invalid-email') {
         msg = 'Please enter a valid email address.';
       } else if (
-        err?.code === 'auth/password-does-not-meet-requirements' ||
-        err?.code === 'auth/weak-password'
+        code === 'auth/password-does-not-meet-requirements' ||
+        code === 'auth/weak-password'
       ) {
-        msg = 'Password must be at least 6 characters and include an uppercase letter and a number.';
-      } else if (err?.code === 'auth/too-many-requests') {
+        msg = 'Password must be at least 6 characters and include stronger characters.';
+      } else if (code === 'auth/too-many-requests') {
         msg = 'Too many attempts. Please wait a moment or reset your password.';
-      } else if (err?.code === 'auth/network-request-failed') {
+      } else if (code === 'auth/user-disabled') {
+        msg = 'This account has been disabled. Contact support for assistance.';
+      } else if (code === 'auth/network-request-failed') {
         msg = 'Network error while connecting to authentication service. Check your connection and try again.';
+      } else {
+        console.warn('Auth notice:', code || err?.message || err);
+        if (err?.message) msg = err.message;
       }
       setError(msg);
     } finally {
@@ -330,9 +343,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Error Banner */}
           {error && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-300 text-xs font-medium flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
-              <span>{error}</span>
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-300 text-xs font-medium space-y-2">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
+                <span>{error}</span>
+              </div>
+              {mode === 'login' && isEmailPasswordEnabled && (
+                <div className="flex flex-wrap items-center gap-3 pl-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('reset');
+                      setError(null);
+                    }}
+                    className="font-semibold underline hover:no-underline cursor-pointer"
+                  >
+                    Reset password
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signup');
+                      setError(null);
+                    }}
+                    className="font-semibold underline hover:no-underline cursor-pointer"
+                  >
+                    Create new account
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

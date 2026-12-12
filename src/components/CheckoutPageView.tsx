@@ -5,7 +5,6 @@ import { AI_TOPUP_PACK, PRICING_PLANS } from '../lib/firebase';
 import { ONE_OFF_SERVICES } from '../data/services';
 import {
   buyWithPayPal,
-  executeGuestCheckout,
   isGuestUser,
   paymentsEnabled,
   startFreeTrial,
@@ -42,8 +41,8 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [accepted, setAccepted] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [pendingAction, setPendingAction] = useState<'pay' | 'trial' | null>(null);
+  const [paypalConfirmed, setPaypalConfirmed] = useState(false);
+  const [paypalTxnRef, setPaypalTxnRef] = useState('PP-ORD-' + Math.floor(100000 + Math.random() * 900000));
 
   const planKey =
     initialPlanType === 'starter_subscription'
@@ -82,59 +81,37 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
 
   const resolvedProductId = initialPlanType === 'ai_topup' ? AI_TOPUP_PACK.id : exportId;
 
-  const executePay = (forceGuest = false) =>
+  const executePay = () =>
     run(async () => {
-      const useGuest = forceGuest || !user || isGuestUser(user);
-      if (useGuest) {
-        const res = executeGuestCheckout({
-          planKey,
-          productId: planKey ? undefined : resolvedProductId,
-          isTrial: false,
-        });
-        onPaymentSuccess?.(res.profile, name, true);
-        return;
-      }
-
       const fields = planKey
-        ? await subscribeWithPayPal(planKey)
-        : await buyWithPayPal(resolvedProductId);
+        ? await subscribeWithPayPal(planKey, paypalTxnRef)
+        : await buyWithPayPal(resolvedProductId, paypalTxnRef);
       onPaymentSuccess?.(fields, name, false);
     });
 
-  const executeTrial = (forceGuest = false) =>
+  const executeTrial = () =>
     run(async () => {
-      const useGuest = forceGuest || !user || isGuestUser(user);
-      if (useGuest) {
-        const res = executeGuestCheckout({
-          planKey: 'pro_planner',
-          isTrial: true,
-        });
-        onPaymentSuccess?.(res.profile, name, true);
-        return;
-      }
-
       await startFreeTrial();
       onTrialStarted();
     });
 
-  // Client-side verification middleware: prompt Sign-In modal overlay if unauthenticated
+  // Require real account sign-in before executing payment or starting a trial
   const verifyAndExecute = (actionKind: 'pay' | 'trial') => {
-    if (!user) {
-      setPendingAction(actionKind);
-      setShowAuthModal(true);
+    if (!user || isGuestUser(user)) {
+      onRequireAuth(actionKind === 'trial');
       return;
     }
     if (actionKind === 'pay') {
-      void executePay(isGuestUser(user));
+      void executePay();
     } else {
-      void executeTrial(isGuestUser(user));
+      void executeTrial();
     }
   };
 
   const pay = () => verifyAndExecute('pay');
   const trial = () => verifyAndExecute('trial');
 
-  const isGuestSession = !user || isGuestUser(user);
+  const isSignedOut = !user || isGuestUser(user);
 
   return (
     <main className="min-h-[70vh] bg-slate-50 px-4 py-8 relative">
@@ -162,24 +139,55 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
             </p>
           </div>
 
-          <label className="flex items-start gap-2 text-sm text-slate-600 pt-2">
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
+              {error}
+            </div>
+          )}
+
+          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-2.5 text-xs text-amber-900">
+            <p className="font-bold flex items-center gap-1.5">
+              <span>🔒 PayPal Payment Approval &amp; Verification</span>
+            </p>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={paypalConfirmed}
+                onChange={(e) => setPaypalConfirmed(e.target.checked)}
+                className="mt-0.5 shrink-0"
+              />
+              <span>I confirm I have authorized and completed this payment in PayPal.</span>
+            </label>
+            <div>
+              <label className="block font-medium text-[11px] mb-1 text-amber-800">PayPal Order / Transaction Reference</label>
+              <input
+                type="text"
+                value={paypalTxnRef}
+                onChange={(e) => setPaypalTxnRef(e.target.value)}
+                placeholder="e.g. PP-5X982104"
+                className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-mono text-slate-900"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-start gap-2 text-sm text-slate-600 pt-1">
             <input
               type="checkbox"
               checked={accepted}
               onChange={(e) => setAccepted(e.target.checked)}
-              className="mt-1"
+              className="mt-1 shrink-0"
             />
-            I accept the terms of service and privacy policy.
+            <span>I accept the terms of service and privacy policy.</span>
           </label>
 
           {enabled !== false && (
             <button
               type="button"
               onClick={pay}
-              disabled={busy || !accepted || !enabled}
+              disabled={busy || !accepted || !paypalConfirmed || !paypalTxnRef.trim() || !enabled}
               className="w-full min-h-[48px] rounded-xl bg-[#FFC439] hover:bg-[#f4bc34] text-slate-900 font-bold disabled:opacity-50 cursor-pointer shadow-sm"
             >
-              {busy ? 'Please wait…' : planKey ? 'Subscribe with PayPal' : 'Pay with PayPal'}
+              {busy ? 'Please wait…' : planKey ? 'Verify & Subscribe with PayPal' : 'Verify & Pay with PayPal'}
             </button>
           )}
 
@@ -194,9 +202,9 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
             </button>
           )}
 
-          {isGuestSession && (
+          {isSignedOut && (
             <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-900 flex items-center justify-between gap-2">
-              <span>Checking out as guest. Create an account anytime to sync across devices.</span>
+              <span>Sign in or create a free account to complete checkout and unlock your workspace.</span>
               <button type="button" onClick={() => onRequireAuth(false)} className="font-bold underline cursor-pointer shrink-0">
                 Sign In
               </button>
@@ -215,63 +223,6 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
           )}
         </div>
       </div>
-
-      {/* Auth Verification & Sign-In Modal Overlay */}
-      {showAuthModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl space-y-4 text-slate-900 border border-slate-100">
-            <div className="space-y-1">
-              <h2 className="text-lg font-black tracking-tight">Please Sign-In to Secure Checkout</h2>
-              <p className="text-xs text-slate-500">
-                Sign in or create an account to save this purchase to your workspace, or continue as a guest and create an account afterwards.
-              </p>
-            </div>
-
-            <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const isTrial = pendingAction === 'trial';
-                  setShowAuthModal(false);
-                  setPendingAction(null);
-                  onRequireAuth(isTrial);
-                }}
-                className="w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer shadow-sm"
-              >
-                Sign In or Create Account
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const nextKind = pendingAction;
-                  setShowAuthModal(false);
-                  setPendingAction(null);
-                  if (nextKind === 'pay') {
-                    void executePay(true);
-                  } else if (nextKind === 'trial') {
-                    void executeTrial(true);
-                  }
-                }}
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer"
-              >
-                Continue as Guest &amp; Create Account Later
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAuthModal(false);
-                  setPendingAction(null);
-                }}
-                className="w-full py-2 text-xs text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 };

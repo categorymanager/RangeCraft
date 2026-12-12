@@ -27,7 +27,6 @@ interface ClashAuditViewProps {
   onSelectTab?: (tab: AppTab) => void;
   onAddSku?: () => void;
   onImportCsv?: () => void;
-  onLoadExample?: () => void;
 }
 
 export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
@@ -41,7 +40,6 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
   onSelectTab,
   onAddSku,
   onImportCsv,
-  onLoadExample,
 }) => {
   const [isReslotting, setIsReslotting] = React.useState(false);
   const [showRulesOnMobile, setShowRulesOnMobile] = React.useState(false);
@@ -275,7 +273,6 @@ export const ClashAuditView: React.FC<ClashAuditViewProps> = ({
           currentTheme={currentTheme}
           onAddSku={onAddSku}
           onImportCsv={onImportCsv}
-          onLoadExample={onLoadExample}
         />
       ) : allClashes.length > 0 ? (
         <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">

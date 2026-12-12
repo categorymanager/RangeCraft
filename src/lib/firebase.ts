@@ -13,12 +13,14 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   getDoc,
   getDocFromServer,
   setDoc,
   updateDoc,
   type Firestore,
+  type FirestoreSettings,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { UserProfile, SubscriptionTier, WeekPromotion, SkuCatalog } from '../types';
@@ -158,16 +160,32 @@ void ensureAuthInitialized();
 function createFirestoreInstance(): Firestore {
   if (firestoreInstance) return firestoreInstance;
   const verifiedApp = getVerifiedFirebaseApp();
-  firestoreInstance =
-    validatedDatabaseId === '(default)'
-      ? getFirestore(verifiedApp)
-      : getFirestore(verifiedApp, validatedDatabaseId);
+  const isBrowser = typeof window !== 'undefined';
+  const settings = {
+    ...(isBrowser ? { experimentalForceLongPolling: true, useFetchStreams: false } : {}),
+    ignoreUndefinedProperties: true,
+  } as FirestoreSettings;
+
+  try {
+    firestoreInstance =
+      validatedDatabaseId === '(default)'
+        ? initializeFirestore(verifiedApp, settings)
+        : initializeFirestore(verifiedApp, settings, validatedDatabaseId);
+  } catch {
+    firestoreInstance =
+      validatedDatabaseId === '(default)'
+        ? getFirestore(verifiedApp)
+        : getFirestore(verifiedApp, validatedDatabaseId);
+  }
   return firestoreInstance;
 }
 
 export const db: Firestore = createFirestoreInstance();
 
 export async function testConnection() {
+  if (typeof window === 'undefined') {
+    return;
+  }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
@@ -793,9 +811,6 @@ export async function syncUserProfile(
   try {
     await ensureAuthInitialized();
     if (!auth.currentUser || auth.currentUser.uid !== user.uid) {
-      try {
-        localStorage.setItem('rangecraft_auth_user', JSON.stringify(defaultProfile));
-      } catch {}
       return defaultProfile;
     }
 
@@ -854,10 +869,7 @@ export async function syncUserProfile(
     if (isPermissionDeniedError(err)) {
       throw err;
     }
-    console.warn('syncUserProfile fallback to local profile:', err);
-    try {
-      localStorage.setItem('rangecraft_auth_user', JSON.stringify(defaultProfile));
-    } catch {}
+    console.warn('syncUserProfile error:', err);
     return defaultProfile;
   }
 }
@@ -866,7 +878,6 @@ export async function saveUserProfileToCloud(profile: UserProfile): Promise<void
   const path = `users/${profile.uid}`;
   try {
     await ensureAuthInitialized();
-    localStorage.setItem('rangecraft_auth_user', JSON.stringify(profile));
     if (auth.currentUser && auth.currentUser.uid === profile.uid) {
       const userRef = doc(db, 'users', profile.uid);
       const snap = await getDoc(userRef);

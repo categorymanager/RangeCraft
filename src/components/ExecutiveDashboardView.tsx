@@ -40,7 +40,6 @@ interface ExecutiveDashboardViewProps {
   onOpenWeekStudio: (weekNum: number) => void;
   onOpenUploadModal: () => void;
   onOpenAddProductModal: () => void;
-  onLoadExamplePortfolio?: () => void;
   onAutoFormulatePlan: () => void;
   onOpenPromotionBuilderWithConfig?: (config: { sku: string; weekNumber?: number; discountPercent?: number }) => void;
 }
@@ -65,7 +64,6 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
   onOpenWeekStudio,
   onOpenUploadModal,
   onOpenAddProductModal,
-  onLoadExamplePortfolio,
   onAutoFormulatePlan,
   onOpenPromotionBuilderWithConfig,
 }) => {
@@ -464,20 +462,6 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 <span>Open Promotion Builder</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
-              {onLoadExamplePortfolio && (
-                <button
-                  type="button"
-                  onClick={onLoadExamplePortfolio}
-                  className={`min-h-[42px] px-4 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    isLight
-                      ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                      : 'bg-amber-950/30 border-amber-700/60 text-amber-200 hover:bg-amber-900/40'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Load Example Range</span>
-                </button>
-              )}
             </div>
           </div>
         </div>
