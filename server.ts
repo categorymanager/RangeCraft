@@ -10,6 +10,7 @@ import firebaseConfig from "./firebase-applet-config.json";
 import { autoReslotAndFixClashes, generateDefault52WeekPlan, generateOptimalScheduleWithPreferences } from "./src/utils/promoPlannerEngine";
 import { AUSTRALIAN_52_WEEKS } from "./src/data/calendarEvents";
 import { Product, WeekPromotion, SchedulePreferences, AiParsedConstraints } from "./src/types";
+import { registerPayPalRoutes } from "./server/paypal";
 import { registerAnalyticsRoutes, recordServerTelemetry } from "./server/analyticsBridge";
 import { injectRouteSeoIntoHtml, registerDiscoveryAndRedirectRoutes } from "./server/seoMiddleware";
 
@@ -26,9 +27,8 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-app.get("/api/paypal/config", (_req: Request, res: Response) => {
-  res.json({ enabled: false });
-});
+// Real PayPal billing: checkout, confirm, cancel, sync and the signed webhook.
+registerPayPalRoutes(app);
 
 // Server analytics (GA4 mp/collect + IP exclusion + site health) & SEO/GEO/LLM discovery
 registerAnalyticsRoutes(app);

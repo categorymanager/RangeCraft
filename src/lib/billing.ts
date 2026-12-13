@@ -53,7 +53,14 @@ export async function fetchEntitlements(): Promise<Partial<UserProfile>> {
   const path = `users/${user.uid}`;
   try {
     const userRef = doc(db, 'users', user.uid);
-    const snap = await getDoc(userRef);
+    let snap = await getDoc(userRef);
+    if (snap.exists() && snap.data()?.subscriptionStatus === 'cancelled' && snap.data()?.subscriptionTier !== 'free_trial') {
+      // Ends access if the paid period of a cancelled plan is over (server decides).
+      try {
+        const s = await authedPost('/api/paypal/sync', {});
+        if (s?.downgraded) snap = await getDoc(userRef);
+      } catch { /* keep going with what we have */ }
+    }
     if (!snap.exists()) {
       return resolveClientEntitlements({});
     }
@@ -92,72 +99,45 @@ export async function fetchEntitlements(): Promise<Partial<UserProfile>> {
   }
 }
 
+let paymentsEnabledCache: boolean | null = null;
 export async function paymentsEnabled(): Promise<boolean> {
-  return true;
+  if (paymentsEnabledCache !== null) return paymentsEnabledCache;
+  try {
+    const r = await fetch('/api/paypal/config');
+    const j = await r.json();
+    paymentsEnabledCache = Boolean(j?.enabled);
+  } catch {
+    paymentsEnabledCache = false;
+  }
+  return paymentsEnabledCache;
 }
 
-export async function subscribeWithPayPal(planKey: string, paypalTxnId?: string): Promise<Partial<UserProfile>> {
+async function authedPost(path: string, body: unknown): Promise<any> {
   await ensureAuthInitialized();
   const user = auth.currentUser;
   if (!user) throw new Error('Please sign in first.');
-  if (!paypalTxnId || !paypalTxnId.trim()) {
-    throw new Error('Please review and confirm your PayPal payment reference before activating.');
-  }
-  const path = `users/${user.uid}`;
-  const tier = planKey === 'starter_plan' ? 'starter_plan' : 'pro_planner';
-  const allowance = tier === 'starter_plan' ? 30 : 150;
-  const fields: Partial<UserProfile> = {
-    subscriptionTier: tier,
-    subscriptionStatus: 'active',
-    aiGenerationsRemaining: allowance,
-    aiMonthlyAllowance: allowance,
-    canExportPdf: true,
-    canAutoReslot: true,
-    maxSkusAllowed: tier === 'starter_plan' ? 150 : 1000,
-  };
-  try {
-    const userRef = doc(db, 'users', user.uid);
-    await updateDoc(userRef, fields);
-    return fields;
-  } catch (err) {
-    if (isPermissionDenied(err)) {
-      handleFirestoreError(err, OperationType.UPDATE, path);
-    }
-    throw err;
-  }
+  const token = await user.getIdToken();
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.error || 'Something went wrong. Please try again.');
+  return j;
 }
 
-export async function buyWithPayPal(productId: string, paypalTxnId?: string): Promise<Partial<UserProfile>> {
-  await ensureAuthInitialized();
-  const user = auth.currentUser;
-  if (!user) throw new Error('Please sign in first.');
-  if (!paypalTxnId || !paypalTxnId.trim()) {
-    throw new Error('Please review and confirm your PayPal payment reference before completing purchase.');
-  }
-  const path = `users/${user.uid}`;
-  try {
-    const userRef = doc(db, 'users', user.uid);
-    const snap = await getDoc(userRef);
+// Sends the buyer to PayPal. Nothing is granted here: the server confirms with PayPal after they come back.
+export async function subscribeWithPayPal(planKey: string): Promise<never> {
+  const j = await authedPost('/api/paypal/checkout', { planKey });
+  window.location.assign(j.approveUrl);
+  return new Promise<never>(() => {});
+}
 
-    if (productId === 'ai_topup_50') {
-      const currentTopUp = snap.exists() ? Number(snap.data()?.aiTopUpCredits ?? 0) : 0;
-      const nextTopUp = Math.min(100000, Math.max(0, currentTopUp) + 50);
-      const fields: Partial<UserProfile> = { aiTopUpCredits: nextTopUp };
-      await updateDoc(userRef, fields);
-      return fields;
-    }
-
-    const existing = (snap.exists() ? snap.data()?.unlockedExports : []) || [];
-    const updated = Array.from(new Set([...existing, productId])).slice(0, 100);
-    const fields = { unlockedExports: updated };
-    await updateDoc(userRef, fields);
-    return fields;
-  } catch (err) {
-    if (isPermissionDenied(err)) {
-      handleFirestoreError(err, OperationType.UPDATE, path);
-    }
-    throw err;
-  }
+export async function buyWithPayPal(productId: string): Promise<never> {
+  const j = await authedPost('/api/paypal/checkout', { productId });
+  window.location.assign(j.approveUrl);
+  return new Promise<never>(() => {});
 }
 
 export async function cancelSubscription(): Promise<void> {
@@ -172,6 +152,8 @@ export async function cancelSubscription(): Promise<void> {
     const snap = await getDoc(userRef);
     if (snap.exists() && snap.data()?.subscriptionStatus === 'trialing') {
       await updateDoc(userRef, { subscriptionStatus: 'cancelled' });
+    } else if (snap.exists() && snap.data()?.subscriptionTier !== 'free_trial') {
+      await authedPost('/api/paypal/cancel', {});
     }
   } catch (err) {
     if (isPermissionDenied(err)) {
@@ -256,5 +238,34 @@ export async function consumeClientAiRun(): Promise<number | null> {
 export type ReturnResult = { kind: 'success' | 'info'; message: string } | null;
 
 export async function handlePayPalReturn(): Promise<ReturnResult> {
-  return null;
+  const params = new URLSearchParams(window.location.search);
+  const flag = params.get('paypal');
+  const subscriptionId = params.get('subscription_id');
+  const orderId = params.get('paypal') === 'return' && params.get('kind') === 'order' ? params.get('token') : null;
+  if (!flag && !subscriptionId) return null;
+
+  const clean = () => {
+    const url = new URL(window.location.href);
+    ['paypal', 'kind', 'token', 'PayerID', 'subscription_id', 'ba_token'].forEach((k) => url.searchParams.delete(k));
+    window.history.replaceState({}, '', url.pathname + (url.search || '') + url.hash);
+  };
+
+  if (flag === 'cancel') {
+    clean();
+    return { kind: 'info', message: 'Payment cancelled. You have not been charged.' };
+  }
+  try {
+    const j = await authedPost('/api/paypal/confirm', subscriptionId ? { subscriptionId } : { orderId });
+    clean();
+    if (j.status === 'ACTIVE' || j.status === 'COMPLETED') {
+      return {
+        kind: 'success',
+        message: j.kind === 'subscription' ? 'Payment received. Your plan is now active.' : 'Payment received. Your purchase is unlocked.',
+      };
+    }
+    return { kind: 'info', message: 'PayPal is still processing your payment. Your plan will switch on automatically as soon as it clears.' };
+  } catch (e: any) {
+    clean();
+    return { kind: 'info', message: e?.message || 'We could not confirm your payment yet. If you were charged, it will appear automatically shortly; contact us if not.' };
+  }
 }

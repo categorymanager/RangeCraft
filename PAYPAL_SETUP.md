@@ -1,5 +1,7 @@
 # Going live with PayPal
 
+How it works now: the buyer is sent to PayPal, and only RangeCraft's server (never the browser) switches on a plan, export or AI credits, after PayPal confirms the money. Every payment is recorded in the Firestore `payments` collection, subscriptions in `billing`. Prices are held on the server (`server/paypal.ts`), so a buyer cannot change what they pay. Run `npx tsx tests/paypal.test.ts` to check the payment rules against a fake PayPal; it does not replace the sandbox checklist below.
+
 Use **sandbox** (test money) first. Never commit `.env` or paste your PayPal secret into a chat.
 
 1. **PayPal Business account.** At developer.paypal.com, open Apps & Credentials, choose Sandbox and create an app. Copy its Client ID and Secret.

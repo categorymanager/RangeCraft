@@ -41,8 +41,6 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [accepted, setAccepted] = useState(false);
-  const [paypalConfirmed, setPaypalConfirmed] = useState(false);
-  const [paypalTxnRef, setPaypalTxnRef] = useState('PP-ORD-' + Math.floor(100000 + Math.random() * 900000));
 
   const planKey =
     initialPlanType === 'starter_subscription'
@@ -83,10 +81,9 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
 
   const executePay = () =>
     run(async () => {
-      const fields = planKey
-        ? await subscribeWithPayPal(planKey, paypalTxnRef)
-        : await buyWithPayPal(resolvedProductId, paypalTxnRef);
-      onPaymentSuccess?.(fields, name, false);
+      // Sends the buyer to PayPal. The plan or purchase is switched on by our server once PayPal confirms the payment.
+      if (planKey) await subscribeWithPayPal(planKey);
+      else await buyWithPayPal(resolvedProductId);
     });
 
   const executeTrial = () =>
@@ -145,29 +142,11 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
             </div>
           )}
 
-          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-2.5 text-xs text-amber-900">
-            <p className="font-bold flex items-center gap-1.5">
-              <span>🔒 PayPal Payment Approval &amp; Verification</span>
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700">
+            <p className="font-bold">You will pay securely on PayPal.</p>
+            <p className="mt-1">
+              Click the button below and PayPal opens so you can approve the payment. When you return, your {planKey ? 'plan' : 'purchase'} switches on automatically. Prices include GST.
             </p>
-            <label className="flex items-start gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={paypalConfirmed}
-                onChange={(e) => setPaypalConfirmed(e.target.checked)}
-                className="mt-0.5 shrink-0"
-              />
-              <span>I confirm I have authorized and completed this payment in PayPal.</span>
-            </label>
-            <div>
-              <label className="block font-medium text-[11px] mb-1 text-amber-800">PayPal Order / Transaction Reference</label>
-              <input
-                type="text"
-                value={paypalTxnRef}
-                onChange={(e) => setPaypalTxnRef(e.target.value)}
-                placeholder="e.g. PP-5X982104"
-                className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-mono text-slate-900"
-              />
-            </div>
           </div>
 
           <label className="flex items-start gap-2 text-sm text-slate-600 pt-1">
@@ -184,10 +163,10 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
             <button
               type="button"
               onClick={pay}
-              disabled={busy || !accepted || !paypalConfirmed || !paypalTxnRef.trim() || !enabled}
+              disabled={busy || !accepted || !enabled}
               className="w-full min-h-[48px] rounded-xl bg-[#FFC439] hover:bg-[#f4bc34] text-slate-900 font-bold disabled:opacity-50 cursor-pointer shadow-sm"
             >
-              {busy ? 'Please wait…' : planKey ? 'Verify & Subscribe with PayPal' : 'Verify & Pay with PayPal'}
+              {busy ? 'Opening PayPal…' : planKey ? 'Subscribe with PayPal' : 'Pay with PayPal'}
             </button>
           )}
 

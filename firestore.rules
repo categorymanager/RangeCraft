@@ -217,53 +217,7 @@ service cloud.firestore {
             && incoming().subscriptionStatus == 'cancelled'
             && incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionStatus'])
           )
-          ||
-          // Action 6: Subscription activation / upgrade via PayPal / billing (tier-enforced limits)
-          (
-            incoming().subscriptionStatus == 'active'
-            && incoming().canExportPdf == true
-            && incoming().canAutoReslot == true
-            && (
-              (
-                incoming().subscriptionTier == 'starter_plan'
-                && incoming().aiMonthlyAllowance == 30
-                && incoming().aiGenerationsRemaining is number
-                && incoming().aiGenerationsRemaining >= 0
-                && incoming().aiGenerationsRemaining <= 30
-                && incoming().maxSkusAllowed == 150
-              )
-              ||
-              (
-                incoming().subscriptionTier == 'pro_planner'
-                && incoming().aiMonthlyAllowance == 150
-                && incoming().aiGenerationsRemaining is number
-                && incoming().aiGenerationsRemaining >= 0
-                && incoming().aiGenerationsRemaining <= 150
-                && incoming().maxSkusAllowed == 1000
-              )
-            )
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'subscriptionTier', 'subscriptionStatus', 'aiGenerationsRemaining',
-              'aiMonthlyAllowance', 'canExportPdf', 'canAutoReslot', 'maxSkusAllowed'
-            ])
-          )
-          ||
-          // Action 7: One-off purchase / unlock exports
-          (
-            'unlockedExports' in incoming()
-            && incoming().unlockedExports is list
-            && incoming().unlockedExports.size() <= 100
-            && incoming().diff(existing()).affectedKeys().hasOnly(['unlockedExports'])
-          )
-          ||
-          // Action 8: Purchase AI top-up credits (+50 per pack, capped at 100000)
-          (
-            incoming().aiTopUpCredits is number
-            && incoming().aiTopUpCredits >= 0
-            && incoming().aiTopUpCredits <= 100000
-            && incoming().aiTopUpCredits == (('aiTopUpCredits' in existing() ? existing().aiTopUpCredits : 0) + 50)
-            && incoming().diff(existing()).affectedKeys().hasOnly(['aiTopUpCredits'])
-          )
+          // Plan changes, export unlocks and top-ups are written only by the server after PayPal confirms payment.
         );
       allow delete: if false;
     }

@@ -3,7 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 
 // Uses only projectId; verifying Firebase ID tokens needs no IAM roles and works on Starter Tier.
-function adminApp() {
+export function adminApp() {
   return getApps().length ? getApp() : initializeApp({ projectId: firebaseConfig.projectId });
 }
 

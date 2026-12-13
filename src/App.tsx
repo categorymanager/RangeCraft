@@ -272,7 +272,7 @@ export default function App() {
 
     // Preserve PayPal redirect query tokens if present on load
     const currentParams = new URLSearchParams(window.location.search);
-    const hasPaypalReturn = currentParams.has('subscription_id') || currentParams.has('token') || currentParams.has('ba_token');
+    const hasPaypalReturn = currentParams.has('paypal') || currentParams.has('subscription_id') || currentParams.has('token') || currentParams.has('ba_token');
     const targetSearch = checkoutContext.isOpen
       ? buildCheckoutSearch()
       : hasPaypalReturn
