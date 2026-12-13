@@ -34,78 +34,36 @@ interface WorkspacePageHeroProps {
   children?: React.ReactNode;
 }
 
-const ACCENT_THEMES: Record<
+const ACCENT_STYLES: Record<
   HeroAccent,
   {
-    lightBg: string;
-    darkBg: string;
-    lightKicker: string;
-    darkKicker: string;
-    activeStepLight: string;
-    activeStepDark: string;
-    iconBoxLight: string;
-    iconBoxDark: string;
+    kicker: string;
+    iconBox: string;
   }
 > = {
   indigo: {
-    lightBg: 'bg-gradient-to-b from-indigo-50/95 via-white to-slate-50/70 border-indigo-200/80',
-    darkBg: 'bg-gradient-to-b from-[#131b3a] via-[#10162b] to-[#0d1222] border-indigo-900/50',
-    lightKicker: 'text-indigo-700',
-    darkKicker: 'text-indigo-300',
-    activeStepLight: 'bg-indigo-600 text-white border-indigo-600 shadow-xs',
-    activeStepDark: 'bg-indigo-500 text-white border-indigo-400 shadow-xs',
-    iconBoxLight: 'bg-indigo-100 text-indigo-700 border-indigo-200',
-    iconBoxDark: 'bg-indigo-950/70 text-indigo-300 border-indigo-800',
+    kicker: 'text-[var(--rc-accent-primary)]',
+    iconBox: 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] border-[var(--rc-border)]',
   },
   blue: {
-    lightBg: 'bg-gradient-to-b from-sky-50/95 via-white to-slate-50/70 border-sky-200/80',
-    darkBg: 'bg-gradient-to-b from-[#0e1e36] via-[#0f172a] to-[#0c1220] border-sky-900/50',
-    lightKicker: 'text-sky-700',
-    darkKicker: 'text-sky-300',
-    activeStepLight: 'bg-sky-600 text-white border-sky-600 shadow-xs',
-    activeStepDark: 'bg-sky-500 text-white border-sky-400 shadow-xs',
-    iconBoxLight: 'bg-sky-100 text-sky-700 border-sky-200',
-    iconBoxDark: 'bg-sky-950/70 text-sky-300 border-sky-800',
+    kicker: 'text-[var(--rc-accent-primary)]',
+    iconBox: 'bg-[var(--rc-tile-sky)] text-[var(--rc-tile-sky-ink)] border-[var(--rc-border)]',
   },
   emerald: {
-    lightBg: 'bg-gradient-to-b from-emerald-50/90 via-white to-slate-50/70 border-emerald-200/80',
-    darkBg: 'bg-gradient-to-b from-[#0b231d] via-[#0e1824] to-[#0c1220] border-emerald-900/50',
-    lightKicker: 'text-emerald-700',
-    darkKicker: 'text-emerald-300',
-    activeStepLight: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
-    activeStepDark: 'bg-emerald-500 text-white border-emerald-400 shadow-xs',
-    iconBoxLight: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    iconBoxDark: 'bg-emerald-950/70 text-emerald-300 border-emerald-800',
+    kicker: 'text-[var(--rc-bar-net)]',
+    iconBox: 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] border-[var(--rc-border)]',
   },
   amber: {
-    lightBg: 'bg-gradient-to-b from-amber-50/90 via-white to-slate-50/70 border-amber-200/80',
-    darkBg: 'bg-gradient-to-b from-[#251a0c] via-[#151824] to-[#0d1220] border-amber-900/50',
-    lightKicker: 'text-amber-700',
-    darkKicker: 'text-amber-300',
-    activeStepLight: 'bg-amber-600 text-white border-amber-600 shadow-xs',
-    activeStepDark: 'bg-amber-500 text-slate-950 border-amber-400 shadow-xs',
-    iconBoxLight: 'bg-amber-100 text-amber-700 border-amber-200',
-    iconBoxDark: 'bg-amber-950/70 text-amber-300 border-amber-800',
+    kicker: 'text-[var(--rc-tile-yellow-ink)]',
+    iconBox: 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] border-[var(--rc-border)]',
   },
   rose: {
-    lightBg: 'bg-gradient-to-b from-rose-50/90 via-white to-slate-50/70 border-rose-200/80',
-    darkBg: 'bg-gradient-to-b from-[#28121b] via-[#151624] to-[#0d1220] border-rose-900/50',
-    lightKicker: 'text-rose-700',
-    darkKicker: 'text-rose-300',
-    activeStepLight: 'bg-rose-600 text-white border-rose-600 shadow-xs',
-    activeStepDark: 'bg-rose-500 text-white border-rose-400 shadow-xs',
-    iconBoxLight: 'bg-rose-100 text-rose-700 border-rose-200',
-    iconBoxDark: 'bg-rose-950/70 text-rose-300 border-rose-800',
+    kicker: 'text-[var(--rc-bar-discount)]',
+    iconBox: 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)] border-[var(--rc-border)]',
   },
   violet: {
-    lightBg: 'bg-gradient-to-b from-violet-50/90 via-white to-slate-50/70 border-violet-200/80',
-    darkBg: 'bg-gradient-to-b from-[#1d1436] via-[#121629] to-[#0d1220] border-violet-900/50',
-    lightKicker: 'text-violet-700',
-    darkKicker: 'text-violet-300',
-    activeStepLight: 'bg-violet-600 text-white border-violet-600 shadow-xs',
-    activeStepDark: 'bg-violet-500 text-white border-violet-400 shadow-xs',
-    iconBoxLight: 'bg-violet-100 text-violet-700 border-violet-200',
-    iconBoxDark: 'bg-violet-950/70 text-violet-300 border-violet-800',
+    kicker: 'text-[var(--rc-accent-primary)]',
+    iconBox: 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] border-[var(--rc-border)]',
   },
 };
 
@@ -124,15 +82,13 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
   actions,
   children,
 }) => {
-  const isLight = !String(currentTheme).includes('dark');
-  const palette = ACCENT_THEMES[accent] || ACCENT_THEMES.indigo;
+  const palette = ACCENT_STYLES[accent] || ACCENT_STYLES.indigo;
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
     <section
-      className={`rounded-3xl border shadow-xs overflow-hidden transition-colors ${
-        isLight ? palette.lightBg : palette.darkBg
-      }`}
+      data-theme-mode={String(currentTheme).includes('dark') ? 'dark' : 'light'}
+      className="rounded-3xl bg-[var(--rc-surface)] border border-[var(--rc-border)] shadow-xs overflow-hidden transition-colors"
     >
       <div className="px-4 py-6 sm:px-8 sm:py-8 space-y-5">
         {/* Optional Funnel Step Breadcrumb Rail */}
@@ -148,14 +104,10 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectTab(item.tab)}
-                    className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full border text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                       isCurrent
-                        ? isLight
-                          ? palette.activeStepLight
-                          : palette.activeStepDark
-                        : isLight
-                        ? 'bg-white/80 border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
-                        : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        ? 'bg-[var(--rc-accent-primary)] text-white border-[var(--rc-accent-primary)] shadow-xs'
+                        : 'bg-[var(--rc-surface-subtle)] border-[var(--rc-border)] text-[var(--rc-ink-muted)] hover:border-[var(--rc-accent-primary)] hover:text-[var(--rc-ink-primary)]'
                     }`}
                   >
                     {item.label}
@@ -163,7 +115,7 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
                   {idx < FUNNEL_STEPS.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className={`text-xs hidden sm:inline ${isLight ? 'text-slate-300' : 'text-slate-600'}`}
+                      className="text-xs hidden sm:inline text-[var(--rc-ink-dim)]"
                     >
                       →
                     </span>
@@ -177,31 +129,21 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
         {/* Centered Display Hero Stack */}
         <div className="max-w-2xl mx-auto text-center space-y-3">
           <p
-            className={`text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.16em] ${
-              isLight ? palette.lightKicker : palette.darkKicker
-            }`}
+            className={`text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.16em] ${palette.kicker}`}
           >
             {stepLabel}
           </p>
 
-          <h1
-            className={`text-2xl sm:text-4xl font-black tracking-tight leading-tight text-balance ${
-              isLight ? 'text-slate-900' : 'text-white'
-            }`}
-          >
+          <h1 className="text-2xl sm:text-4xl font-display font-black tracking-tight leading-tight text-balance text-[var(--rc-ink-primary)]">
             {title}
           </h1>
 
-          <p
-            className={`text-xs sm:text-sm max-w-xl mx-auto leading-relaxed ${
-              isLight ? 'text-slate-600' : 'text-slate-300'
-            }`}
-          >
+          <p className="text-xs sm:text-sm max-w-xl mx-auto leading-relaxed text-[var(--rc-ink-muted)]">
             {subtitle}
           </p>
 
           {metaStrip && (
-            <div className="pt-0.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-mono tabular-nums">
+            <div className="pt-0.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-mono tabular-nums text-[var(--rc-ink-muted)]">
               {metaStrip}
             </div>
           )}
@@ -209,11 +151,7 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
           {/* Centered Custom Illustration */}
           {heroImageSrc && !imgFailed ? (
             <div className="pt-2">
-              <div
-                className={`w-full max-w-[220px] sm:max-w-[260px] aspect-[4/3] mx-auto rounded-2xl overflow-hidden border shadow-sm ${
-                  isLight ? 'border-slate-200/90 bg-white' : 'border-slate-800 bg-slate-900'
-                }`}
-              >
+              <div className="w-full max-w-[220px] sm:max-w-[260px] aspect-[4/3] mx-auto rounded-2xl overflow-hidden border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] shadow-xs">
                 <img
                   src={heroImageSrc}
                   alt={heroImageAlt || title}
@@ -225,9 +163,7 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
           ) : FallbackIcon ? (
             <div className="pt-1 flex justify-center">
               <div
-                className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${
-                  isLight ? palette.iconBoxLight : palette.iconBoxDark
-                }`}
+                className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${palette.iconBox}`}
               >
                 <FallbackIcon className="w-6 h-6" />
               </div>
@@ -245,13 +181,7 @@ export const WorkspacePageHero: React.FC<WorkspacePageHeroProps> = ({
 
       {/* Optional Contrast Control Tray (View switchers, range selectors, sub-tabs) */}
       {children && (
-        <div
-          className={`px-4 py-3.5 sm:px-6 border-t ${
-            isLight
-              ? 'bg-white/85 border-slate-200/80'
-              : 'bg-[#0b101d]/90 border-slate-800/80'
-          }`}
-        >
+        <div className="px-4 py-3.5 sm:px-6 border-t border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)]">
           {children}
         </div>
       )}

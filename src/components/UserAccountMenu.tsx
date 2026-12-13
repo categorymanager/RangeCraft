@@ -175,31 +175,31 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
   const renderPanelContent = (isMobileSheet: boolean) => (
     <>
       {/* Header Banner */}
-      <div className="p-4 sm:p-5 bg-gradient-to-br from-[#111338] via-indigo-900 to-indigo-800 text-white shrink-0">
+      <div className="p-4 sm:p-5 bg-[#2B1B72] text-white shrink-0">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-11 h-11 rounded-2xl bg-white/15 text-white flex items-center justify-center font-black text-base border border-white/25 shrink-0">
               {effectiveEmail.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="font-bold text-sm tracking-tight truncate text-[#FFFFFF]">
+              <h4 className="font-bold text-sm tracking-tight truncate text-white">
                 {user && !isGuest ? effectiveEmail : 'RangeCraft Account'}
               </h4>
-              <span className="text-[11px] text-indigo-200 font-medium block truncate">
+              <span className="text-[11px] text-white/75 font-medium block truncate">
                 {user?.companyName || (isGuest ? 'Sign in or create a free account' : 'RangeCraft AU Workspace')}
               </span>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-[10px] font-bold tabular-nums">
-                  <Crown className="w-3 h-3 text-amber-300" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#9FF7C9]/20 text-[#9FF7C9] border border-[#9FF7C9]/30 text-[10px] font-bold tabular-nums">
+                  <Crown className="w-3 h-3 text-[#D2E46E]" />
                   {tierTitle}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-indigo-100 text-[10px] font-semibold">
-                  <Sparkles className="w-3 h-3 text-amber-300" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-white/90 text-[10px] font-semibold">
+                  <Sparkles className="w-3 h-3 text-[#D2E46E]" />
                   {aiCreditsTotal}
                 </span>
               </div>
               {trialCountdown.isTrialing && (
-                <p className="text-[11px] text-emerald-200 font-semibold mt-1.5 tabular-nums">
+                <p className="text-[11px] text-[#9FF7C9] font-semibold mt-1.5 tabular-nums">
                   {trialCountdown.detailLabel}
                 </p>
               )}
@@ -212,7 +212,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
             aria-label="Close account sheet"
             className={`${
               isMobileSheet ? 'min-h-[44px] min-w-[44px]' : 'p-1.5'
-            } flex items-center justify-center rounded-xl text-indigo-200 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0`}
+            } flex items-center justify-center rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -220,20 +220,14 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
       </div>
 
       {/* Tabs */}
-      <div
-        className={`flex border-b text-xs font-bold shrink-0 ${
-          isLight ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-[#141a2c] border-slate-800 text-slate-400'
-        }`}
-      >
+      <div className="flex border-b border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] text-xs font-bold shrink-0 text-[var(--rc-ink-muted)]">
         <button
           type="button"
           onClick={() => setActivePlanTab('inclusions')}
           className={`flex-1 min-h-[42px] py-2.5 text-center transition-colors cursor-pointer border-b-2 ${
             activePlanTab === 'inclusions'
-              ? isLight
-                ? 'border-indigo-600 text-indigo-700 bg-white'
-                : 'border-indigo-500 text-indigo-300'
-              : 'border-transparent hover:text-slate-900'
+              ? 'border-[var(--rc-accent-primary)] text-[var(--rc-accent-primary)] bg-[var(--rc-surface)]'
+              : 'border-transparent hover:text-[var(--rc-ink-primary)]'
           }`}
         >
           Active Inclusions
@@ -243,10 +237,8 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           onClick={() => setActivePlanTab('pricing')}
           className={`flex-1 min-h-[42px] py-2.5 text-center transition-colors cursor-pointer border-b-2 ${
             activePlanTab === 'pricing'
-              ? isLight
-                ? 'border-indigo-600 text-indigo-700 bg-white'
-                : 'border-indigo-500 text-indigo-300'
-              : 'border-transparent hover:text-slate-900'
+              ? 'border-[var(--rc-accent-primary)] text-[var(--rc-accent-primary)] bg-[var(--rc-surface)]'
+              : 'border-transparent hover:text-[var(--rc-ink-primary)]'
           }`}
         >
           Plans & Top-Ups
@@ -260,16 +252,14 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
             {activeInclusions.map((item, idx) => (
               <div
                 key={idx}
-                className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${
-                  isLight ? 'bg-slate-50 border-slate-200/80' : 'bg-[#151b2e] border-slate-800'
-                }`}
+                className="p-2.5 rounded-xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] flex items-start gap-2.5"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--rc-bar-net)] shrink-0 mt-0.5" />
                 <div className="text-xs leading-tight">
-                  <div className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  <div className="font-bold text-[var(--rc-ink-primary)]">
                     {item.title}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-[11px] text-[var(--rc-ink-dim)] mt-0.5">
                     {item.desc}
                   </div>
                 </div>
@@ -283,33 +273,29 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
                 key={idx}
                 className={`p-3 rounded-2xl border ${
                   t.isCurrent
-                    ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/30'
-                    : isLight
-                    ? 'bg-slate-50 border-slate-200'
-                    : 'bg-[#151b2e] border-slate-800'
+                    ? 'border-[var(--rc-accent-primary)] bg-[var(--rc-surface-subtle)] ring-1 ring-[var(--rc-accent-primary)]/25'
+                    : 'bg-[var(--rc-surface-subtle)] border-[var(--rc-border-subtle)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h5 className={`font-bold text-xs truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.name}</h5>
+                    <h5 className="font-bold text-xs truncate text-[var(--rc-ink-primary)]">{t.name}</h5>
                     <span
                       className={`text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
                         t.isCurrent
-                          ? 'bg-indigo-600 text-white'
-                          : isLight
-                          ? 'bg-slate-200 text-slate-700'
-                          : 'bg-slate-800 text-slate-300'
+                          ? 'bg-[var(--rc-accent-primary)] text-white'
+                          : 'bg-[var(--rc-surface)] text-[var(--rc-ink-muted)] border border-[var(--rc-border)]'
                       }`}
                     >
                       {t.badge}
                     </span>
                   </div>
-                  <div className="font-mono font-black text-xs tabular-nums whitespace-nowrap shrink-0">
-                    {t.price} <span className="text-[10px] font-normal text-slate-500">{t.period}</span>
+                  <div className="font-mono font-black text-xs tabular-nums whitespace-nowrap shrink-0 text-[var(--rc-ink-primary)]">
+                    {t.price} <span className="text-[10px] font-normal text-[var(--rc-ink-dim)]">{t.period}</span>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-500 my-1.5">
+                <p className="text-[11px] text-[var(--rc-ink-muted)] my-1.5">
                   {t.features.join(' · ')}
                 </p>
 
@@ -320,11 +306,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
                       setIsOpen(false);
                       onOpenPricingModal();
                     }}
-                    className={`w-full mt-1.5 min-h-[38px] py-1.5 rounded-xl font-bold text-[11px] transition-colors cursor-pointer ${
-                      isLight
-                        ? 'bg-slate-200 hover:bg-slate-300 text-slate-800'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-                    }`}
+                    className="w-full mt-1.5 min-h-[38px] py-1.5 rounded-full font-bold text-[11px] transition-colors cursor-pointer bg-[var(--rc-surface)] hover:bg-[var(--rc-surface-hover)] border border-[var(--rc-border)] text-[var(--rc-ink-primary)]"
                   >
                     Select {t.name}
                   </button>
@@ -336,11 +318,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
       </div>
 
       {/* Footer Quick Actions */}
-      <div
-        className={`p-3 border-t space-y-1 shrink-0 ${
-          isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#121728] border-slate-800'
-        }`}
-      >
+      <div className="p-3 border-t border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] space-y-1 shrink-0">
         {!isGuest && onSelectTab && (
           <button
             type="button"
@@ -348,12 +326,10 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
               setIsOpen(false);
               onSelectTab('dashboard');
             }}
-            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-              isLight ? 'hover:bg-white text-slate-700' : 'hover:bg-[#1a233c] text-slate-200'
-            }`}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
           >
             <span>Open Executive Dashboard</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-ink-dim)]" />
           </button>
         )}
 
@@ -364,15 +340,13 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
               setIsOpen(false);
               onOpenInventoryManager();
             }}
-            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-              isLight ? 'hover:bg-white text-slate-700' : 'hover:bg-[#1a233c] text-slate-200'
-            }`}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <Boxes className="w-4 h-4 text-indigo-500" />
+              <Boxes className="w-4 h-4 text-[var(--rc-accent-primary)]" />
               <span>SKU Stock Manager</span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-ink-dim)]" />
           </button>
         )}
 
@@ -383,15 +357,13 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
               setIsOpen(false);
               onOpenEditRange();
             }}
-            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-              isLight ? 'hover:bg-white text-slate-700' : 'hover:bg-[#1a233c] text-slate-200'
-            }`}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-blue-500" />
+              <Sliders className="w-4 h-4 text-[var(--rc-accent-primary)]" />
               <span>Edit Product Range & RRPs</span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-ink-dim)]" />
           </button>
         )}
 
@@ -402,15 +374,13 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
               setIsOpen(false);
               onOpenPricingModal();
             }}
-            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-              isLight ? 'hover:bg-white text-slate-700' : 'hover:bg-[#1a233c] text-slate-200'
-            }`}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-emerald-500" />
+              <CreditCard className="w-4 h-4 text-[var(--rc-bar-net)]" />
               <span>Plans, Top-Ups & Invoices</span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-ink-dim)]" />
           </button>
         )}
 
@@ -421,15 +391,13 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
               setIsOpen(false);
               onSignOut();
             }}
-            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-rose-600 ${
-              isLight ? 'hover:bg-rose-50' : 'hover:bg-rose-950/30'
-            }`}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-[var(--rc-bar-discount)] hover:bg-[var(--rc-surface)]"
           >
             <div className="flex items-center gap-2">
-              <LogOut className="w-4 h-4 text-rose-500" />
+              <LogOut className="w-4 h-4 text-[var(--rc-bar-discount)]" />
               <span>Sign Out</span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-rose-400" />
+            <ChevronRight className="w-3.5 h-3.5 opacity-70" />
           </button>
         ) : onOpenAuthModal ? (
           <button
@@ -438,12 +406,10 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
               setIsOpen(false);
               onOpenAuthModal();
             }}
-            className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer text-indigo-600 ${
-              isLight ? 'hover:bg-indigo-50' : 'hover:bg-indigo-950/30'
-            }`}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface)]"
           >
             <span>Sign In / Create Free Account</span>
-            <ChevronRight className="w-3.5 h-3.5 text-indigo-400" />
+            <ChevronRight className="w-3.5 h-3.5 opacity-70" />
           </button>
         ) : null}
       </div>
@@ -473,9 +439,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -12, scale: 0.98 }}
                   transition={{ duration: 0.16 }}
-                  className={`fixed inset-x-3 top-3 z-[80] max-h-[calc(100dvh-24px)] rounded-3xl border shadow-2xl flex flex-col overflow-hidden ${
-                    isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-white'
-                  }`}
+                  className="fixed inset-x-3 top-3 z-[80] max-h-[calc(100dvh-24px)] rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl flex flex-col overflow-hidden"
                 >
                   {renderPanelContent(true)}
                 </motion.div>
@@ -494,16 +458,14 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-label="Account & Plan Menu"
-        className={`flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 sm:px-2.5 sm:py-1.5 rounded-2xl border transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
+        className={`flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full border transition-all cursor-pointer select-none whitespace-nowrap shrink-0 ${
           isOpen
-            ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
-            : isLight
-            ? 'bg-white border-slate-200 hover:border-slate-300 text-slate-800 hover:bg-slate-50'
-            : 'bg-[#151b2e] border-slate-700 hover:border-slate-600 text-slate-200 hover:bg-[#1a233c]'
+            ? 'bg-[var(--rc-accent-primary)] text-white border-[var(--rc-accent-primary)] shadow-sm'
+            : 'bg-[var(--rc-surface)] border-[var(--rc-border)] hover:bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)]'
         }`}
         title="Account & Plan Status"
       >
-        <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
+        <div className="w-7 h-7 rounded-full bg-[var(--rc-accent-primary)] text-white flex items-center justify-center font-bold text-xs shrink-0">
           <User className="w-4 h-4" />
         </div>
 
@@ -511,7 +473,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           <span className="text-[11px] font-bold truncate max-w-[110px]">
             {isGuest ? 'Sign In' : effectiveEmail.split('@')[0]}
           </span>
-          <span className={`text-[9px] font-bold tabular-nums ${isOpen ? 'text-indigo-100' : trialCountdown.urgency === 'warning' ? 'text-amber-600' : 'text-emerald-600'}`}>
+          <span className={`text-[9px] font-bold tabular-nums ${isOpen ? 'text-white/85' : trialCountdown.urgency === 'warning' ? 'text-[var(--rc-bar-rebate)]' : 'text-[var(--rc-bar-net)]'}`}>
             {tierBadge}
           </span>
         </div>
@@ -526,9 +488,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.14 }}
-            className={`hidden sm:flex flex-col absolute right-0 mt-2 w-96 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-5.5rem)] rounded-3xl border shadow-2xl z-[80] overflow-hidden ${
-              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-white'
-            }`}
+            className="hidden sm:flex flex-col absolute right-0 mt-2 w-96 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-5.5rem)] rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl z-[80] overflow-hidden"
           >
             {renderPanelContent(false)}
           </motion.div>

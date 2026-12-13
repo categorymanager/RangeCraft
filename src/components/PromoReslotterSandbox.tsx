@@ -100,31 +100,23 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
   const currentStrat = STRATEGY_DATA[activeStrategy];
 
   return (
-    <section 
+    <section
       id="roi-demonstrator-section"
-      className={`py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-y transition-colors duration-300 relative overflow-hidden ${
-        isLight ? 'bg-slate-50/90 border-slate-200' : 'bg-[#0a0f1d] border-[#182338]'
-      }`}
+      className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 rounded-[2rem] border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] transition-colors duration-300 relative overflow-hidden shadow-sm"
     >
-      {/* Subtle Ambient Background Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[550px] bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -z-10" />
-
-      <div className="max-w-6xl mx-auto space-y-10">
-        
+      <div className="max-w-5xl mx-auto space-y-10">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] border border-[var(--rc-border)]">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--rc-bar-rebate)]" />
             <span>Interactive 1-Click Promo Reslotter</span>
           </div>
 
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-[var(--rc-ink-primary)]" style={{ textWrap: 'balance' }}>
             Flawed Excel Plan vs RangeCraft Auto-Fix
           </h2>
 
-          <p className={`text-sm sm:text-base leading-relaxed ${
-            isLight ? 'text-slate-600' : 'text-slate-400'
-          }`}>
+          <p className="text-sm sm:text-base leading-relaxed text-[var(--rc-ink-muted)]">
             Retail category managers enforce strict mandatory hiatus intervals and variant spacing. See how RangeCraft eliminates subcategory cannibalization, resolves trade compliance conflicts, and reclaims lost scan margin in one click.
           </p>
 
@@ -135,16 +127,15 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
               return (
                 <button
                   key={stratKey}
+                  type="button"
                   onClick={() => {
                     setActiveStrategy(stratKey);
                     setIsOptimized(false);
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30 ring-2 ring-indigo-400/40'
-                      : isLight
-                        ? 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-300'
-                        : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700'
+                      ? 'bg-[var(--rc-accent-primary)] text-white shadow-sm'
+                      : 'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-hover)] border border-[var(--rc-border)]'
                   }`}
                 >
                   {stratKey === 'tpr' && <Percent className="w-3.5 h-3.5" />}
@@ -608,14 +599,12 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
         {/* ========================================================================= */}
         {/* HIGH-CONVERSION CTA FOOTER STRIP                                          */}
         {/* ========================================================================= */}
-        <div className={`p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 ${
-          isLight ? 'bg-white border-slate-200' : 'bg-[#111726] border-[#1f2b42]'
-        }`}>
+        <div className="p-6 sm:p-8 rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-1 text-center md:text-left">
-            <h3 className="text-lg sm:text-xl font-black tracking-tight">
+            <h3 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[var(--rc-ink-primary)]">
               Ready to Audit Your Brand's Full 52-Week Multi-Channel Plan?
             </h3>
-            <p className="text-xs sm:text-sm text-slate-400">
+            <p className="text-xs sm:text-sm text-[var(--rc-ink-muted)]">
               {trialEligible
                 ? 'Upload your SKU catalog or test with our pre-built FMCG category templates. Full 14-day Growth access with no credit card required.'
                 : 'Upload your SKU catalog or test with our pre-built FMCG category templates across all 52 weeks.'}
@@ -624,10 +613,11 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
 
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto shrink-0">
             <button
+              type="button"
               onClick={isPaidActive ? () => onNavigateTab('billing') : onOpenPricingModal}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 hover:from-indigo-500 hover:to-blue-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
             >
-              <Zap className="w-4 h-4 text-amber-300" />
+              <Zap className="w-4 h-4 text-[var(--rc-band-lime)]" />
               <span>
                 {isPaidActive
                   ? 'Manage Billing & Plan'
@@ -638,14 +628,11 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => onNavigateTab('calendar')}
-              className={`w-full sm:w-auto px-5 py-3.5 rounded-2xl border font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                isLight 
-                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300' 
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-              }`}
+              className="w-full sm:w-auto px-5 py-3.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
             >
-              <Calendar className="w-4 h-4 text-indigo-400" />
+              <Calendar className="w-4 h-4 text-[var(--rc-accent-primary)]" />
               <span>Open 52-Week Planner</span>
             </button>
           </div>

@@ -1338,12 +1338,10 @@ export default function App() {
   const isLight = currentTheme === 'light';
 
   return (
-    <div 
+    <div
       data-theme={currentTheme}
-      className={`min-h-screen flex flex-col font-sans overflow-x-hidden transition-colors duration-200 ${
-        isLight 
-          ? 'bg-[#f8fafc] text-slate-900 selection:bg-blue-500 selection:text-white' 
-          : 'bg-[#0b0f17] text-slate-100 selection:bg-blue-500 selection:text-white'
+      className={`min-h-screen flex flex-col font-sans overflow-x-hidden transition-colors duration-200 bg-[var(--rc-canvas)] text-[var(--rc-ink-primary)] selection:bg-[var(--rc-accent-primary)] selection:text-white ${
+        isLight ? '' : 'dark'
       }`}
     >
       <SEOHead
@@ -1354,8 +1352,8 @@ export default function App() {
 
       {/* Toast Notification */}
       {statusToast && (
-        <div className="no-print fixed bottom-20 md:bottom-6 inset-x-3 md:inset-x-auto md:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900/95 text-white border border-slate-700 shadow-2xl backdrop-blur-md text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 max-w-md md:max-w-sm">
-          <div className={`w-2 h-2 rounded-full shrink-0 ${statusToast.type === 'success' ? 'bg-emerald-400' : 'bg-blue-400'}`} />
+        <div className="no-print fixed bottom-20 md:bottom-6 inset-x-3 md:inset-x-auto md:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[var(--rc-accent-primary)] text-white border border-white/15 shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 max-w-md md:max-w-sm">
+          <div className={`w-2 h-2 rounded-full shrink-0 ${statusToast.type === 'success' ? 'bg-[#9FF7C9]' : 'bg-[#D2E46E]'}`} />
           <span className="leading-snug">{statusToast.message}</span>
         </div>
       )}
@@ -1490,25 +1488,21 @@ export default function App() {
         </main>
       ) : !authReady ? (
         <main className="flex-1 flex items-center justify-center min-h-[60vh] px-4">
-          <div role="status" className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          <div role="status" className="text-sm font-medium text-[var(--rc-ink-muted)]">
             Checking account session…
           </div>
         </main>
       ) : !isAuthenticated ? (
         <main className="flex-1 flex items-center justify-center px-4 py-12">
-          <div
-            className={`w-full max-w-lg rounded-3xl border p-8 text-center space-y-5 shadow-xl ${
-              isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#111726] border-slate-800 text-slate-100'
-            }`}
-          >
-            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400">
+          <div className="w-full max-w-lg rounded-[2rem] border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] p-8 text-center space-y-5 shadow-xl">
+            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[var(--rc-surface-subtle)] border border-[var(--rc-border)] text-[var(--rc-accent-primary)]">
               <Lock className="w-6 h-6" />
             </div>
             <div className="space-y-2">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
                 Sign in to access your workspace
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--rc-ink-muted)] leading-relaxed">
                 Workspace screens remain completely blank with no preloaded SKUs, suppliers, purchase orders, or calendar slots until you sign in to your account.
               </p>
             </div>
@@ -1516,7 +1510,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openAuthFlow({ intendedMessage: 'Sign in or create a free account to open your blank workspace.', pendingTab: activeTab })}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Sign In or Create Account</span>
@@ -1524,11 +1518,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className={`w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
-                  isLight
-                    ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                    : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
-                }`}
+                className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back to Home</span>
@@ -2228,11 +2218,7 @@ export default function App() {
       {isAuthenticated && activeTab !== 'overview' && (
         <nav
           aria-label="Workspace Mobile Navigation"
-          className={`no-print fixed bottom-0 inset-x-0 z-40 md:hidden border-t h-16 px-1.5 grid grid-cols-5 items-center backdrop-blur-md ${
-            isLight
-              ? 'bg-white/95 border-slate-200 text-slate-600'
-              : 'bg-[#0b0f19]/95 border-slate-800 text-slate-400'
-          }`}
+          className="no-print fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--rc-border)] bg-[var(--rc-surface)]/95 text-[var(--rc-ink-muted)] h-16 px-1.5 grid grid-cols-5 items-center backdrop-blur-md"
         >
           {[
             { label: 'Dashboard', tab: 'dashboard' as AppTab, icon: MenuIcon },
@@ -2256,12 +2242,8 @@ export default function App() {
                 onClick={() => handleTabNavigation(item.tab)}
                 className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? isLight
-                      ? 'text-indigo-600 font-bold'
-                      : 'text-indigo-400 font-bold'
-                    : isLight
-                    ? 'text-slate-500 hover:text-slate-900'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'text-[var(--rc-accent-primary)] font-bold'
+                    : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                 }`}
               >
                 <Icon className="w-[18px] h-[18px]" />

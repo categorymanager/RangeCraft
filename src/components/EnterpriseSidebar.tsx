@@ -105,15 +105,15 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     : 'Free Plan';
 
   return (
-    <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-[#0F172A] text-slate-200 border-r border-slate-800/90 min-h-[calc(100vh-4rem)] select-none">
+    <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] border-r border-[var(--rc-border)] min-h-[calc(100vh-4rem)] select-none transition-colors">
       {/* Workspace Brand & Tenant */}
-      <div className="px-5 pt-5 pb-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
+      <div className="px-5 pt-5 pb-4 border-b border-[var(--rc-border-subtle)] flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onSelectTab('dashboard')}
           className="text-left cursor-pointer focus:outline-none"
         >
-          <RangeCraftLogo size="sm" themeVariant="white" showSubtitle={false} />
+          <RangeCraftLogo size="sm" showSubtitle={false} />
         </button>
       </div>
 
@@ -129,20 +129,22 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 title={item.label}
-                className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`w-full min-h-[40px] px-3.5 py-2 rounded-2xl text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+                    ? 'bg-[var(--rc-accent-primary)] text-white font-semibold shadow-xs'
+                    : 'text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-subtle)] hover:text-[var(--rc-ink-primary)]'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[var(--rc-ink-dim)]'}`} />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge !== undefined && item.badge > 0 ? (
                   <span
-                    className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${
-                      active ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-300'
+                    className={`text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-lg ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
                     }`}
                   >
                     {item.badge}
@@ -154,7 +156,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
         </nav>
 
         <div>
-          <div className="px-3 mb-2 text-[11px] font-semibold tracking-wider uppercase text-slate-500">
+          <div className="px-3.5 mb-2 text-[11px] font-bold tracking-wider uppercase text-[var(--rc-ink-dim)]">
             Organisation
           </div>
           <nav aria-label="Organisation Settings" className="space-y-1">
@@ -167,20 +169,22 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   title={item.label}
-                  className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`w-full min-h-[40px] px-3.5 py-2 rounded-2xl text-sm font-medium flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#2563EB] text-white font-semibold shadow-sm'
-                      : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+                      ? 'bg-[var(--rc-accent-primary)] text-white font-semibold shadow-xs'
+                      : 'text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-subtle)] hover:text-[var(--rc-ink-primary)]'
                   }`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[var(--rc-ink-dim)]'}`} />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 ? (
                     <span
-                      className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${
-                        active ? 'bg-white/20 text-white' : 'bg-red-500/20 text-red-300'
+                      className={`text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-lg ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]'
                       }`}
                     >
                       {item.badge}
@@ -194,21 +198,21 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
       </div>
 
       {/* Bottom Account / Plan Card */}
-      <div className="p-3 border-t border-slate-800/80 space-y-2.5">
-        <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2">
+      <div className="p-3 border-t border-[var(--rc-border-subtle)] space-y-2.5">
+        <div className="rounded-2xl bg-[var(--rc-surface-subtle)] border border-[var(--rc-border)] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-white truncate">
+            <span className="text-xs font-bold text-[var(--rc-ink-primary)] truncate">
               {!isGuest
                 ? user?.companyName || user?.displayName || 'Commercial Team'
                 : 'Account'}
             </span>
             <span
-              className={`text-[11px] font-semibold shrink-0 tabular-nums ${
+              className={`text-[11px] font-bold shrink-0 tabular-nums px-2 py-0.5 rounded-lg ${
                 trialCountdown.isTrialing
                   ? trialCountdown.urgency === 'warning'
-                    ? 'text-amber-300'
-                    : 'text-emerald-300'
-                  : 'text-blue-300'
+                    ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
+                    : 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
+                  : 'bg-[var(--rc-surface)] text-[var(--rc-accent-primary)] border border-[var(--rc-border)]'
               }`}
             >
               {planLabel}
@@ -216,13 +220,13 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
           </div>
 
           {trialCountdown.isTrialing ? (
-            <div className="text-[11px] text-emerald-300 font-medium leading-snug tabular-nums">
+            <div className="text-[11px] text-[var(--rc-bar-net)] font-semibold leading-snug tabular-nums">
               {trialCountdown.detailLabel}
             </div>
           ) : !isGuest && user ? (
-            <div className="text-xs text-slate-400 flex items-center justify-between tabular-nums">
+            <div className="text-xs text-[var(--rc-ink-muted)] flex items-center justify-between tabular-nums">
               <span>Scenario credits</span>
-              <span className="text-slate-200 font-semibold">
+              <span className="text-[var(--rc-ink-primary)] font-bold">
                 {user.unlimitedAi ? 'Unlimited' : (user.aiGenerationsRemaining ?? 0) + (user.aiTopUpCredits ?? 0)}
               </span>
             </div>
@@ -234,7 +238,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPricingModal}
-                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[36px] px-3 py-1.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>Start 14-Day Free Trial</span>
@@ -244,7 +248,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAuthModal}
-                  className="w-full min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                  className="w-full min-h-[34px] px-3 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Sign In to Account
                 </button>
@@ -253,7 +257,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPricingModal}
-                  className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full min-h-[36px] px-3 py-1.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>Upgrade Plan</span>
@@ -267,7 +271,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('directory')}
-            className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 cursor-pointer py-1"
+            className="text-xs text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)] flex items-center gap-1.5 cursor-pointer py-1 font-medium"
           >
             <HelpCircle className="w-3.5 h-3.5" />
             <span>Workspace Hub</span>
@@ -276,7 +280,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className="text-xs text-slate-400 hover:text-red-300 flex items-center gap-1 cursor-pointer py-1"
+              className="text-xs text-[var(--rc-ink-muted)] hover:text-[var(--rc-bar-discount)] flex items-center gap-1 cursor-pointer py-1 font-medium"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign out</span>

@@ -312,6 +312,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { currency, setCurrency } = useActiveCurrency();
 
   const isAuthenticated = Boolean(user && user.uid !== 'guest-local');
+  const isMinimalLandingHeader = !isAuthenticated && activeTab === 'overview';
   const [isSuitesDropdownOpen, setIsSuitesDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
@@ -413,45 +414,31 @@ export const Header: React.FC<HeaderProps> = ({
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-                  className={`fixed top-0 right-0 bottom-0 z-[70] w-full max-w-sm h-[100dvh] flex flex-col border-l shadow-2xl overflow-hidden overscroll-contain ${
-                    isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0b0f19] border-slate-800 text-slate-100'
-                  }`}
+                  className="fixed top-0 right-0 bottom-0 z-[70] w-full max-w-sm h-[100dvh] flex flex-col border-l border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl overflow-hidden overscroll-contain"
                 >
                   {/* Drawer Header */}
-                  <div
-                    className={`flex items-center justify-between px-4 py-3 border-b shrink-0 ${
-                      isLight ? 'border-slate-200' : 'border-slate-800'
-                    }`}
-                  >
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--rc-border-subtle)] shrink-0">
                     <RangeCraftLogo size="sm" showSubtitle={false} />
                     <button
                       type="button"
                       onClick={() => setIsMobileDrawerOpen(false)}
-                      className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
-                        isLight ? 'text-slate-600 hover:bg-slate-100' : 'text-slate-300 hover:bg-slate-800'
-                      }`}
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                       aria-label="Close Navigation Drawer"
                     >
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
-                  {/* Drawer Mode Switcher removed when signed out so unauthenticated visitors only see public overview */}
-
                   {/* Scrollable Drawer Content */}
                   <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5">
-                    {/* Mobile Display Preferences & AI Strategist Shortcut (Moved from Top Bar) */}
-                    <div
-                      className={`p-3.5 rounded-2xl border space-y-3 ${
-                        isLight ? 'bg-slate-50 border-slate-200/90' : 'bg-slate-900/70 border-slate-800'
-                      }`}
-                    >
+                    {/* Mobile Display Preferences & Auto-Formulate Shortcut */}
+                    <div className="p-3.5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] space-y-3">
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)]">
                             Display Currency
                           </span>
-                          <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                          <span className="text-[11px] font-mono font-bold text-[var(--rc-accent-primary)]">
                             {currency}
                           </span>
                         </div>
@@ -465,10 +452,8 @@ export const Header: React.FC<HeaderProps> = ({
                                 onClick={() => setCurrency(opt.code)}
                                 className={`min-h-[38px] px-1.5 py-1 rounded-xl text-[11px] font-bold transition-colors cursor-pointer flex flex-col items-center justify-center border ${
                                   selected
-                                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
-                                    : isLight
-                                    ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                                    ? 'bg-[var(--rc-accent-primary)] border-[var(--rc-accent-primary)] text-white shadow-xs'
+                                    : 'bg-[var(--rc-surface)] border-[var(--rc-border)] text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-hover)]'
                                 }`}
                               >
                                 <span className="text-xs leading-none">{opt.flag}</span>
@@ -483,15 +468,11 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectTheme(isLight ? 'dark' : 'light')}
-                          className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-                            isLight
-                              ? 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100'
-                              : 'bg-slate-800 border-slate-700 text-slate-100 hover:bg-slate-700'
-                          }`}
+                          className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-hover)] text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           {isLight ? (
                             <>
-                              <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                              <Moon className="w-3.5 h-3.5 text-[var(--rc-accent-primary)] shrink-0" />
                               <span>Dark Mode</span>
                             </>
                           ) : (
@@ -509,11 +490,7 @@ export const Header: React.FC<HeaderProps> = ({
                               setIsMobileDrawerOpen(false);
                               onOpenAiOptimizer();
                             }}
-                            className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                              isLight
-                                ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                                : 'bg-indigo-950/60 border-indigo-800 text-indigo-300 hover:bg-indigo-900/60'
-                            }`}
+                            className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface-hover)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <Sparkles className="w-3.5 h-3.5 shrink-0" />
                             <span>Auto-Formulate</span>
@@ -527,39 +504,31 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => scrollToLandingSection('how-it-works')}
-                          className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold transition-colors cursor-pointer ${
-                            isLight ? 'hover:bg-slate-50 text-slate-800' : 'hover:bg-slate-900 text-slate-200'
-                          }`}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                         >
-                          <span>Retail Channels</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          <span>Margin Waterfall</span>
+                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
                         </button>
                         <button
                           type="button"
                           onClick={() => scrollToLandingSection('why-rangecraft')}
-                          className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold transition-colors cursor-pointer ${
-                            isLight ? 'hover:bg-slate-50 text-slate-800' : 'hover:bg-slate-900 text-slate-200'
-                          }`}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                         >
                           <span>Why Not Excel</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
                         </button>
                         <button
                           type="button"
                           onClick={() => scrollToLandingSection('roi-demonstrator-section')}
-                          className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold transition-colors cursor-pointer ${
-                            isLight ? 'hover:bg-slate-50 text-slate-800' : 'hover:bg-slate-900 text-slate-200'
-                          }`}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                         >
                           <span>Profit Recovery &amp; Checker</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
                         </button>
                         <button
                           type="button"
                           onClick={() => scrollToLandingSection('pricing-section')}
-                          className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold transition-colors cursor-pointer ${
-                            isLight ? 'hover:bg-slate-50 text-slate-800' : 'hover:bg-slate-900 text-slate-200'
-                          }`}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                         >
                           <span>
                             {hasActivePaidSubscription(user)
@@ -568,29 +537,25 @@ export const Header: React.FC<HeaderProps> = ({
                               ? 'Pricing & 14-Day Trial'
                               : 'Commercial Plans'}
                           </span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
                         </button>
                         <button
                           type="button"
                           onClick={() => scrollToLandingSection('faq-section')}
-                          className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold transition-colors cursor-pointer ${
-                            isLight ? 'hover:bg-slate-50 text-slate-800' : 'hover:bg-slate-900 text-slate-200'
-                          }`}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                         >
                           <span>Commercial FAQs</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
                         </button>
 
-                        <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                        <div className="pt-3 border-t border-[var(--rc-border-subtle)] space-y-1.5">
                           <button
                             type="button"
                             onClick={() => {
                               setIsMobileDrawerOpen(false);
                               onOpenAuthModal();
                             }}
-                            className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold transition-colors cursor-pointer ${
-                              isLight ? 'bg-blue-50 text-blue-700' : 'bg-blue-950/60 text-blue-300'
-                            }`}
+                            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] transition-colors cursor-pointer"
                           >
                             <div className="flex items-center gap-2">
                               <LayoutGrid className="w-4 h-4" />
@@ -606,15 +571,13 @@ export const Header: React.FC<HeaderProps> = ({
                                 setIsMobileDrawerOpen(false);
                                 onOpenAboutModal();
                               }}
-                              className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold transition-colors cursor-pointer ${
-                                isLight ? 'hover:bg-slate-50 text-slate-700' : 'hover:bg-slate-900 text-slate-300'
-                              }`}
+                              className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
                             >
                               <div className="flex items-center gap-2">
-                                <HelpCircle className="w-4 h-4 text-slate-400" />
+                                <HelpCircle className="w-4 h-4 text-[var(--rc-ink-dim)]" />
                                 <span>About RangeCraft AU</span>
                               </div>
-                              <ArrowRight className="w-4 h-4 text-slate-400" />
+                              <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)]" />
                             </button>
                           )}
                         </div>
@@ -626,10 +589,8 @@ export const Header: React.FC<HeaderProps> = ({
                           onClick={() => navigateTo('dashboard')}
                           className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-bold cursor-pointer ${
                             activeTab === 'dashboard'
-                              ? 'bg-[#2563EB] text-white'
-                              : isLight
-                              ? 'bg-slate-100 text-slate-800'
-                              : 'bg-slate-900 text-slate-200'
+                              ? 'bg-[var(--rc-accent-primary)] text-white'
+                              : 'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)]'
                           }`}
                         >
                           <span>Executive Dashboard</span>
@@ -643,10 +604,8 @@ export const Header: React.FC<HeaderProps> = ({
                               onClick={() => navigateTo(link.tab)}
                               className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-left text-xs font-bold cursor-pointer ${
                                 activeTab === link.tab
-                                  ? 'bg-indigo-600 text-white'
-                                  : isLight
-                                  ? 'hover:bg-slate-50 text-slate-700 border border-slate-200'
-                                  : 'hover:bg-slate-900 text-slate-300 border border-slate-800'
+                                  ? 'bg-[var(--rc-accent-primary)] text-white'
+                                  : 'hover:bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)] border border-[var(--rc-border)]'
                               }`}
                             >
                               <span className="flex items-center gap-2">
@@ -667,14 +626,12 @@ export const Header: React.FC<HeaderProps> = ({
                                 onClick={() => navigateTo(item.tab)}
                                 className={`w-full min-h-[42px] flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold cursor-pointer ${
                                   activeTab === item.tab
-                                    ? 'bg-indigo-50 text-indigo-700 font-bold'
-                                    : isLight
-                                    ? 'hover:bg-slate-50 text-slate-600'
-                                    : 'hover:bg-slate-900 text-slate-400'
+                                    ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] font-bold'
+                                    : 'hover:bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)]'
                                 }`}
                               >
                                 <span className="flex items-center gap-2.5 min-w-0">
-                                  <ItemIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                                  <ItemIcon className="w-3.5 h-3.5 text-[var(--rc-accent-primary)] shrink-0" />
                                   <span className="truncate">{item.name}</span>
                                 </span>
                               </button>
@@ -686,17 +643,13 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
 
                   {/* Drawer Footer CTA */}
-                  <div
-                    className={`p-4 border-t shrink-0 space-y-2.5 ${
-                      isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#090d16] border-slate-800'
-                    }`}
-                  >
+                  <div className="p-4 border-t border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] shrink-0 space-y-2.5">
                     {trialCountdown.isTrialing && (
                       <div
-                        className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 tabular-nums ${
+                        className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 tabular-nums ${
                           trialCountdown.urgency === 'warning'
-                            ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-300'
-                            : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'
+                            ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
+                            : 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
@@ -712,11 +665,7 @@ export const Header: React.FC<HeaderProps> = ({
                         setIsMobileDrawerOpen(false);
                         isAuthenticated ? navigateTo('billing') : onOpenAuthModal();
                       }}
-                      className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl border text-xs font-bold cursor-pointer ${
-                        isLight
-                          ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
-                          : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
-                      }`}
+                      className="w-full min-h-[44px] py-2.5 px-4 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-hover)] text-xs font-bold cursor-pointer"
                     >
                       {isAuthenticated ? 'Open My Account & Billing' : 'Sign In / Create Account'}
                     </button>
@@ -726,9 +675,9 @@ export const Header: React.FC<HeaderProps> = ({
                         setIsMobileDrawerOpen(false);
                         hasActivePaidSubscription(user) ? navigateTo('billing') : onOpenPricingModal();
                       }}
-                      className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                      className="w-full min-h-[44px] py-3 px-4 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                     >
-                      <Zap className="w-4 h-4 text-amber-300" />
+                      <Zap className="w-4 h-4 text-[var(--rc-band-lime)]" />
                       <span>
                         {hasActivePaidSubscription(user)
                           ? 'Manage Billing & Plan'
@@ -740,33 +689,33 @@ export const Header: React.FC<HeaderProps> = ({
                     </button>
                   </div>
                 </motion.div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )
-      : null;
+              )}
+            </AnimatePresence>,
+            document.body
+          )
+        : null;
 
   return (
     <>
       <header
         ref={headerRef}
         id="main-app-header"
-        className={`sticky top-0 z-40 border-b transition-colors duration-200 ${
-          isLight ? 'border-slate-200 text-slate-900' : 'border-slate-800 text-slate-100'
-        }`}
+        className={
+          isMinimalLandingHeader
+            ? 'relative z-40 bg-[var(--rc-canvas)] text-[var(--rc-ink-primary)] transition-colors duration-200'
+            : 'sticky top-0 z-40 border-b border-[var(--rc-border)] text-[var(--rc-ink-primary)] transition-colors duration-200'
+        }
       >
-        {/* Decorative blur surface placed on an isolated sibling layer so backdrop-filter never traps fixed descendants */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 -z-10 pointer-events-none backdrop-blur-md transition-colors duration-200 ${
-            isLight ? 'bg-white/95' : 'bg-[#0b0f19]/95'
-          }`}
-        />
+        {!isMinimalLandingHeader && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 pointer-events-none backdrop-blur-md bg-[var(--rc-surface)]/95 transition-colors duration-200"
+          />
+        )}
 
-        {/* Main Clean 3-Zone Header Bar (Mobile keeps Logo, Account & Menu only) */}
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3">
-            {/* LEFT: Single Clean Brand Mark */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className={`flex items-center justify-between gap-3 ${isMinimalLandingHeader ? 'h-16 sm:h-20' : 'h-14 sm:h-16'}`}>
+            {/* LEFT: Clean Wordmark on Minimal Landing Header; Full Logo in Workspace */}
             <div className="flex items-center min-w-0 shrink-0">
               <button
                 id="header-brand-logo"
@@ -775,348 +724,411 @@ export const Header: React.FC<HeaderProps> = ({
                 className="cursor-pointer text-left focus:outline-none whitespace-nowrap shrink-0 min-h-[44px] flex items-center"
                 aria-label={isAuthenticated ? 'RangeCraft Dashboard' : 'RangeCraft Home'}
               >
-                <span className="inline-flex items-center sm:hidden">
-                  <RangeCraftLogo size="sm" showSubtitle={false} />
-                </span>
-                <span className="hidden sm:inline-flex items-center">
-                  <RangeCraftLogo size="md" showSubtitle={false} />
-                </span>
+                {isMinimalLandingHeader ? (
+                  <RangeCraftLogo size="md" variant="wordmark" showSubtitle={false} />
+                ) : (
+                  <>
+                    <span className="inline-flex items-center sm:hidden">
+                      <RangeCraftLogo size="sm" showSubtitle={false} />
+                    </span>
+                    <span className="hidden sm:inline-flex items-center">
+                      <RangeCraftLogo size="md" showSubtitle={false} />
+                    </span>
+                  </>
+                )}
               </button>
             </div>
 
-            {/* CENTER: Clean Landing Links vs Concise Workspace Nav */}
-            <nav className="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
-              {!isAuthenticated ? (
-                <>
-                  {[
-                    { label: 'How It Works', id: 'how-it-works' },
-                    { label: 'Why Not Excel', id: 'why-rangecraft' },
-                    { label: 'Profit Checker', id: 'roi-demonstrator-section' },
-                    { label: 'Pricing', id: 'pricing-section' },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => scrollToLandingSection(item.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                        isLight
-                          ? 'text-slate-600 hover:text-[#2563EB] hover:bg-slate-100'
-                          : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={onOpenAuthModal}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      isLight
-                        ? 'text-slate-700 hover:text-[#2563EB] hover:bg-slate-100'
-                        : 'text-slate-200 hover:text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    Sign In
-                  </button>
-                </>
-              ) : (
-                <>
-                  {primaryLinks.map((link) => {
-                    const isActive = activeTab === link.tab;
-                    return (
-                      <button
-                        key={link.tab}
-                        type="button"
-                        onClick={() => navigateTo(link.tab)}
-                        title={link.label}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          isActive
-                            ? 'bg-[#2563EB] text-white shadow-xs'
-                            : isLight
-                            ? 'text-slate-700 hover:text-[#2563EB] hover:bg-slate-100'
-                            : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                        }`}
-                      >
-                        {link.tab === 'scan-order' && <ScanBarcode className="w-3.5 h-3.5 shrink-0" />}
-                        <span>{link.label}</span>
-                      </button>
-                    );
-                  })}
+            {isMinimalLandingHeader ? (
+              /* SIGNED-OUT MINIMAL TOP BAR (Mockup G & H style: Pricing + Sign in + subtle theme/currency controls) */
+              <div className="flex items-center gap-3 sm:gap-5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollToLandingSection('pricing-section')}
+                  className="text-sm font-semibold text-[var(--rc-ink-primary)] underline underline-offset-4 decoration-[var(--rc-border)] hover:decoration-[var(--rc-accent-primary)] hover:text-[var(--rc-accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Pricing
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="text-sm font-semibold text-[var(--rc-ink-primary)] underline underline-offset-4 decoration-[var(--rc-border)] hover:decoration-[var(--rc-accent-primary)] hover:text-[var(--rc-accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Sign in
+                </button>
 
-                  {/* More Tools Suites Dropdown */}
-                  <div className="relative">
+                {/* Currency Switcher (compact, desktop/tablet) */}
+                <div className="relative hidden md:block">
+                  <button
+                    id="header-currency-dropdown-btn"
+                    type="button"
+                    onClick={() => {
+                      setIsSuitesDropdownOpen(false);
+                      setIsCurrencyDropdownOpen(prev => !prev);
+                    }}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)]/80 hover:bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    title="Switch Display Currency"
+                    aria-label={`Current Currency: ${currency}`}
+                  >
+                    <span className="text-sm">{CURRENCY_CONFIGS[currency]?.flag || '🇦🇺'}</span>
+                    <span className="font-mono text-xs">{currency}</span>
+                    <ChevronDown className="w-3 h-3 text-[var(--rc-ink-dim)]" />
+                  </button>
+
+                  <AnimatePresence>
+                    {isCurrencyDropdownOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                        transition={{ duration: 0.12 }}
+                        className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-24px)] max-h-[70dvh] overflow-y-auto rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl p-2 z-50"
+                      >
+                        <div className="px-2.5 py-1 mb-1 border-b border-[var(--rc-border-subtle)] text-[10px] font-bold text-[var(--rc-ink-dim)] uppercase tracking-wider">
+                          Currency
+                        </div>
+                        <div className="space-y-0.5">
+                          {currencyOptions.map((opt) => (
+                            <button
+                              key={opt.code}
+                              type="button"
+                              onClick={() => {
+                                setCurrency(opt.code);
+                                setIsCurrencyDropdownOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                                currency === opt.code
+                                  ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] font-bold'
+                                  : 'hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-muted)]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span>{opt.flag}</span>
+                                <span>
+                                  {opt.code} ({opt.symbol})
+                                </span>
+                              </div>
+                              {currency === opt.code && <Check className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Theme Toggle */}
+                <button
+                  id="header-theme-toggle-btn"
+                  type="button"
+                  onClick={() => onSelectTheme(currentTheme.includes('light') ? 'dark' : 'light')}
+                  className="p-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)]/80 hover:bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
+                  title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+                  aria-label="Toggle Theme"
+                >
+                  {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-400" />}
+                </button>
+
+                {/* Mobile Drawer Trigger */}
+                <button
+                  id="header-mobile-menu-toggle-btn"
+                  type="button"
+                  onClick={() => setIsMobileDrawerOpen(true)}
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)]/80 text-[var(--rc-ink-primary)] lg:hidden transition-colors cursor-pointer shrink-0"
+                  aria-label="Open Navigation Drawer"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* CENTER: Workspace Primary Navigation */}
+                <nav className="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
+                  {!isAuthenticated ? (
+                    <>
+                      {[
+                        { label: 'Margin Waterfall', id: 'how-it-works' },
+                        { label: 'Why Not Excel', id: 'why-rangecraft' },
+                        { label: 'Profit Checker', id: 'roi-demonstrator-section' },
+                        { label: 'Pricing', id: 'pricing-section' },
+                      ].map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => scrollToLandingSection(item.id)}
+                          className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--rc-ink-muted)] hover:text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={onOpenAuthModal}
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--rc-ink-primary)] hover:text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        Sign In
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {primaryLinks.map((link) => {
+                        const isActive = activeTab === link.tab;
+                        return (
+                          <button
+                            key={link.tab}
+                            type="button"
+                            onClick={() => navigateTo(link.tab)}
+                            title={link.label}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                              isActive
+                                ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
+                                : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)]'
+                            }`}
+                          >
+                            {link.tab === 'scan-order' && <ScanBarcode className="w-3.5 h-3.5 shrink-0" />}
+                            <span>{link.label}</span>
+                          </button>
+                        );
+                      })}
+
+                      {/* More Tools Suites Dropdown */}
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsCurrencyDropdownOpen(false);
+                            setIsSuitesDropdownOpen(prev => !prev);
+                          }}
+                          className={`flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            isSuitesDropdownOpen
+                              ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)]'
+                              : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)]'
+                          }`}
+                        >
+                          <span>Tools</span>
+                          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSuitesDropdownOpen ? 'rotate-180' : ''}`} />
+                        </button>
+
+                        <AnimatePresence>
+                          {isSuitesDropdownOpen && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                              transition={{ duration: 0.12 }}
+                              className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[620px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl p-4 z-50 grid grid-cols-2 gap-3"
+                            >
+                              {TOOL_SUITES.map((suite) => {
+                                const SuiteIcon = suite.icon;
+                                return (
+                                  <div
+                                    key={suite.id}
+                                    className="p-3 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)]"
+                                  >
+                                    <div className="flex items-center justify-between mb-2 px-1">
+                                      <div className="flex items-center gap-1.5">
+                                        <SuiteIcon className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
+                                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)]">
+                                          {suite.title}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] font-bold text-[var(--rc-accent-primary)]">{suite.badge}</span>
+                                    </div>
+                                    <div className="space-y-1">
+                                      {suite.items.map((item) => {
+                                        const ItemIcon = item.icon;
+                                        const isItemActive = activeTab === item.tab;
+                                        return (
+                                          <button
+                                            key={item.name}
+                                            type="button"
+                                            onClick={() => navigateTo(item.tab)}
+                                            className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors cursor-pointer ${
+                                              isItemActive
+                                                ? 'bg-[var(--rc-accent-primary)] text-white'
+                                                : 'hover:bg-[var(--rc-surface)] text-[var(--rc-ink-primary)]'
+                                            }`}
+                                          >
+                                            <ItemIcon
+                                              className={`w-3.5 h-3.5 shrink-0 ${
+                                                isItemActive ? 'text-white' : 'text-[var(--rc-accent-primary)]'
+                                              }`}
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                              <div className="text-xs font-bold truncate">{item.name}</div>
+                                            </div>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </>
+                  )}
+                </nav>
+
+                {/* RIGHT: Workspace Utilities & Account */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Currency Switcher */}
+                  <div className="relative hidden md:block">
                     <button
+                      id="header-currency-dropdown-btn"
                       type="button"
                       onClick={() => {
-                        setIsCurrencyDropdownOpen(false);
-                        setIsSuitesDropdownOpen(prev => !prev);
+                        setIsSuitesDropdownOpen(false);
+                        setIsCurrencyDropdownOpen(prev => !prev);
                       }}
-                      className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                        isSuitesDropdownOpen
-                          ? isLight
-                            ? 'bg-indigo-50 text-indigo-700'
-                            : 'bg-indigo-950 text-indigo-300'
-                          : isLight
-                          ? 'text-slate-700 hover:text-indigo-700 hover:bg-slate-100'
-                          : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                      }`}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      title="Switch Display Currency"
+                      aria-label={`Current Currency: ${currency}`}
                     >
-                      <span>Tools</span>
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSuitesDropdownOpen ? 'rotate-180' : ''}`} />
+                      <span className="text-sm">{CURRENCY_CONFIGS[currency]?.flag || '🇦🇺'}</span>
+                      <span className="font-mono text-xs">{currency}</span>
+                      <ChevronDown className="w-3 h-3 text-[var(--rc-ink-dim)]" />
                     </button>
 
                     <AnimatePresence>
-                      {isSuitesDropdownOpen && (
+                      {isCurrencyDropdownOpen && (
                         <motion.div
                           initial={{ opacity: 0, y: 6, scale: 0.98 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.12 }}
-                          className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[620px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-3xl border shadow-2xl p-4 z-50 grid grid-cols-2 gap-3 ${
-                            isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-slate-100'
-                          }`}
+                          className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-24px)] max-h-[70dvh] overflow-y-auto rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl p-2 z-50"
                         >
-                          {TOOL_SUITES.map((suite) => {
-                            const SuiteIcon = suite.icon;
-                            return (
-                              <div
-                                key={suite.id}
-                                className={`p-3 rounded-2xl border ${
-                                  isLight ? 'bg-slate-50/70 border-slate-200/70' : 'bg-slate-900/60 border-slate-800'
+                          <div className="px-2.5 py-1 mb-1 border-b border-[var(--rc-border-subtle)] text-[10px] font-bold text-[var(--rc-ink-dim)] uppercase tracking-wider">
+                            Currency
+                          </div>
+                          <div className="space-y-0.5">
+                            {currencyOptions.map((opt) => (
+                              <button
+                                key={opt.code}
+                                type="button"
+                                onClick={() => {
+                                  setCurrency(opt.code);
+                                  setIsCurrencyDropdownOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                                  currency === opt.code
+                                    ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] font-bold'
+                                    : 'hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-muted)]'
                                 }`}
                               >
-                                <div className="flex items-center justify-between mb-2 px-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <SuiteIcon className="w-3.5 h-3.5 text-indigo-600" />
-                                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                                      {suite.title}
-                                    </span>
-                                  </div>
-                                  <span className="text-[10px] font-bold text-indigo-600">{suite.badge}</span>
+                                <div className="flex items-center gap-2">
+                                  <span>{opt.flag}</span>
+                                  <span>
+                                    {opt.code} ({opt.symbol})
+                                  </span>
                                 </div>
-                                <div className="space-y-1">
-                                  {suite.items.map((item) => {
-                                    const ItemIcon = item.icon;
-                                    const isItemActive = activeTab === item.tab;
-                                    return (
-                                      <button
-                                        key={item.name}
-                                        type="button"
-                                        onClick={() => navigateTo(item.tab)}
-                                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors cursor-pointer ${
-                                          isItemActive
-                                            ? 'bg-indigo-600 text-white'
-                                            : isLight
-                                            ? 'hover:bg-white text-slate-700'
-                                            : 'hover:bg-slate-800 text-slate-300'
-                                        }`}
-                                      >
-                                        <ItemIcon
-                                          className={`w-3.5 h-3.5 shrink-0 ${
-                                            isItemActive ? 'text-white' : 'text-indigo-500'
-                                          }`}
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                          <div className="text-xs font-bold truncate">{item.name}</div>
-                                        </div>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })}
+                                {currency === opt.code && <Check className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />}
+                              </button>
+                            ))}
+                          </div>
                         </motion.div>
                       )}
                     </AnimatePresence>
                   </div>
-                </>
-              )}
-            </nav>
 
-            {/* RIGHT: Account & Hamburger on mobile; full utilities from md upward */}
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Currency Switcher (tablet & desktop; also inside mobile drawer) */}
-              <div className="relative hidden md:block">
-                <button
-                  id="header-currency-dropdown-btn"
-                  type="button"
-                  onClick={() => {
-                    setIsSuitesDropdownOpen(false);
-                    setIsCurrencyDropdownOpen(prev => !prev);
-                  }}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    isLight
-                      ? 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                      : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'
-                  }`}
-                  title="Switch Display Currency"
-                  aria-label={`Current Currency: ${currency}`}
-                >
-                  <span className="text-sm">{CURRENCY_CONFIGS[currency]?.flag || '🇦🇺'}</span>
-                  <span className="font-mono text-xs">{currency}</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400" />
-                </button>
+                  {/* Theme Toggle */}
+                  <button
+                    id="header-theme-toggle-btn"
+                    type="button"
+                    onClick={() => onSelectTheme(currentTheme.includes('light') ? 'dark' : 'light')}
+                    className="p-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer shrink-0 hidden md:inline-flex items-center justify-center"
+                    title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+                    aria-label="Toggle Theme"
+                  >
+                    {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-400" />}
+                  </button>
 
-                <AnimatePresence>
-                  {isCurrencyDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                      transition={{ duration: 0.12 }}
-                      className={`absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-24px)] max-h-[70dvh] overflow-y-auto rounded-2xl border shadow-2xl p-2 z-50 ${
-                        isLight ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0f1424] border-slate-700 text-slate-100'
+                  {/* Auto-Formulator Button */}
+                  {isAuthenticated && (
+                    <button
+                      id="header-ai-strategist-btn"
+                      type="button"
+                      onClick={onOpenAiOptimizer}
+                      className="p-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0"
+                      title="Auto-Formulate 52-Week Schedule"
+                      aria-label="Auto-Formulate 52-Week Schedule"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  {/* 14-Day Free Trial Status Badge */}
+                  {trialCountdown.isTrialing && (
+                    <button
+                      id="header-trial-countdown-badge"
+                      type="button"
+                      onClick={() => navigateTo('billing')}
+                      title={trialCountdown.detailLabel}
+                      className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        trialCountdown.urgency === 'warning'
+                          ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
+                          : 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
                       }`}
                     >
-                      <div className="px-2.5 py-1 mb-1 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        Currency
-                      </div>
-                      <div className="space-y-0.5">
-                        {currencyOptions.map((opt) => (
-                          <button
-                            key={opt.code}
-                            type="button"
-                            onClick={() => {
-                              setCurrency(opt.code);
-                              setIsCurrencyDropdownOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                              currency === opt.code
-                                ? 'bg-indigo-50 text-indigo-700 font-bold'
-                                : isLight
-                                ? 'hover:bg-slate-100 text-slate-700'
-                                : 'hover:bg-slate-800 text-slate-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <span>{opt.flag}</span>
-                              <span>
-                                {opt.code} ({opt.symbol})
-                              </span>
-                            </div>
-                            {currency === opt.code && <Check className="w-3.5 h-3.5 text-indigo-600" />}
-                          </button>
-                        ))}
-                      </div>
-                    </motion.div>
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>14-Day Trial · {trialCountdown.badgeLabel}</span>
+                    </button>
                   )}
-                </AnimatePresence>
-              </div>
 
-              {/* Theme Toggle (tablet & desktop; also inside mobile drawer) */}
-              <button
-                id="header-theme-toggle-btn"
-                type="button"
-                onClick={() => onSelectTheme(currentTheme.includes('light') ? 'dark' : 'light')}
-                className={`p-2 rounded-xl border transition-colors cursor-pointer shrink-0 hidden md:inline-flex items-center justify-center ${
-                  isLight
-                    ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                    : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
-                }`}
-                title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-                aria-label="Toggle Theme"
-              >
-                {isLight ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
-              </button>
+                  {/* Primary CTA */}
+                  <button
+                    id="header-primary-trial-cta"
+                    type="button"
+                    onClick={() => (hasActivePaidSubscription(user) ? setActiveTab('billing') : onOpenPricingModal())}
+                    className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Zap className="w-3.5 h-3.5 text-[var(--rc-band-lime)] shrink-0" />
+                    <span>
+                      {hasActivePaidSubscription(user)
+                        ? 'Manage Plan'
+                        : trialCountdown.isTrialing
+                        ? 'Upgrade Plan'
+                        : canClaimFreeTrial(user)
+                        ? 'Start 14-Day Free Trial'
+                        : 'Upgrade Plan'}
+                    </span>
+                  </button>
 
-              {/* Commercial Scenario Auto-Formulator Button (Authenticated users only) */}
-              {isAuthenticated && (
-                <button
-                  id="header-ai-strategist-btn"
-                  type="button"
-                  onClick={onOpenAiOptimizer}
-                  className={`p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0 ${
-                    isLight
-                      ? 'bg-white border-slate-200 text-[#2563EB] hover:bg-blue-50'
-                      : 'bg-slate-800 border-slate-700 text-blue-300 hover:bg-blue-950/60'
-                  }`}
-                  title="Auto-Formulate 52-Week Schedule"
-                  aria-label="Auto-Formulate 52-Week Schedule"
-                >
-                  <Sparkles className="w-4 h-4" />
-                </button>
-              )}
+                  {/* User Account Menu */}
+                  <UserAccountMenu
+                    user={user}
+                    userEmail={user?.email}
+                    onOpenPricingModal={onOpenPricingModal}
+                    onOpenInventoryManager={onOpenInventoryManager}
+                    onOpenEditRange={onOpenEditRange}
+                    onSelectTab={setActiveTab}
+                    currentTheme={currentTheme}
+                    onSignOut={onSignOut}
+                    onOpenAuthModal={onOpenAuthModal}
+                  />
 
-              {/* 14-Day Free Trial Status / Countdown Badge */}
-              {trialCountdown.isTrialing && (
-                <button
-                  id="header-trial-countdown-badge"
-                  type="button"
-                  onClick={() => navigateTo('billing')}
-                  title={trialCountdown.detailLabel}
-                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    trialCountdown.urgency === 'warning'
-                      ? isLight
-                        ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
-                        : 'bg-amber-950/60 border-amber-700 text-amber-300 hover:bg-amber-900/60'
-                      : isLight
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                      : 'bg-emerald-950/50 border-emerald-800 text-emerald-300 hover:bg-emerald-900/50'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span>14-Day Trial · {trialCountdown.badgeLabel}</span>
-                </button>
-              )}
-
-              {/* Primary CTA: Manage Plan / Upgrade Plan / Start 14-Day Free Trial */}
-              <button
-                id="header-primary-trial-cta"
-                type="button"
-                onClick={() => (hasActivePaidSubscription(user) ? setActiveTab('billing') : onOpenPricingModal())}
-                className="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>
-                  {hasActivePaidSubscription(user)
-                    ? 'Manage Plan'
-                    : trialCountdown.isTrialing
-                    ? 'Upgrade Plan'
-                    : canClaimFreeTrial(user)
-                    ? 'Start 14-Day Free Trial'
-                    : 'Upgrade Plan'}
-                </span>
-              </button>
-
-              {/* User Account Menu (Always visible on mobile & desktop) */}
-              <UserAccountMenu
-                user={user}
-                userEmail={user?.email}
-                onOpenPricingModal={onOpenPricingModal}
-                onOpenInventoryManager={onOpenInventoryManager}
-                onOpenEditRange={onOpenEditRange}
-                onSelectTab={setActiveTab}
-                currentTheme={currentTheme}
-                onSignOut={onSignOut}
-                onOpenAuthModal={onOpenAuthModal}
-              />
-
-              {/* Mobile Drawer Trigger */}
-              <button
-                id="header-mobile-menu-toggle-btn"
-                type="button"
-                onClick={() => setIsMobileDrawerOpen(true)}
-                className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border lg:hidden transition-colors cursor-pointer shrink-0 ${
-                  isLight
-                    ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                    : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
-                }`}
-                aria-label="Open Navigation Drawer"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-            </div>
+                  {/* Mobile Drawer Trigger */}
+                  <button
+                    id="header-mobile-menu-toggle-btn"
+                    type="button"
+                    onClick={() => setIsMobileDrawerOpen(true)}
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] lg:hidden transition-colors cursor-pointer shrink-0"
+                    aria-label="Open Navigation Drawer"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
         {/* Tablet & Desktop 5-Step Sequential Progress Bar */}
         {showStepBar && (
-          <div
-            className={`hidden md:block border-t py-2 px-4 sm:px-6 lg:px-8 transition-colors ${
-              isLight ? 'bg-slate-50/80 border-slate-200' : 'bg-[#090d16]/80 border-slate-800'
-            }`}
-          >
+          <div className="hidden md:block border-t border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] py-2 px-4 sm:px-6 lg:px-8 transition-colors">
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 overflow-x-auto no-scrollbar py-0.5">
               {WORKFLOW_STEPS.map((step, index) => {
                 const isCompleted = currentStepIndex !== -1 && index < currentStepIndex;
@@ -1129,27 +1141,23 @@ export const Header: React.FC<HeaderProps> = ({
                       id={`header-nav-step-${step.stepNumber}`}
                       type="button"
                       onClick={() => navigateTo(step.tab)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap cursor-pointer shrink-0 ${
+                      className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full font-bold text-xs transition-all whitespace-nowrap cursor-pointer shrink-0 ${
                         isActive
-                          ? 'bg-indigo-600 text-white shadow-xs'
+                          ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
                           : isCompleted
-                          ? isLight
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-emerald-950/40 text-emerald-300 border border-emerald-500/30'
-                          : isLight
-                          ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/80'
+                          ? 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
+                          : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)]'
                       }`}
                     >
                       {isCompleted ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--rc-bar-net)] shrink-0" />
                       ) : (
-                        <StepIcon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} />
+                        <StepIcon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-[var(--rc-ink-dim)]'}`} />
                       )}
                       <span>{step.title}</span>
                     </button>
                     {index < WORKFLOW_STEPS.length - 1 && (
-                      <div className={`w-4 h-px shrink-0 ${isLight ? 'bg-slate-200' : 'bg-slate-800'}`} />
+                      <div className="w-4 h-px shrink-0 bg-[var(--rc-border)]" />
                     )}
                   </React.Fragment>
                 );

@@ -1,87 +1,244 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+/* ============================================================================
+   RANGECRAFT CENTRAL DESIGN SYSTEM (STEP 1)
+   Single source of truth for palette, surface elevation, typography & radii.
+   ============================================================================ */
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-rc-canvas: var(--rc-canvas);
+  --color-rc-surface: var(--rc-surface);
+  --color-rc-surface-subtle: var(--rc-surface-subtle);
+  --color-rc-border: var(--rc-border);
+  --color-rc-border-subtle: var(--rc-border-subtle);
+
+  --color-rc-ink: var(--rc-ink-primary);
+  --color-rc-ink-muted: var(--rc-ink-muted);
+  --color-rc-ink-dim: var(--rc-ink-dim);
+
+  --color-rc-indigo: var(--rc-accent-primary);
+  --color-rc-indigo-hover: var(--rc-accent-primary-hover);
+  --color-rc-charcoal: var(--rc-accent-secondary);
+
+  --color-rc-lime: var(--rc-band-lime);
+  --color-rc-lime-ink: var(--rc-band-lime-ink);
+  --color-rc-pink: var(--rc-band-pink);
+  --color-rc-pink-ink: var(--rc-band-pink-ink);
+
+  --color-rc-mint: var(--rc-tile-mint);
+  --color-rc-mint-ink: var(--rc-tile-mint-ink);
+  --color-rc-yellow: var(--rc-tile-yellow);
+  --color-rc-yellow-ink: var(--rc-tile-yellow-ink);
+  --color-rc-coral: var(--rc-tile-coral);
+  --color-rc-coral-ink: var(--rc-tile-coral-ink);
+  --color-rc-peach: var(--rc-tile-peach);
+  --color-rc-peach-ink: var(--rc-tile-peach-ink);
+  --color-rc-sky: var(--rc-tile-sky);
+  --color-rc-sky-ink: var(--rc-tile-sky-ink);
+
+  --color-rc-bar-cogs: var(--rc-bar-cogs);
+  --color-rc-bar-rebate: var(--rc-bar-rebate);
+  --color-rc-bar-net: var(--rc-bar-net);
+  --color-rc-bar-discount: var(--rc-bar-discount);
+}
+
+:root,
+[data-theme="light"] {
+  /* Core Canvas & Surfaces (Mockup G Lavender Base) */
+  --rc-canvas: #F4EEFF;
+  --rc-surface: #FFFFFF;
+  --rc-surface-subtle: #EFE9FC;
+  --rc-surface-hover: #F9F6FF;
+  --rc-border: #DFD5F5;
+  --rc-border-subtle: #EAE2FA;
+
+  /* Ink Hierarchy */
+  --rc-ink-primary: #1E1348;
+  --rc-ink-muted: #52487A;
+  --rc-ink-dim: #736A99;
+
+  /* Brand Actions */
+  --rc-accent-primary: #2B1B72;
+  --rc-accent-primary-hover: #1E1145;
+  --rc-accent-secondary: #1C1F17;
+
+  /* Section & Feature Bands (Mockup G + H) */
+  --rc-band-lime: #D2E46E;
+  --rc-band-lime-ink: #1F2414;
+  --rc-band-pink: #FF9EC7;
+  --rc-band-pink-ink: #1E1348;
+
+  /* Color-Blocked Pastel Tiles (Mockup G + Status Semantics) */
+  --rc-tile-mint: #9FF7C9;
+  --rc-tile-mint-ink: #0B3D27;
+  --rc-tile-yellow: #FDE68A;
+  --rc-tile-yellow-ink: #4A3408;
+  --rc-tile-coral: #FF8A8A;
+  --rc-tile-coral-ink: #450A0A;
+  --rc-tile-peach: #FFB884;
+  --rc-tile-peach-ink: #4A1D06;
+  --rc-tile-sky: #93D5FA;
+  --rc-tile-sky-ink: #0C3654;
+
+  /* Stacked Waterfall Palette (Mockup H) */
+  --rc-bar-cogs: #373A47;
+  --rc-bar-rebate: #F16341;
+  --rc-bar-net: #149B63;
+  --rc-bar-discount: #E14949;
+
+  /* Legacy Theme Variable Bridges (keeps secondary modals & charts aligned) */
+  --bg-main: var(--rc-canvas);
+  --bg-landing: var(--rc-canvas);
+  --bg-header: var(--rc-canvas);
+  --bg-card: var(--rc-surface);
+  --bg-card-hover: var(--rc-surface-hover);
+  --bg-surface: var(--rc-surface-subtle);
+  --border-main: var(--rc-border);
+  --border-subtle: var(--rc-border-subtle);
+  --text-main: var(--rc-ink-primary);
+  --text-muted: var(--rc-ink-muted);
+  --text-dim: var(--rc-ink-dim);
+  --accent-primary: var(--rc-accent-primary);
+  --accent-indigo: var(--rc-accent-primary);
+  --accent-indigo-hover: var(--rc-accent-primary-hover);
+  --lift-emerald: var(--rc-bar-net);
+
+  background-color: var(--rc-canvas);
+  color: var(--rc-ink-primary);
+}
+
+[data-theme="dark"],
+.dark {
+  /* Core Canvas & Surfaces (Harmonized Midnight Indigo Dark Mode) */
+  --rc-canvas: #0D0B1A;
+  --rc-surface: #161329;
+  --rc-surface-subtle: #1F1B38;
+  --rc-surface-hover: #272245;
+  --rc-border: #2E2852;
+  --rc-border-subtle: #231E40;
+
+  /* Ink Hierarchy (Light optical compensation for dark surfaces) */
+  --rc-ink-primary: #F5F2FF;
+  --rc-ink-muted: #B9B0DC;
+  --rc-ink-dim: #8D83B8;
+
+  /* Brand Actions */
+  --rc-accent-primary: #6D5DF6;
+  --rc-accent-primary-hover: #5846EC;
+  --rc-accent-secondary: #D2E46E;
+
+  /* Section & Feature Bands (Dark Mode Equivalents) */
+  --rc-band-lime: #252E14;
+  --rc-band-lime-ink: #ECF7A8;
+  --rc-band-pink: #4A1931;
+  --rc-band-pink-ink: #FFD6E8;
+
+  /* Color-Blocked Pastel Tiles (Dark Mode WCAG AA Contrast) */
+  --rc-tile-mint: #124532;
+  --rc-tile-mint-ink: #A7F3D0;
+  --rc-tile-yellow: #45320B;
+  --rc-tile-yellow-ink: #FDE68A;
+  --rc-tile-coral: #5B191E;
+  --rc-tile-coral-ink: #FECACA;
+  --rc-tile-peach: #54250C;
+  --rc-tile-peach-ink: #FED7AA;
+  --rc-tile-sky: #133955;
+  --rc-tile-sky-ink: #BAE6FD;
+
+  /* Stacked Waterfall Palette */
+  --rc-bar-cogs: #64748B;
+  --rc-bar-rebate: #FB714E;
+  --rc-bar-net: #18B776;
+  --rc-bar-discount: #F87171;
+
+  /* Legacy Bridges */
+  --bg-main: var(--rc-canvas);
+  --bg-landing: var(--rc-canvas);
+  --bg-header: var(--rc-surface);
+  --bg-card: var(--rc-surface);
+  --bg-card-hover: var(--rc-surface-hover);
+  --bg-surface: var(--rc-surface-subtle);
+  --border-main: var(--rc-border);
+  --border-subtle: var(--rc-border-subtle);
+  --text-main: var(--rc-ink-primary);
+  --text-muted: var(--rc-ink-muted);
+  --text-dim: var(--rc-ink-dim);
+  --accent-primary: var(--rc-accent-primary);
+  --accent-indigo: var(--rc-accent-primary);
+  --accent-indigo-hover: var(--rc-accent-primary-hover);
+  --lift-emerald: var(--rc-bar-net);
+
+  background-color: var(--rc-canvas);
+  color: var(--rc-ink-primary);
+}
+
 /* ----------------------------------------------------
-   Modern Executive Typography & Global Smoothing
----------------------------------------------------- */
+   Typography & Global Smoothing
+   ---------------------------------------------------- */
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  letter-spacing: -0.011em;
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
 }
 
 body {
   overflow-x: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-family: var(--font-sans);
+  background-color: var(--rc-canvas);
+  color: var(--rc-ink-primary);
 }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  letter-spacing: -0.024em;
+  font-family: var(--font-display);
+  letter-spacing: -0.028em;
 }
 
 code, kbd, samp, pre, .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ----------------------------------------------------
-   Semantic Theme Tokens (Light Default / Obsidian Dark)
----------------------------------------------------- */
-:root, [data-theme="light"] {
-  --bg-main: #F6F8FC;
-  --bg-header: #ffffff;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f1f5f9;
-  --bg-surface: #F6F8FC;
-  --border-main: #DDE3EE;
-  --border-subtle: #edf2f7;
-  --text-main: #0F1B3D;
-  --text-muted: #4A5878;
-  --text-dim: #64748b;
-  --accent-primary: #2563EB;
-  --accent-indigo: #4F46E5;
-  --accent-indigo-hover: #4338CA;
-  --lift-emerald: #047857;
-  --trust-bg: #E7F7EF;
-  --trust-border: #047857;
-  --trust-text: #047857;
-  --tier-amber-bg: #FEF3C7;
-  --tier-amber-border: #F59E0B;
-  --tier-amber-text: #92400E;
-  background-color: #F6F8FC;
-  color: #0F1B3D;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-[data-theme="dark"], .dark {
-  --bg-main: #090d16;
-  --bg-header: #0F1B3D;
-  --bg-card: #111726;
-  --bg-card-hover: #172238;
-  --bg-surface: #1e293b;
-  --border-main: #1e293b;
-  --border-subtle: #162033;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --accent-primary: #2563EB;
-  --accent-indigo: #6366f1;
-  --lift-emerald: #047857;
-  --trust-bg: rgba(4, 120, 87, 0.15);
-  --trust-border: rgba(4, 120, 87, 0.4);
-  --trust-text: #34d399;
-  --tier-amber-bg: rgba(245, 158, 11, 0.15);
-  --tier-amber-border: rgba(245, 158, 11, 0.4);
-  --tier-amber-text: #fbbf24;
-  background-color: #090d16;
-  color: #f8fafc;
+/* Reusable Design System Slider Thumb (Mockup H crisp coral/red thumb) */
+input[type="range"].rc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--rc-border);
+  outline: none;
+}
+
+input[type="range"].rc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--rc-bar-rebate);
+  border: 2px solid var(--rc-surface);
+  box-shadow: 0 2px 6px rgba(30, 19, 72, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].rc-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
 }
 
 /* ----------------------------------------------------
    Custom UI Utilities & Scrollbar
----------------------------------------------------- */
+   ---------------------------------------------------- */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -98,11 +255,11 @@ code, kbd, samp, pre, .font-mono {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(82, 72, 122, 0.28);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(82, 72, 122, 0.48);
 }
 
 /* Moving Marquee Ticker Keyframes */
@@ -123,34 +280,34 @@ code, kbd, samp, pre, .font-mono {
 
 /* ----------------------------------------------------
    Friendly Light Checkout Canvas Isolation
----------------------------------------------------- */
+   ---------------------------------------------------- */
 .checkout-light-canvas {
   background-color: #ffffff;
-  color: #0f172a;
+  color: var(--rc-ink-primary);
 }
 
 .checkout-light-canvas input,
 .checkout-light-canvas select,
 .checkout-light-canvas textarea {
-  color: #0f172a;
+  color: #1e1348;
   background-color: #ffffff;
-  border-color: #cbd5e1;
+  border-color: #dfd5f5;
 }
 
 .checkout-light-canvas input:focus,
 .checkout-light-canvas select:focus,
 .checkout-light-canvas textarea:focus {
-  border-color: #4f46e5;
+  border-color: #2b1b72;
 }
 
 .checkout-light-canvas select option {
   background-color: #ffffff;
-  color: #0f172a;
+  color: #1e1348;
 }
 
 /* ----------------------------------------------------
    A4 Australian Purchase Order Print Isolation
----------------------------------------------------- */
+   ---------------------------------------------------- */
 @page {
   size: A4 portrait;
   margin: 12mm;
@@ -193,4 +350,3 @@ code, kbd, samp, pre, .font-mono {
     break-after: auto;
   }
 }
-

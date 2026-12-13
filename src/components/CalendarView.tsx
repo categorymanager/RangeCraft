@@ -9,19 +9,12 @@ import {
   AlertTriangle, 
   RefreshCw, 
   Sparkles, 
-  Lock, 
   DollarSign, 
   TrendingUp, 
-  Activity,
   Layers,
-  ArrowRight,
   ArrowLeftRight,
   Sliders,
-  CheckCircle2,
-  Table,
-  Zap,
   Edit3,
-  GripVertical,
   X,
   LayoutGrid,
   List,
@@ -256,14 +249,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenInventoryManager}
-                  className={`min-h-[44px] flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    isLight
-                      ? 'bg-white border-slate-200 hover:border-indigo-300 text-slate-800 hover:text-indigo-600 shadow-2xs hover:bg-slate-50'
-                      : 'bg-slate-800 border-slate-700 hover:border-indigo-500 text-slate-200 hover:text-white'
-                  }`}
+                  className="min-h-[42px] flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:border-[var(--rc-accent-primary)] text-xs font-bold text-[var(--rc-ink-primary)] transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                   title="Manage SKU Inventory Levels & Promotional Stock Reserves"
                 >
-                  <Layers className="w-4 h-4 text-indigo-500" />
+                  <Layers className="w-4 h-4 text-[var(--rc-accent-primary)]" />
                   <span>Inventory</span>
                 </button>
               )}
@@ -272,14 +261,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenEditRange}
-                  className={`min-h-[44px] flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    isLight
-                      ? 'bg-white border-slate-200 hover:border-blue-300 text-slate-800 hover:text-blue-600 shadow-2xs hover:bg-slate-50'
-                      : 'bg-slate-800 border-slate-700 hover:border-blue-500 text-slate-200 hover:text-white'
-                  }`}
+                  className="min-h-[42px] flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:border-[var(--rc-accent-primary)] text-xs font-bold text-[var(--rc-ink-primary)] transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                   title="Edit Product Range RRPs, COGS & Baselines"
                 >
-                  <Sliders className="w-4 h-4 text-blue-500" />
+                  <Sliders className="w-4 h-4 text-[var(--rc-accent-primary)]" />
                   <span>Edit Range</span>
                 </button>
               )}
@@ -287,13 +272,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectTheme && onSelectTheme(isLight ? 'dark' : 'light')}
-                className={`hidden md:inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  isLight
-                    ? 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800 shadow-2xs'
-                    : 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200'
-                }`}
+                className="hidden md:inline-flex min-h-[42px] items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:border-[var(--rc-accent-primary)] text-xs font-bold text-[var(--rc-ink-primary)] transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
               >
-                {isLight ? <Moon className="w-4 h-4 text-slate-600" /> : <Sun className="w-4 h-4 text-amber-400" />}
+                {isLight ? <Moon className="w-4 h-4 text-[var(--rc-ink-muted)]" /> : <Sun className="w-4 h-4 text-amber-400" />}
                 <span>Theme</span>
               </button>
             </>
@@ -302,16 +283,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {/* 2. SEGMENTED 4-WAY VIEW SWITCHER + QUARTER FILTER (only shown once user has SKUs and promo slots) */}
           {products.length > 0 && promotions.length > 0 ? (
           <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2.5">
-            <div className={`flex items-center gap-1 p-1 rounded-2xl border shadow-2xs overflow-x-auto no-scrollbar max-w-full ${
-              isLight ? 'bg-slate-50 border-slate-200/90' : 'bg-slate-900 border-slate-800'
-            }`}>
+            <div className="flex items-center gap-1 p-1 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-2xs overflow-x-auto no-scrollbar max-w-full">
               <button
                 type="button"
                 onClick={() => setWorkspaceView('summary')}
-                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   workspaceView === 'summary'
-                    ? 'bg-[#1a234e] dark:bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
+                    : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                 }`}
               >
                 Summary
@@ -320,10 +299,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWorkspaceView('macro')}
-                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   workspaceView === 'macro'
-                    ? 'bg-[#1a234e] dark:bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
+                    : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                 }`}
               >
                 Macro Grid
@@ -332,10 +311,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWorkspaceView('interactive')}
-                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   workspaceView === 'interactive'
-                    ? 'bg-[#1a234e] dark:bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
+                    : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                 }`}
               >
                 <span className="sm:hidden">Canvas</span>
@@ -345,10 +324,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWorkspaceView('financial')}
-                className={`min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   workspaceView === 'financial'
-                    ? 'bg-[#1a234e] dark:bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
+                    : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                 }`}
               >
                 <span className="sm:hidden">Financials</span>
@@ -363,9 +342,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   aria-label="Filter by quarter"
                   value={selectedQuarter}
                   onChange={(e) => setSelectedQuarter(e.target.value as any)}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                    isLight ? 'bg-white border-slate-200 text-slate-700' : 'bg-slate-900 border-slate-800 text-slate-200'
-                  }`}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] text-xs font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--rc-accent-primary)]"
                 >
                   <option value="ALL">All 52 Wks</option>
                   <option value="Q1">Q1 (W1–13)</option>
@@ -380,10 +357,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setDisplayMode('grid')}
-                    className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl transition-all cursor-pointer ${
+                    className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${
                       displayMode === 'grid'
-                        ? 'bg-[#dce7f5] dark:bg-indigo-950 text-[#2b4c7e] dark:text-indigo-300'
-                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-[var(--rc-accent-primary)] text-white border-[var(--rc-accent-primary)]'
+                        : 'bg-[var(--rc-surface)] border-[var(--rc-border)] text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                     }`}
                     title="Grid View"
                   >
@@ -392,10 +369,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setDisplayMode('list')}
-                    className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl transition-all cursor-pointer ${
+                    className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${
                       displayMode === 'list'
-                        ? 'bg-[#dce7f5] dark:bg-indigo-950 text-[#2b4c7e] dark:text-indigo-300'
-                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-[var(--rc-accent-primary)] text-white border-[var(--rc-accent-primary)]'
+                        : 'bg-[var(--rc-surface)] border-[var(--rc-border)] text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                     }`}
                     title="List View"
                   >
@@ -410,23 +387,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
         {/* AUTO-FORMULATE-FIRST WORKFLOW PROMPT BANNER */}
         {(products.length === 0 || !hasAutoFormulated) && (
-          <div
-            className={`rounded-2xl border p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-              isLight
-                ? 'bg-blue-50/70 border-blue-200 text-[#0F172A]'
-                : 'bg-blue-950/30 border-blue-900 text-slate-100'
-            }`}
-          >
+          <div className="rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
             <div className="space-y-1 max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2563EB] dark:text-blue-400">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--rc-accent-primary)]">
                 STEP 1 · AUTO-FORMULATE OPTIMAL SCHEDULE
               </p>
-              <h2 className="text-base sm:text-lg font-bold">
+              <h2 className="text-base sm:text-lg font-display font-extrabold text-[var(--rc-ink-primary)]">
                 {products.length === 0
                   ? 'Add your SKUs first, then auto-formulate your optimal 52-week promotional calendar'
                   : 'Auto-formulate your optimal 52-week promotional program before auditing weeks'}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-xs sm:text-sm text-[var(--rc-ink-muted)]">
                 {products.length === 0
                   ? 'Start by adding your SKU costs, shelf prices, and target margins so RangeCraft can formulate conflict-free promotional weeks.'
                   : 'Generate a profit-maximising 52-week promotional schedule calibrated to your catalog margins and custom hiatus spacing rules.'}
@@ -439,7 +410,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <button
                     type="button"
                     onClick={() => (onOpenAddSku ? onOpenAddSku() : onSelectTab && onSelectTab('catalog'))}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
                   >
                     <Layers className="w-4 h-4" />
                     <span>Add Single SKU</span>
@@ -448,11 +419,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={onOpenUploadModal}
-                      className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        isLight
-                          ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'
-                          : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
-                      }`}
+                      className="min-h-[42px] px-5 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] hover:border-[var(--rc-accent-primary)] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <span>Import CSV Range</span>
                     </button>
@@ -464,7 +431,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={onAutoGeneratePlan}
-                      className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
+                      className="px-5 py-2.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Generate 52-Week Calendar for My SKUs</span>
@@ -474,7 +441,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={onOpenAiOptimizer}
-                      className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
+                      className="px-5 py-2.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shadow-xs"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Auto-Formulate Optimal 52-Week Calendar</span>
@@ -484,13 +451,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={onAutoFixClashes}
-                      className={`px-4 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        isLight
-                          ? 'bg-white border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
-                          : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
-                      }`}
+                      className="px-5 py-2.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] hover:border-[var(--rc-accent-primary)] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <ShieldCheck className="w-4 h-4 text-[#10B981]" />
+                      <ShieldCheck className="w-4 h-4 text-[var(--rc-bar-net)]" />
                       <span>Run Custom Rules Audit</span>
                     </button>
                   )}
@@ -507,30 +470,36 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <>
         {workspaceView === 'summary' && (
           <div className="space-y-6 pt-1">
-            {/* High-Contrast Dark Telemetry Band */}
-            <div className="rounded-3xl bg-[#0F172A] border border-slate-800 text-white shadow-sm overflow-hidden">
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 tabular-nums">
-                <div className="p-4 sm:p-5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+            {/* Mockup G Color-Blocked Trio Telemetry Card */}
+            <div className="rounded-3xl bg-[var(--rc-surface)] border border-[var(--rc-border)] p-3.5 sm:p-4 shadow-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+                <div className="rounded-2xl bg-[var(--rc-accent-primary)] text-white p-4 sm:p-5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/80 block">
                     52-Week Projected Revenue
                   </span>
-                  <span className="text-2xl sm:text-3xl font-black font-mono text-white mt-1 block">
+                  <span className="text-2xl sm:text-3xl font-display font-black text-white mt-1 block">
                     {formatAud(executiveMetrics.totalRev)}
                   </span>
                 </div>
-                <div className="p-4 sm:p-5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                <div className="rounded-2xl bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] p-4 sm:p-5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider opacity-80 block">
                     Blended Gross Margin
                   </span>
-                  <span className="text-2xl sm:text-3xl font-black font-mono text-emerald-400 mt-1 block">
+                  <span className="text-2xl sm:text-3xl font-display font-black mt-1 block">
                     {executiveMetrics.blendedMargin}%
                   </span>
                 </div>
-                <div className="p-4 sm:p-5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                <div
+                  className={`rounded-2xl p-4 sm:p-5 ${
+                    executiveMetrics.clashOrLowCount > 0
+                      ? 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]'
+                      : 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
+                  }`}
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-wider opacity-80 block">
                     Compliance &amp; Margin Watch
                   </span>
-                  <span className={`text-2xl sm:text-3xl font-black font-mono mt-1 block ${executiveMetrics.clashOrLowCount > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                  <span className="text-2xl sm:text-3xl font-display font-black mt-1 block">
                     {executiveMetrics.clashOrLowCount > 0 ? `${executiveMetrics.clashOrLowCount} flagged wks` : 'All 52 wks clean'}
                   </span>
                 </div>
@@ -551,14 +520,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             {/* Quarter Summary Cards (Q1 - Q4) */}
             <section aria-label="Quarterly Promotional Summary" className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-display font-extrabold text-[var(--rc-ink-primary)]">
                   Quarterly Rollup (Click a quarter to filter weeks)
                 </h2>
                 {selectedQuarter !== 'ALL' && (
                   <button
                     type="button"
                     onClick={() => setSelectedQuarter('ALL')}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-[var(--rc-accent-primary)] hover:underline cursor-pointer"
                   >
                     Show All 52 Weeks
                   </button>
@@ -576,38 +545,40 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       key={qs.quarter}
                       type="button"
                       onClick={() => setSelectedQuarter(isActiveQuarter ? 'ALL' : qs.quarter)}
-                      className={`text-left rounded-2xl border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                      className={`text-left rounded-3xl border p-4 sm:p-5 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
                         isActiveQuarter
-                          ? isLight
-                            ? 'bg-indigo-50/70 border-indigo-500 ring-1 ring-indigo-500'
-                            : 'bg-indigo-950/50 border-indigo-500 ring-1 ring-indigo-500'
-                          : isLight
-                          ? 'bg-white border-slate-200 hover:border-indigo-300 shadow-2xs'
-                          : 'bg-slate-900 border-slate-800 hover:border-indigo-700'
+                          ? 'bg-[var(--rc-surface-subtle)] border-[var(--rc-accent-primary)] ring-2 ring-[var(--rc-accent-primary)]'
+                          : 'bg-[var(--rc-surface)] border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)] shadow-xs'
                       }`}
                     >
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-sm font-black text-indigo-600 dark:text-indigo-400">
+                          <span className="font-mono text-sm font-black text-[var(--rc-accent-primary)]">
                             {qs.quarter}
                           </span>
-                          <span className={`text-xs font-mono tabular-nums ${clashWeeksCount > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}`}>
-                            {clashWeeksCount > 0 ? `${clashWeeksCount} rule alert${clashWeeksCount > 1 ? 's' : ''}` : 'Clean'}
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                              clashWeeksCount > 0
+                                ? 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]'
+                                : 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
+                            }`}
+                          >
+                            {clashWeeksCount > 0 ? `${clashWeeksCount} alert${clashWeeksCount > 1 ? 's' : ''}` : 'Clean'}
                           </span>
                         </div>
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 line-clamp-2">
+                        <div className="text-xs font-semibold text-[var(--rc-ink-muted)] line-clamp-2">
                           {qs.label}
                         </div>
                       </div>
 
-                      <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2 text-xs tabular-nums">
+                      <div className="pt-2.5 border-t border-[var(--rc-border-subtle)] grid grid-cols-2 gap-2 text-xs tabular-nums">
                         <div>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Revenue</span>
-                          <span className="font-mono font-bold text-slate-900 dark:text-white">{formatAud(qs.totalRevenueAud)}</span>
+                          <span className="text-[11px] text-[var(--rc-ink-dim)] block">Revenue</span>
+                          <span className="font-display font-extrabold text-[var(--rc-ink-primary)]">{formatAud(qs.totalRevenueAud)}</span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Blended GM</span>
-                          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{qs.blendedMarginPercent}%</span>
+                          <span className="text-[11px] text-[var(--rc-ink-dim)] block">Blended GM</span>
+                          <span className="font-display font-extrabold text-[var(--rc-bar-net)]">{qs.blendedMarginPercent}%</span>
                         </div>
                       </div>
                     </button>
@@ -617,21 +588,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </section>
 
             {/* Search & Quick Filter Bar */}
-            <div className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-              isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'
-            }`}>
+            <div className="p-3 rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[var(--rc-ink-dim)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search week, AU event, SKU name, or theme..."
-                  className={`w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    isLight
-                      ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                      : 'bg-slate-950 border-slate-800 text-white placeholder-slate-500'
-                  }`}
+                  className="w-full min-h-[40px] pl-10 pr-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] placeholder:text-[var(--rc-ink-dim)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--rc-accent-primary)]"
                 />
               </div>
 
@@ -645,12 +610,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setStatusFilter(opt.id as any)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                       statusFilter === opt.id
-                        ? 'bg-indigo-600 text-white'
-                        : isLight
-                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        ? 'bg-[var(--rc-accent-primary)] text-white'
+                        : 'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
                     }`}
                   >
                     {opt.label}
@@ -660,12 +623,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </div>
 
             {/* Readable Weekly Schedule List */}
-            <div className={`rounded-2xl border divide-y overflow-hidden ${
-              isLight ? 'bg-white border-slate-200 divide-slate-100' : 'bg-slate-900 border-slate-800 divide-slate-800'
-            }`}>
+            <div className="rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] divide-y divide-[var(--rc-border-subtle)] overflow-hidden shadow-xs">
               {filteredSummaryWeeks.length === 0 ? (
                 <div className="p-8 text-center space-y-3">
-                  <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                  <p className="text-sm font-bold text-[var(--rc-ink-muted)]">
                     No promotional weeks match your current search or filter.
                   </p>
                   <button
@@ -675,7 +636,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       setSelectedQuarter('ALL');
                       setStatusFilter('all');
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                    className="min-h-[40px] px-5 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold cursor-pointer"
                   >
                     Reset Filters
                   </button>
@@ -690,42 +651,42 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   return (
                     <div
                       key={item.weekNum}
-                      className="p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 hover:bg-[var(--rc-surface-hover)] transition-colors"
                     >
                       {/* Left: Week Info + Campaign & Participating SKUs */}
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                          <span className="font-mono font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] font-mono font-black tabular-nums">
                             W{String(item.weekNum).padStart(2, '0')}
                           </span>
-                          <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                          <span className="text-[var(--rc-ink-dim)] font-mono tabular-nums">
                             {promo?.startDate} – {promo?.endDate} · {promo?.quarter}
                           </span>
                           {isMajor && promo?.australianEvent && (
-                            <span className="font-bold text-amber-700 dark:text-amber-300">
-                              · {promo.australianEvent}
+                            <span className="px-2 py-0.5 rounded-full bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] font-bold text-[11px]">
+                              {promo.australianEvent}
                             </span>
                           )}
                         </div>
 
-                        <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug">
+                        <h3 className="text-sm sm:text-base font-display font-extrabold text-[var(--rc-ink-primary)] leading-snug">
                           {item.title}
                         </h3>
 
                         {item.isGapWeek ? (
-                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                          <div className="text-xs text-[var(--rc-ink-dim)]">
                             Scheduled non-promo cadence gap · Baseline RRP pricing protects price perception &amp; hiatus rules.
                           </div>
                         ) : (
                           <>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--rc-ink-muted)]">
+                              <span className="font-semibold text-[var(--rc-ink-primary)]">
                                 {item.totalSkusCount} {item.totalSkusCount === 1 ? 'SKU' : 'SKUs'} on promo:
                               </span>
                               <span className="truncate max-w-full">
                                 {item.heroProduct ? item.heroProduct.name : (promo?.heroSku || 'None')}
                                 {item.extraSkuNames.length > 0 && (
-                                  <span className="text-slate-500 dark:text-slate-400">
+                                  <span className="text-[var(--rc-ink-dim)]">
                                     {' '}+ {item.extraSkuNames.slice(0, 2).join(', ')}
                                     {item.extraSkuNames.length > 2 ? ` (+${item.extraSkuNames.length - 2} more)` : ''}
                                   </span>
@@ -733,13 +694,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--rc-ink-dim)]">
                               <span>
-                                Offer: <span className="font-semibold text-slate-700 dark:text-slate-200">{promo?.mechanic?.label || '20% Off RRP'}</span>
+                                Offer: <span className="font-semibold text-[var(--rc-ink-primary)]">{promo?.mechanic?.label || '20% Off RRP'}</span>
                                 {promo?.mechanic?.promoRrp ? ` · Hero $${promo.mechanic.promoRrp.toFixed(2)}` : ''}
                               </span>
                               {promo?.mechanic?.caseDealType && promo.mechanic.caseDealType !== 'none' && (promo.mechanic.caseDealValue || 0) > 0 && (
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                <span className="font-semibold text-[var(--rc-bar-net)]">
                                   · Case Deal Active ({promo.mechanic.caseDealType === 'percent_off_cost' ? `-${promo.mechanic.caseDealValue}% COGS` : `-$${promo.mechanic.caseDealValue}`})
                                 </span>
                               )}
@@ -749,44 +710,46 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </div>
 
                       {/* Right: Tabular Financials, Semantic Audit & Direct Edit Button */}
-                      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--rc-border-subtle)]">
                         {item.isGapWeek ? (
                           <div className="flex items-center gap-4">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--rc-surface-subtle)] text-xs font-semibold text-[var(--rc-ink-muted)]">
+                              <ShieldCheck className="w-3.5 h-3.5 text-[var(--rc-bar-net)] shrink-0" />
                               <span>Gap Week · Baseline</span>
                             </span>
                           </div>
                         ) : (
                           <div className="flex items-center gap-4 tabular-nums">
                             <div>
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Revenue</span>
-                              <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
+                              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Revenue</span>
+                              <span className="font-display font-black text-sm text-[var(--rc-ink-primary)]">
                                 {formatAud(rev)}
                               </span>
                             </div>
                             <div>
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Margin</span>
-                              <span className={`font-mono font-black text-sm ${
-                                item.margin >= 40
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : item.margin >= 25
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-rose-600 dark:text-rose-400'
-                              }`}>
+                              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Margin</span>
+                              <span
+                                className={`font-display font-black text-sm ${
+                                  item.margin >= 40
+                                    ? 'text-[var(--rc-bar-net)]'
+                                    : item.margin >= 25
+                                    ? 'text-[var(--rc-tile-yellow-ink)]'
+                                    : 'text-[var(--rc-bar-discount)]'
+                                }`}
+                              >
                                 {item.margin}%
                               </span>
                             </div>
-                            <div className="min-w-[82px]">
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Status</span>
+                            <div className="min-w-[92px]">
+                              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Status</span>
                               {clashCount > 0 ? (
-                                <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400">
-                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)] text-xs font-bold">
+                                  <AlertTriangle className="w-3 h-3 shrink-0" />
                                   <span>{clashCount} Clash</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] text-xs font-bold">
+                                  <ShieldCheck className="w-3 h-3 shrink-0" />
                                   <span>Compliant</span>
                                 </span>
                               )}
@@ -797,7 +760,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenWeekStudio(item.weekNum)}
-                          className="min-h-[42px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit SKUs &amp; Week</span>
@@ -815,21 +778,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
             {/* Quick Summary KPI Strip for Instant Clarity */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <div className={`p-3 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'}`}>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">52-Wk Revenue</span>
-                <span className="text-sm sm:text-base font-black font-mono tabular-nums text-slate-900 dark:text-white">
+              <div className="p-3.5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-2xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)] block">52-Wk Revenue</span>
+                <span className="text-sm sm:text-base font-display font-black tabular-nums text-[var(--rc-ink-primary)]">
                   {formatAud(executiveMetrics.totalRev)}
                 </span>
               </div>
-              <div className={`p-3 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'}`}>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Blended GM</span>
-                <span className="text-sm sm:text-base font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+              <div className="p-3.5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-2xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)] block">Blended GM</span>
+                <span className="text-sm sm:text-base font-display font-black tabular-nums text-[var(--rc-bar-net)]">
                   {executiveMetrics.blendedMargin}%
                 </span>
               </div>
-              <div className={`p-3 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'}`}>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Clashes / Risks</span>
-                <span className={`text-sm sm:text-base font-black font-mono tabular-nums ${executiveMetrics.clashOrLowCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              <div className="p-3.5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-2xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)] block">Clashes / Risks</span>
+                <span
+                  className={`text-sm sm:text-base font-display font-black tabular-nums ${
+                    executiveMetrics.clashOrLowCount > 0 ? 'text-[var(--rc-bar-discount)]' : 'text-[var(--rc-bar-net)]'
+                  }`}
+                >
                   {executiveMetrics.clashOrLowCount} wks
                 </span>
               </div>
@@ -849,16 +816,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   const isSelected = activeReslotWeek === item.weekNum;
                   
                   const cardBg = item.cardType === 'slate'
-                    ? 'bg-slate-200/80 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                    ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)] border-[var(--rc-border)]'
                     : item.cardType === 'emerald'
-                    ? 'bg-[#7fc29b] text-emerald-950 border-[#6eb38a]'
+                    ? 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] border-transparent'
                     : item.cardType === 'amber'
-                    ? 'bg-[#fed085] text-amber-950 border-[#edbf74]'
-                    : 'bg-[#fba5a5] text-rose-950 border-[#ea9494]';
+                    ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] border-transparent'
+                    : 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)] border-transparent';
 
                   return (
                     <div key={item.weekNum} className="space-y-1">
-                      <div className="text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      <div className="text-center text-[11px] font-bold tabular-nums text-[var(--rc-ink-dim)]">
                         Week {item.weekNum}
                       </div>
 
@@ -869,7 +836,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         }}
                         className={`h-24 p-2.5 sm:p-3 rounded-2xl border flex flex-col justify-between cursor-pointer transition-all shadow-2xs ${cardBg} ${
                           isSelected 
-                            ? 'ring-2 ring-indigo-600 border-2 border-indigo-600 shadow-md' 
+                            ? 'ring-2 ring-[var(--rc-accent-primary)] shadow-md scale-[1.01]' 
                             : 'hover:shadow-md'
                         }`}
                       >
@@ -877,7 +844,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           {item.title}
                         </div>
 
-                        <div className="text-[11px] font-semibold opacity-90 truncate" title={item.subtitle}>
+                        <div className="text-[11px] font-semibold opacity-90 truncate tabular-nums" title={item.subtitle}>
                           {item.subtitle}
                         </div>
                       </div>
@@ -886,7 +853,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 })}
               </div>
             ) : (
-              <div className={`rounded-2xl border divide-y overflow-hidden ${isLight ? 'bg-white border-slate-200 divide-slate-100' : 'bg-slate-900 border-slate-800 divide-slate-800'}`}>
+              <div className="rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] divide-y divide-[var(--rc-border-subtle)] overflow-hidden shadow-xs">
                 {weeksList
                   .filter(item => {
                     if (selectedQuarter === 'Q1') return item.weekNum <= 13;
@@ -896,14 +863,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     return true;
                   })
                   .map((item) => {
-                  const statusDot =
+                  const statusChip =
                     item.cardType === 'slate'
-                      ? 'bg-slate-400'
+                      ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)]'
                       : item.cardType === 'emerald'
-                      ? 'bg-emerald-500'
+                      ? 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
                       : item.cardType === 'amber'
-                      ? 'bg-amber-500'
-                      : 'bg-rose-500';
+                      ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
+                      : 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]';
                   return (
                     <button
                       key={item.weekNum}
@@ -912,19 +879,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         setActiveReslotWeek(item.weekNum);
                         onSelectWeek(item.weekNum);
                       }}
-                      className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                      className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--rc-surface-hover)] transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusDot}`} />
-                        <span className="font-mono text-xs font-black text-indigo-600 dark:text-indigo-400 shrink-0">
+                        <span className={`px-2.5 py-0.5 rounded-full font-mono text-xs font-black tabular-nums shrink-0 ${statusChip}`}>
                           W{item.weekNum}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{item.title}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{item.subtitle}</div>
+                          <div className="text-xs font-bold text-[var(--rc-ink-primary)] truncate">{item.title}</div>
+                          <div className="text-[11px] text-[var(--rc-ink-dim)] truncate tabular-nums">{item.subtitle}</div>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
                     </button>
                   );
                 })}
@@ -938,19 +904,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   initial={{ opacity: 0, scale: 0.96, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: 12 }}
-                  className={`fixed inset-x-3 bottom-20 w-auto sm:w-80 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-12 rounded-2xl p-4 sm:p-5 border shadow-2xl z-50 max-h-[calc(100dvh-10rem)] overflow-y-auto ${
-                    isLight 
-                      ? 'bg-white border-slate-200 text-slate-900' 
-                      : 'bg-[#10172e] border-slate-700 text-white'
-                  }`}
+                  className="fixed inset-x-3 bottom-20 w-auto sm:w-80 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-12 rounded-3xl p-4 sm:p-5 border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl z-50 max-h-[calc(100dvh-10rem)] overflow-y-auto"
                 >
                   {/* Pop-up Header */}
-                  <div className="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-start justify-between pb-3 border-b border-[var(--rc-border-subtle)]">
                     <div>
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                      <h3 className="text-sm font-display font-black text-[var(--rc-ink-primary)]">
                         Quick Edit Week {activeReslotWeek}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-[var(--rc-ink-muted)] mt-0.5">
                         Re-slot promo or open full week studio
                       </p>
                     </div>
@@ -958,7 +920,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       onClick={() => setActiveReslotWeek(null)}
                       aria-label="Close quick editor"
-                      className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-full text-[var(--rc-ink-dim)] hover:text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -967,25 +929,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   {/* Active Selected Week Info */}
                   <div className="py-3 space-y-3">
                     <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-slate-500 dark:text-slate-400">Current Week:</span>
-                      <span className="font-bold font-mono text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                      <span className="text-[var(--rc-ink-muted)]">Current Week:</span>
+                      <span className="font-bold font-mono tabular-nums text-[var(--rc-accent-primary)] bg-[var(--rc-surface-subtle)] px-2.5 py-0.5 rounded-full border border-[var(--rc-border)]">
                         Week {activeReslotWeek}
                       </span>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                      <label className="text-xs font-bold text-[var(--rc-ink-primary)] block">
                         Move to Target Week
                       </label>
                       <div className="relative">
                         <select
                           value={targetReslotWeek}
                           onChange={(e) => setTargetReslotWeek(Number(e.target.value))}
-                          className={`w-full px-3 py-2.5 rounded-xl border text-xs font-bold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                            isLight 
-                              ? 'bg-slate-50 border-slate-200 text-slate-800' 
-                              : 'bg-slate-900 border-slate-700 text-slate-100'
-                          }`}
+                          className="w-full px-3.5 py-2.5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] text-xs font-bold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--rc-accent-primary)]"
                         >
                           {Array.from({ length: 52 }, (_, i) => i + 1).map(w => (
                             <option key={w} value={w}>
@@ -993,14 +951,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </option>
                           ))}
                         </select>
-                        <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                        <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-[var(--rc-ink-dim)] pointer-events-none" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-1 gap-2 pt-1">
                       <button
                         onClick={() => handleQuickMove(activeReslotWeek, targetReslotWeek)}
-                        className="min-h-[44px] w-full py-2.5 px-3 rounded-xl bg-[#1a234e] dark:bg-indigo-600 hover:bg-[#25326d] text-white font-bold text-xs tracking-wide shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] w-full py-2.5 px-4 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-xs tracking-wide shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <ArrowLeftRight className="w-3.5 h-3.5" />
                         <span>Move Promo</span>
@@ -1008,9 +966,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
                       <button
                         onClick={() => onOpenWeekStudio(activeReslotWeek)}
-                        className="min-h-[44px] w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] w-full py-2.5 px-4 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] hover:border-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)] text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Edit3 className="w-3.5 h-3.5 text-indigo-500" />
+                        <Edit3 className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
                         <span>Week Studio</span>
                       </button>
                     </div>
@@ -1021,15 +979,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
             {/* PROMO UPLIFT VS BASELINE NON-PROMO COMPARISON SECTION */}
             {selectedPromo && productMap.get(selectedPromo.heroSku) && (
-              <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="mt-6 pt-4 border-t border-[var(--rc-border-subtle)]">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
                   <div className="flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    <TrendingUp className="w-4 h-4 text-[var(--rc-bar-net)] shrink-0" />
+                    <h3 className="text-sm font-display font-black text-[var(--rc-ink-primary)]">
                       Product Uplift &amp; Baseline — Week {selectedPromo.weekNumber}
                     </h3>
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-[var(--rc-ink-muted)] tabular-nums">
                     Non-Promo Base vs. -{selectedPromo.mechanic?.discountValue ?? 25}% Retail Promo
                   </span>
                 </div>
@@ -1050,13 +1008,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         {/* ========================================================================= */}
         {workspaceView === 'interactive' && (
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-4 rounded-3xl bg-[var(--rc-surface)] border border-[var(--rc-border)] shadow-xs">
+              <span className="text-xs font-bold text-[var(--rc-ink-muted)]">
                 Operational 52-Week Master Deck · Tap any week to edit
               </span>
               <button
                 onClick={onAutoFixClashes}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-auto"
+                className="min-h-[40px] px-4 py-2 rounded-full bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] hover:opacity-90 font-bold text-xs shadow-xs cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-auto"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Auto-Reslot Custom Rules</span>
@@ -1075,58 +1033,54 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <div
                     key={promo.weekNumber}
                     onClick={() => onSelectWeek(promo.weekNumber)}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer shadow-xs ${
+                    className={`p-4 rounded-3xl border transition-all cursor-pointer shadow-xs ${
                       isSelected 
-                        ? 'border-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/40 ring-2 ring-indigo-500' 
+                        ? 'border-[var(--rc-accent-primary)] bg-[var(--rc-surface-subtle)] ring-2 ring-[var(--rc-accent-primary)]' 
                         : isGapWeek
-                        ? isLight
-                          ? 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                          : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
-                        : isLight 
-                        ? 'bg-white border-slate-200 hover:border-slate-300' 
-                        : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                        ? 'bg-[var(--rc-surface-subtle)] border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)]'
+                        : 'bg-[var(--rc-surface)] border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)]'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className="font-mono text-xs font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-md">
+                      <span className="font-mono text-xs font-black tabular-nums text-[var(--rc-accent-primary)] bg-[var(--rc-surface-subtle)] px-2.5 py-0.5 rounded-full">
                         Week {promo.weekNumber}
                       </span>
                       {isGapWeek ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--rc-ink-muted)] bg-[var(--rc-surface)] px-2.5 py-0.5 rounded-full border border-[var(--rc-border)]">
                           Gap Week
                         </span>
                       ) : hasClash ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/80 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)] px-2.5 py-0.5 rounded-full">
                           <AlertTriangle className="w-3 h-3" />
                           Rule Alert
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] px-2.5 py-0.5 rounded-full">
                           <ShieldCheck className="w-3 h-3" />
                           Compliant
                         </span>
                       )}
                     </div>
 
-                    <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-1">
+                    <h4 className="font-display font-bold text-xs text-[var(--rc-ink-primary)] line-clamp-1">
                       {isGapWeek ? 'Baseline Recovery Week' : promo.campaignTheme}
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
+                    <p className="text-[11px] text-[var(--rc-ink-dim)] font-mono mt-0.5 truncate">
                       {isGapWeek
                         ? 'Regular RRP · Full Margin Window'
                         : `${1 + (promo.secondarySkus?.length || 0)} ${(1 + (promo.secondarySkus?.length || 0)) === 1 ? 'SKU' : 'SKUs'} · ${promo.heroSku} ${hero?.name ? `(${hero.name})` : ''}`}
                     </p>
 
-                    <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <div className="mt-3 pt-3 border-t border-[var(--rc-border-subtle)] flex items-center justify-between text-xs tabular-nums">
                       <div>
-                        <span className="text-slate-400 text-[10px] block">Promo RRP</span>
-                        <span className="font-black text-slate-900 dark:text-white font-mono">
+                        <span className="text-[var(--rc-ink-dim)] text-[10px] block">Promo RRP</span>
+                        <span className="font-display font-black text-[var(--rc-ink-primary)]">
                           {isGapWeek ? 'Baseline' : `$${(promo.mechanic?.promoRrp || 0).toFixed(2)}`}
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-slate-400 text-[10px] block">Margin</span>
-                        <span className={`font-black font-mono ${isGapWeek ? 'text-slate-500' : margin >= 40 ? 'text-emerald-600' : margin >= 25 ? 'text-amber-600' : 'text-rose-600'}`}>
+                        <span className="text-[var(--rc-ink-dim)] text-[10px] block">Margin</span>
+                        <span className={`font-display font-black ${isGapWeek ? 'text-[var(--rc-ink-dim)]' : margin >= 40 ? 'text-[var(--rc-bar-net)]' : margin >= 25 ? 'text-[var(--rc-tile-yellow-ink)]' : 'text-[var(--rc-bar-discount)]'}`}>
                           {isGapWeek ? 'Full RRP' : `${margin}%`}
                         </span>
                       </div>
@@ -1137,7 +1091,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         e.stopPropagation();
                         onOpenWeekStudio(promo.weekNumber);
                       }}
-                      className="w-full mt-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-slate-700 dark:text-slate-300 hover:text-indigo-600 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1"
+                      className="w-full mt-3 py-2 rounded-full bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)] hover:text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1"
                     >
                       <Edit3 className="w-3 h-3" />
                       <span>Configure Week</span>
@@ -1153,25 +1107,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         {/* VIEW 3: FINANCIAL ANALYTICS & SCAN REBATES WATERFALL                     */}
         {/* ========================================================================= */}
         {workspaceView === 'financial' && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-md overflow-hidden">
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950">
+          <div className="bg-[var(--rc-surface)] border border-[var(--rc-border)] rounded-3xl shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-[var(--rc-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--rc-surface-subtle)]">
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-emerald-500" />
-                  <span>52-Week Scan Rebates & Trade Spend Waterfall</span>
+                <h3 className="text-sm font-display font-black text-[var(--rc-ink-primary)] flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-[var(--rc-bar-net)]" />
+                  <span>52-Week Scan Rebates &amp; Trade Spend Waterfall</span>
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[var(--rc-ink-muted)]">
                   Full wholesale schedule accounting for scan funding, co-op marketing, and dead-net margin.
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/80 px-3 py-1 rounded-xl border border-emerald-200 dark:border-emerald-800">
+              <span className="text-xs font-mono font-bold tabular-nums bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] px-3.5 py-1 rounded-full">
                 Annual Gross Margin: {formatAud(executiveMetrics.totalMarginAud)}
               </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                <thead className="bg-slate-100 dark:bg-slate-950 text-slate-500 uppercase font-bold text-[10px] border-b border-slate-200 dark:border-slate-800">
+              <table className="w-full text-left text-xs text-[var(--rc-ink-primary)]">
+                <thead className="bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-dim)] uppercase font-bold text-[10px] border-b border-[var(--rc-border)]">
                   <tr>
                     <th className="py-3 px-4">Week</th>
                     <th className="py-3 px-4">SKUs &amp; Theme</th>
@@ -1183,7 +1137,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <th className="py-3 px-4 text-right">Studio</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border-subtle)]">
                   {promotions.map((promo) => {
                     const isGapWeek = Boolean(promo.isPromoSkipped);
                     const totalSkus = isGapWeek ? 0 : 1 + (promo.secondarySkus?.length || 0);
@@ -1191,42 +1145,42 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <tr 
                       key={promo.weekNumber}
                       onClick={() => onSelectWeek(promo.weekNumber)}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                      className="hover:bg-[var(--rc-surface-hover)] cursor-pointer transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                      <td className="py-3 px-4 font-mono font-bold tabular-nums text-[var(--rc-accent-primary)]">
                         W{promo.weekNumber}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900 dark:text-white">
+                        <div className="font-bold text-[var(--rc-ink-primary)]">
                           {isGapWeek ? 'Baseline Recovery Week (Gap)' : promo.campaignTheme}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <div className="text-[11px] font-mono text-[var(--rc-ink-dim)]">
                           {isGapWeek
                             ? 'Regular RRP · No active promo'
                             : `${totalSkus} ${totalSkus === 1 ? 'SKU' : 'SKUs'} · Hero ${promo.heroSku}`}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono text-emerald-600">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[var(--rc-bar-net)]">
                         {isGapWeek ? 'RRP' : `$${(promo.mechanic?.promoRrp || 0).toFixed(2)}`}
                       </td>
-                      <td className="py-3 px-4 font-mono text-amber-600">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[var(--rc-bar-rebate)]">
                         {isGapWeek ? '—' : `$${(promo.mechanic?.supplierFundingPerUnit || 0).toFixed(2)}/u`}
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold">
+                      <td className="py-3 px-4 font-mono font-bold tabular-nums">
                         {isGapWeek ? 'Baseline' : formatAud(promo.projectedRevenueAud)}
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold">
-                        <span className={isGapWeek ? 'text-slate-500' : promo.projectedMarginPercent >= 40 ? 'text-emerald-600' : 'text-amber-600'}>
+                      <td className="py-3 px-4 font-mono font-bold tabular-nums">
+                        <span className={isGapWeek ? 'text-[var(--rc-ink-dim)]' : promo.projectedMarginPercent >= 40 ? 'text-[var(--rc-bar-net)]' : 'text-[var(--rc-tile-yellow-ink)]'}>
                           {isGapWeek ? 'Full RRP' : `${promo.projectedMarginPercent}%`}
                         </span>
                       </td>
                       <td className="py-3 px-4">
                         {isGapWeek ? (
-                          <span className="text-slate-500 font-bold text-[10px]">Gap</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)] font-bold text-[10px]">Gap</span>
                         ) : promo.clashWarnings.length > 0 ? (
-                          <span className="text-rose-600 font-bold text-[10px]">Rule Alert</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)] font-bold text-[10px]">Rule Alert</span>
                         ) : (
-                          <span className="text-emerald-600 font-bold text-[10px]">OK</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] font-bold text-[10px]">OK</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -1235,7 +1189,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             e.stopPropagation();
                             onOpenWeekStudio(promo.weekNumber);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] cursor-pointer"
+                          className="px-3 py-1 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-[11px] cursor-pointer"
                         >
                           Studio
                         </button>

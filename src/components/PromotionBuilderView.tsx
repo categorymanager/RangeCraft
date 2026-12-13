@@ -60,8 +60,6 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
   showToast,
   preloadedConfig,
 }) => {
-  const isLight = currentTheme.includes('light');
-
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedSku, setSelectedSku] = useState<string>(products[0]?.sku || '');
   const [channelId, setChannelId] = useState<string>(GENERIC_CHANNELS[0].id);
@@ -352,9 +350,10 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
     setCaseDealValue(0);
   };
 
-  const cardClass = isLight
-    ? 'bg-white border border-[#E2E8F0] shadow-2xs'
-    : 'bg-[#111726] border border-slate-800';
+  const cardClass = 'bg-[var(--rc-surface)] border border-[var(--rc-border)] shadow-xs';
+  const inputClass =
+    'w-full px-3.5 py-2.5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] placeholder:text-[var(--rc-ink-dim)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--rc-accent-primary)]';
+  const rrpDenominator = Math.max(0.01, calc.rrp);
 
   const steps = [
     { id: 1 as const, label: 'Product', sub: 'Select a product' },
@@ -364,29 +363,32 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
   ];
 
   return (
-    <div className="space-y-6 pb-12">
+    <div
+      data-theme-mode={currentTheme.includes('dark') ? 'dark' : 'light'}
+      className="space-y-6 pb-12"
+    >
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+          <div className="text-xs font-medium text-[var(--rc-ink-dim)] flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onSelectTab('dashboard')}
-              className="hover:text-[#2563EB] cursor-pointer"
+              className="hover:text-[var(--rc-accent-primary)] cursor-pointer transition-colors"
             >
               Dashboard
             </button>
             <span>/</span>
             <span>Promotions</span>
             <span>/</span>
-            <span className={isLight ? 'text-[#0F172A] font-semibold' : 'text-white font-semibold'}>
+            <span className="text-[var(--rc-ink-primary)] font-semibold">
               New Promotion
             </span>
           </div>
-          <h1 className={`text-2xl font-bold tracking-tight mt-1 ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight mt-1 text-balance text-[var(--rc-ink-primary)]">
             Create a New Promotion
           </h1>
-          <p className={`text-sm mt-0.5 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+          <p className="text-sm mt-0.5 text-[var(--rc-ink-muted)]">
             See the commercial impact and net margin waterfall before you commit.
           </p>
         </div>
@@ -395,11 +397,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className={`min-h-[40px] px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-              isLight
-                ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
-            }`}
+            className="min-h-[42px] px-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] hover:border-[var(--rc-accent-primary)] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
@@ -407,7 +405,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
           <button
             type="button"
             onClick={handleSaveToCalendar}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0 shadow-xs"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save to Week {targetWeek}</span>
@@ -416,7 +414,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
       </div>
 
       {/* 4-Step Interactive Stepper */}
-      <div className={`rounded-xl p-2 grid grid-cols-2 lg:grid-cols-4 gap-2 ${cardClass}`}>
+      <div className={`rounded-3xl p-2.5 grid grid-cols-2 lg:grid-cols-4 gap-2 ${cardClass}`}>
         {steps.map((s) => {
           const active = step === s.id;
           const completed = step > s.id;
@@ -425,32 +423,28 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               key={s.id}
               type="button"
               onClick={() => setStep(s.id)}
-              className={`p-3 rounded-lg text-left flex items-center gap-3 transition-colors cursor-pointer ${
+              className={`p-3 rounded-2xl text-left flex items-center gap-3 transition-all cursor-pointer border ${
                 active
-                  ? isLight
-                    ? 'bg-blue-50 border border-blue-200'
-                    : 'bg-blue-950/60 border border-blue-700'
-                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 border border-transparent'
+                  ? 'bg-[var(--rc-surface-subtle)] border-[var(--rc-accent-primary)]'
+                  : 'hover:bg-[var(--rc-surface-hover)] border-transparent'
               }`}
             >
               <div
-                className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
                   active
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-[var(--rc-accent-primary)] text-white'
                     : completed
-                    ? 'bg-[#10B981] text-white'
-                    : isLight
-                    ? 'bg-slate-100 text-slate-600'
-                    : 'bg-slate-800 text-slate-300'
+                    ? 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
+                    : 'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-muted)] border border-[var(--rc-border)]'
                 }`}
               >
                 {s.id}
               </div>
               <div className="min-w-0">
-                <div className={`text-xs font-semibold truncate ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <div className="text-xs font-bold truncate text-[var(--rc-ink-primary)]">
                   {s.label}
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">{s.sub}</div>
+                <div className="text-[11px] text-[var(--rc-ink-dim)] truncate">{s.sub}</div>
               </div>
             </button>
           );
@@ -460,27 +454,23 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
       {/* Two-Column Flagship Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Guided Step Form */}
-        <div className={`lg:col-span-5 rounded-xl p-6 space-y-5 ${cardClass}`}>
+        <div className={`lg:col-span-5 rounded-3xl p-6 space-y-5 ${cardClass}`}>
           {step === 1 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className="text-base font-display font-extrabold text-[var(--rc-ink-primary)]">
                 1. Select Product
               </h2>
 
               {products.length > 0 ? (
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1.5">
                       Catalog Product
                     </label>
                     <select
                       value={selectedSku}
                       onChange={(e) => setSelectedSku(e.target.value)}
-                      className={`w-full px-3.5 py-2.5 rounded-lg border text-sm font-medium ${
-                        isLight
-                          ? 'bg-white border-slate-300 text-slate-900'
-                          : 'bg-slate-900 border-slate-700 text-white'
-                      }`}
+                      className={inputClass}
                     >
                       {products.map((p) => (
                         <option key={p.sku} value={p.sku}>
@@ -490,28 +480,24 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     </select>
                   </div>
 
-                  <div
-                    className={`p-3.5 rounded-xl border grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums ${
-                      isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'
-                    }`}
-                  >
+                  <div className="p-3.5 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
                     <div>
-                      <span className="text-slate-500 block">Regular RRP</span>
-                      <span className="font-bold text-sm">${activeProduct.rrp.toFixed(2)}</span>
+                      <span className="text-[var(--rc-ink-dim)] block">Regular RRP</span>
+                      <span className="font-display font-extrabold text-sm text-[var(--rc-ink-primary)]">${activeProduct.rrp.toFixed(2)}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Unit Cost</span>
-                      <span className="font-bold text-sm">${activeProduct.cost.toFixed(2)}</span>
+                      <span className="text-[var(--rc-ink-dim)] block">Unit Cost</span>
+                      <span className="font-display font-extrabold text-sm text-[var(--rc-ink-primary)]">${activeProduct.cost.toFixed(2)}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Base Margin</span>
-                      <span className="font-bold text-sm text-[#10B981]">
+                      <span className="text-[var(--rc-ink-dim)] block">Base Margin</span>
+                      <span className="font-display font-extrabold text-sm text-[var(--rc-bar-net)]">
                         {activeProduct.marginPercent.toFixed(1)}%
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Inventory</span>
-                      <span className="font-bold text-sm">
+                      <span className="text-[var(--rc-ink-dim)] block">Inventory</span>
+                      <span className="font-display font-extrabold text-sm text-[var(--rc-ink-primary)]">
                         {invForecast.hasInventory
                           ? `${formatNumber(invForecast.currentStock || 0)} u`
                           : 'Blank'}
@@ -521,19 +507,19 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-2xl bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] text-xs flex items-center justify-between gap-2 font-medium">
                     <span>Catalog empty — model any test SKU below or add to catalog.</span>
                     <button
                       type="button"
                       onClick={onOpenAddProductModal}
-                      className="font-semibold underline shrink-0 cursor-pointer flex items-center gap-1"
+                      className="font-bold underline shrink-0 cursor-pointer flex items-center gap-1"
                     >
                       <Plus className="w-3 h-3" /> Add SKU
                     </button>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                       Product Name
                     </label>
                     <input
@@ -541,14 +527,12 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                       placeholder="Enter product name"
                       value={scratchName}
                       onChange={(e) => setScratchName(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-lg border text-sm ${
-                        isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                      }`}
+                      className={inputClass}
                     />
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                         RRP ($)
                       </label>
                       <input
@@ -558,13 +542,11 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         placeholder="0.00"
                         value={scratchRrp || ''}
                         onChange={(e) => setScratchRrp(Number(e.target.value) || 0)}
-                        className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                          isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                        }`}
+                        className={`${inputClass} tabular-nums px-3 py-2`}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                         Unit Cost ($)
                       </label>
                       <input
@@ -574,13 +556,11 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         placeholder="0.00"
                         value={scratchCost || ''}
                         onChange={(e) => setScratchCost(Number(e.target.value) || 0)}
-                        className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                          isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                        }`}
+                        className={`${inputClass} tabular-nums px-3 py-2`}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                         Base Units/Wk
                       </label>
                       <input
@@ -590,13 +570,11 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         placeholder="0"
                         value={scratchWeeklyUnits || ''}
                         onChange={(e) => setScratchWeeklyUnits(Number(e.target.value) || 0)}
-                        className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                          isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                        }`}
+                        className={`${inputClass} tabular-nums px-3 py-2`}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                         Stock (Opt.)
                       </label>
                       <input
@@ -606,9 +584,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         placeholder="Blank"
                         value={scratchStockLevel}
                         onChange={(e) => setScratchStockLevel(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                          isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                        }`}
+                        className={`${inputClass} tabular-nums px-3 py-2`}
                       />
                     </div>
                   </div>
@@ -619,22 +595,18 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {step === 2 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
-                2. Select Channel & Period
+              <h2 className="text-base font-display font-extrabold text-[var(--rc-ink-primary)]">
+                2. Select Channel &amp; Period
               </h2>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1.5">
                   Retail Channel
                 </label>
                 <select
                   value={channelId}
                   onChange={(e) => setChannelId(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-lg border text-sm font-medium ${
-                    isLight
-                      ? 'bg-white border-slate-300 text-slate-900'
-                      : 'bg-slate-900 border-slate-700 text-white'
-                  }`}
+                  className={inputClass}
                 >
                   {GENERIC_CHANNELS.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -645,17 +617,13 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1.5">
                   Promotion Week (52-Week Calendar)
                 </label>
                 <select
                   value={targetWeek}
                   onChange={(e) => setTargetWeek(Number(e.target.value))}
-                  className={`w-full px-3.5 py-2.5 rounded-lg border text-sm font-medium tabular-nums ${
-                    isLight
-                      ? 'bg-white border-slate-300 text-slate-900'
-                      : 'bg-slate-900 border-slate-700 text-white'
-                  }`}
+                  className={`${inputClass} tabular-nums`}
                 >
                   {promotions.map((w) => (
                     <option key={w.weekNumber} value={w.weekNumber}>
@@ -670,22 +638,18 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {step === 3 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className="text-base font-display font-extrabold text-[var(--rc-ink-primary)]">
                 3. Configure Promotion Mechanics
               </h2>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1.5">
                   Discount Type
                 </label>
                 <select
                   value={promoType}
                   onChange={(e) => setPromoType(e.target.value as MechanicType)}
-                  className={`w-full px-3.5 py-2.5 rounded-lg border text-sm font-medium ${
-                    isLight
-                      ? 'bg-white border-slate-300 text-slate-900'
-                      : 'bg-slate-900 border-slate-700 text-white'
-                  }`}
+                  className={inputClass}
                 >
                   <option value="percentage_off">Percentage Off</option>
                   <option value="price_drop">Temporary Price Reduction ($ Off)</option>
@@ -694,10 +658,12 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                 </select>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between text-xs font-semibold mb-1">
-                  <span className="text-slate-600 dark:text-slate-300">Discount Depth</span>
-                  <span className="tabular-nums text-[#2563EB] font-bold">{discountPercent}%</span>
+              <div className="p-4 rounded-2xl bg-[var(--rc-surface-subtle)] border border-[var(--rc-border-subtle)] space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-[var(--rc-ink-muted)]">Discount Depth</span>
+                  <span className="tabular-nums px-2.5 py-0.5 rounded-full bg-[var(--rc-accent-primary)] text-white font-display font-extrabold">
+                    {discountPercent}%
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -706,13 +672,13 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                   step={1}
                   value={discountPercent}
                   onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                  className="w-full accent-[#2563EB] cursor-pointer"
+                  className="w-full rc-slider cursor-pointer"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                     Scan Rebate ($/unit)
                   </label>
                   <input
@@ -721,13 +687,11 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     min={0}
                     value={scanRebatePerUnit}
                     onChange={(e) => setScanRebatePerUnit(Math.max(0, Number(e.target.value) || 0))}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                      isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                    }`}
+                    className={`${inputClass} tabular-nums px-3 py-2`}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                     Fixed Trade Spend ($)
                   </label>
                   <input
@@ -736,16 +700,14 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     min={0}
                     value={tradeSpendTotal}
                     onChange={(e) => setTradeSpendTotal(Math.max(0, Number(e.target.value) || 0))}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                      isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                    }`}
+                    className={`${inputClass} tabular-nums px-3 py-2`}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                     Other Costs ($/unit)
                   </label>
                   <input
@@ -754,13 +716,11 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     min={0}
                     value={otherCostsPerUnit}
                     onChange={(e) => setOtherCostsPerUnit(Math.max(0, Number(e.target.value) || 0))}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                      isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                    }`}
+                    className={`${inputClass} tabular-nums px-3 py-2`}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[var(--rc-ink-muted)] mb-1">
                     Margin Floor Target (%)
                   </label>
                   <input
@@ -770,32 +730,26 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     max={70}
                     value={targetMarginFloor}
                     onChange={(e) => setTargetMarginFloor(Math.max(5, Number(e.target.value) || 25))}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm tabular-nums ${
-                      isLight ? 'bg-white border-slate-300' : 'bg-slate-900 border-slate-700'
-                    }`}
+                    className={`${inputClass} tabular-nums px-3 py-2`}
                   />
                 </div>
               </div>
 
               {/* Promotional Case Deal ($ or % Cost Reduction) */}
-              <div
-                className={`p-3.5 rounded-xl border space-y-2.5 ${
-                  isLight ? 'bg-emerald-50/70 border-emerald-200' : 'bg-emerald-950/20 border-emerald-800/50'
-                }`}
-              >
+              <div className="p-4 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-bold ${isLight ? 'text-emerald-900' : 'text-emerald-300'}`}>
+                  <span className="text-xs font-bold text-[var(--rc-ink-primary)]">
                     Promotional Case Deal ($ or % Cost Reduction)
                   </span>
                   {calc.caseDealUnitSavings > 0 && (
-                    <span className="text-[11px] font-bold font-mono tabular-nums text-[#10B981]">
+                    <span className="text-[11px] font-bold font-mono tabular-nums text-[var(--rc-bar-net)]">
                       -${calc.caseDealUnitSavings.toFixed(2)}/unit COGS
                     </span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    <label className="block text-[11px] font-semibold text-[var(--rc-ink-muted)] mb-1">
                       Case Deal Type
                     </label>
                     <select
@@ -805,9 +759,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         setCaseDealType(nextType);
                         if (nextType === 'none') setCaseDealValue(0);
                       }}
-                      className={`w-full px-3 py-2 rounded-lg border text-xs font-medium ${
-                        isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-white'
-                      }`}
+                      className="w-full px-3 py-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] text-xs font-medium"
                     >
                       <option value="none">No Case Deal</option>
                       <option value="dollar_off_unit">$ Off Per Unit</option>
@@ -818,7 +770,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                    <label className="block text-[11px] font-semibold text-[var(--rc-ink-muted)] mb-1">
                       {caseDealType === 'percent_off_cost' ? 'Discount (%)' : 'Allowance ($ AUD)'}
                     </label>
                     <input
@@ -828,9 +780,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                       disabled={caseDealType === 'none'}
                       value={caseDealType === 'none' ? 0 : caseDealValue}
                       onChange={(e) => setCaseDealValue(Math.max(0, Number(e.target.value) || 0))}
-                      className={`w-full px-3 py-2 rounded-lg border text-xs tabular-nums disabled:opacity-50 ${
-                        isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-white'
-                      }`}
+                      className="w-full px-3 py-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] text-xs tabular-nums disabled:opacity-50"
                     />
                   </div>
                 </div>
@@ -840,32 +790,28 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {step === 4 && (
             <div className="space-y-4">
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
-                4. Commercial Review & Sign-Off
+              <h2 className="text-base font-display font-extrabold text-[var(--rc-ink-primary)]">
+                4. Commercial Review &amp; Sign-Off
               </h2>
 
-              <div
-                className={`p-4 rounded-xl border space-y-2.5 text-xs ${
-                  isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'
-                }`}
-              >
+              <div className="p-4 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] space-y-2.5 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Product</span>
-                  <span className="font-semibold">{activeProduct.name}</span>
+                  <span className="text-[var(--rc-ink-dim)]">Product</span>
+                  <span className="font-bold text-[var(--rc-ink-primary)]">{activeProduct.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Channel</span>
-                  <span className="font-semibold">{activeChannel.name}</span>
+                  <span className="text-[var(--rc-ink-dim)]">Channel</span>
+                  <span className="font-bold text-[var(--rc-ink-primary)]">{activeChannel.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Calendar Slot</span>
-                  <span className="font-semibold tabular-nums">Week {targetWeek}</span>
+                  <span className="text-[var(--rc-ink-dim)]">Calendar Slot</span>
+                  <span className="font-bold tabular-nums text-[var(--rc-ink-primary)]">Week {targetWeek}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Custom 4-Week Hiatus Rule</span>
+                  <span className="text-[var(--rc-ink-dim)]">Custom 4-Week Hiatus Rule</span>
                   <span
-                    className={`font-semibold ${
-                      calc.clashingWeeks.length === 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+                    className={`font-bold ${
+                      calc.clashingWeeks.length === 0 ? 'text-[var(--rc-bar-net)]' : 'text-[var(--rc-bar-discount)]'
                     }`}
                   >
                     {calc.clashingWeeks.length === 0
@@ -878,7 +824,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               <button
                 type="button"
                 onClick={handleSaveToCalendar}
-                className="w-full min-h-[44px] py-2.5 px-4 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-2.5 px-5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs"
               >
                 <Save className="w-4 h-4" />
                 <span>Commit Promotion to Week {targetWeek}</span>
@@ -887,12 +833,12 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
           )}
 
           {/* Step Navigation Footer */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="pt-4 border-t border-[var(--rc-border-subtle)] flex items-center justify-between">
             <button
               type="button"
               disabled={step === 1}
               onClick={() => setStep((s) => Math.max(1, s - 1) as any)}
-              className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+              className="px-4 py-2 rounded-full text-xs font-bold text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-subtle)] hover:text-[var(--rc-ink-primary)] disabled:opacity-40 flex items-center gap-1 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
@@ -901,7 +847,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               type="button"
               disabled={step === 4}
               onClick={() => setStep((s) => Math.min(4, s + 1) as any)}
-              className="px-4 py-2 rounded-lg bg-[#0F172A] dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+              className="px-5 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1 cursor-pointer transition-colors"
             >
               <span>Next Step</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -910,25 +856,25 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
         </div>
 
         {/* Right: Projected Outcome & Live Per-Unit Waterfall */}
-        <div className={`lg:col-span-7 rounded-xl p-6 space-y-6 ${cardClass}`}>
-          <div className="flex items-center justify-between gap-2">
+        <div className={`lg:col-span-7 rounded-3xl p-6 space-y-6 ${cardClass}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className={`text-base font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <h2 className="text-base font-display font-extrabold text-[var(--rc-ink-primary)]">
                 Projected Outcome
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--rc-ink-muted)]">
                 Updates live as you adjust product, channel, discount, or trade spend
               </p>
             </div>
 
             {/* Promotion Approval State Badge */}
             <div
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto ${
                 calc.approvalState === 'approved'
-                  ? 'bg-emerald-500/10 text-[#10B981] border border-emerald-500/30'
+                  ? 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
                   : calc.approvalState === 'review'
-                  ? 'bg-amber-500/10 text-[#F59E0B] border border-amber-500/30'
-                  : 'bg-red-500/10 text-[#EF4444] border border-red-500/30'
+                  ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
+                  : 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]'
               }`}
             >
               {calc.approvalState === 'approved' ? (
@@ -950,40 +896,48 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {/* 5 Outcome Metrics Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
-              <span className="text-[11px] text-slate-500 block">Shelf Price</span>
-              <span className="text-lg font-bold tabular-nums">${calc.shelfPrice.toFixed(2)}</span>
-              <span className="text-[11px] text-slate-400 block tabular-nums">Was ${calc.rrp.toFixed(2)}</span>
+            <div className="p-3.5 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)]">
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Shelf Price</span>
+              <span className="text-lg font-display font-black tabular-nums text-[var(--rc-ink-primary)]">
+                ${calc.shelfPrice.toFixed(2)}
+              </span>
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block tabular-nums">Was ${calc.rrp.toFixed(2)}</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
-              <span className="text-[11px] text-slate-500 block">Units Forecast</span>
-              <span className="text-lg font-bold tabular-nums">{formatNumber(calc.unitsForecast)}</span>
-              <span className="text-[11px] text-[#10B981] block">Volume lift</span>
+            <div className="p-3.5 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)]">
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Units Forecast</span>
+              <span className="text-lg font-display font-black tabular-nums text-[var(--rc-ink-primary)]">
+                {formatNumber(calc.unitsForecast)}
+              </span>
+              <span className="text-[11px] text-[var(--rc-bar-net)] font-semibold block">Volume lift</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
-              <span className="text-[11px] text-slate-500 block">Revenue</span>
-              <span className="text-lg font-bold tabular-nums">{formatAud(calc.revenueForecast)}</span>
-              <span className="text-[11px] text-slate-400 block">{activeChannel.name}</span>
+            <div className="p-3.5 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)]">
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Revenue</span>
+              <span className="text-lg font-display font-black tabular-nums text-[var(--rc-ink-primary)]">
+                {formatAud(calc.revenueForecast)}
+              </span>
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block truncate">{activeChannel.name}</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
-              <span className="text-[11px] text-slate-500 block">Net Margin</span>
+            <div className="p-3.5 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)]">
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Net Margin</span>
               <span
-                className={`text-lg font-bold tabular-nums ${
+                className={`text-lg font-display font-black tabular-nums ${
                   calc.netMarginPct >= targetMarginFloor
-                    ? 'text-[#10B981]'
+                    ? 'text-[var(--rc-bar-net)]'
                     : calc.netMarginPct >= targetMarginFloor - 4
-                    ? 'text-[#F59E0B]'
-                    : 'text-[#EF4444]'
+                    ? 'text-[var(--rc-tile-yellow-ink)]'
+                    : 'text-[var(--rc-bar-discount)]'
                 }`}
               >
                 {calc.netMarginPct.toFixed(1)}%
               </span>
-              <span className="text-[11px] text-slate-400 block tabular-nums">Floor {targetMarginFloor}%</span>
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block tabular-nums">Floor {targetMarginFloor}%</span>
             </div>
-            <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-[#F8FAFC] border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
-              <span className="text-[11px] text-slate-500 block">Projected Profit</span>
-              <span className="text-lg font-bold tabular-nums">{formatAud(calc.projectedProfit)}</span>
-              <span className="text-[11px] text-slate-400 block tabular-nums">
+            <div className="p-3.5 rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] col-span-2 sm:col-span-1">
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block">Projected Profit</span>
+              <span className="text-lg font-display font-black tabular-nums text-[var(--rc-ink-primary)]">
+                {formatAud(calc.projectedProfit)}
+              </span>
+              <span className="text-[11px] text-[var(--rc-ink-dim)] block tabular-nums">
                 ${calc.netProfitPerUnit.toFixed(2)}/unit
               </span>
             </div>
@@ -991,44 +945,42 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {/* Inventory & Supply Cover Strip */}
           <div
-            className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
+            className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs ${
               !invForecast.hasInventory
-                ? isLight
-                  ? 'bg-[#F8FAFC] border-slate-200'
-                  : 'bg-slate-900/60 border-slate-800'
+                ? 'bg-[var(--rc-surface-subtle)] border-[var(--rc-border-subtle)]'
                 : invForecast.periodShortfallUnits > 0 || invForecast.stockStatus === 'CRITICAL'
-                ? 'bg-red-500/5 border-red-500/30'
+                ? 'bg-[var(--rc-tile-coral)]/25 border-[var(--rc-tile-coral)]'
                 : invForecast.stockStatus === 'LOW'
-                ? 'bg-amber-500/5 border-amber-500/30'
-                : 'bg-emerald-500/5 border-emerald-500/25'
+                ? 'bg-[var(--rc-tile-yellow)]/30 border-[var(--rc-tile-yellow)]'
+                : 'bg-[var(--rc-tile-mint)]/30 border-[var(--rc-tile-mint)]'
             }`}
           >
             <div className="flex items-start gap-2.5 min-w-0">
               <Boxes
                 className={`w-4 h-4 shrink-0 mt-0.5 ${
                   !invForecast.hasInventory
-                    ? 'text-slate-400'
+                    ? 'text-[var(--rc-ink-dim)]'
                     : invForecast.periodShortfallUnits > 0 || invForecast.stockStatus === 'CRITICAL'
-                    ? 'text-[#EF4444]'
+                    ? 'text-[var(--rc-bar-discount)]'
                     : invForecast.stockStatus === 'LOW'
-                    ? 'text-[#F59E0B]'
-                    : 'text-[#10B981]'
+                    ? 'text-[var(--rc-tile-yellow-ink)]'
+                    : 'text-[var(--rc-bar-net)]'
                 }`}
               />
               <div className="min-w-0">
-                <div className={`font-semibold flex flex-wrap items-center gap-2 ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+                <div className="font-bold flex flex-wrap items-center gap-2 text-[var(--rc-ink-primary)]">
                   <span>
                     {invForecast.hasInventory
                       ? `Inventory On Hand: ${formatNumber(invForecast.currentStock || 0)} units`
                       : 'Inventory: Unconstrained (Blank)'}
                   </span>
                   {invForecast.hasInventory && (
-                    <span className="tabular-nums text-[11px] font-bold px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <span className="tabular-nums text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[var(--rc-surface)] border border-[var(--rc-border)]">
                       {invForecast.weeksOfCover} wks cover
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 tabular-nums">
+                <p className="text-[11px] text-[var(--rc-ink-muted)] mt-0.5 tabular-nums">
                   {!invForecast.hasInventory
                     ? 'Stock left blank — forecasting assumes unconstrained supply with zero stockout warnings.'
                     : invForecast.periodShortfallUnits > 0
@@ -1058,12 +1010,12 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                         setIsEditingCatalogStock(false);
                       }
                     }}
-                    className="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-[#2563EB] text-xs font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none"
+                    className="w-24 px-3 py-1.5 rounded-full bg-[var(--rc-surface)] border border-[var(--rc-accent-primary)] text-xs font-mono tabular-nums text-[var(--rc-ink-primary)] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => handleSaveInlineStock(catalogStockDraft)}
-                    className="p-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white cursor-pointer"
+                    className="p-2 rounded-full bg-[var(--rc-bar-net)] hover:opacity-90 text-white cursor-pointer"
                     title="Save stock"
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -1071,14 +1023,14 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSaveInlineStock('')}
-                    className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                    className="px-3 py-1.5 rounded-full bg-[var(--rc-surface)] border border-[var(--rc-border)] text-[11px] font-bold text-[var(--rc-ink-muted)] cursor-pointer"
                   >
                     Clear
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsEditingCatalogStock(false)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                    className="p-1.5 rounded-full text-[var(--rc-ink-dim)] hover:text-[var(--rc-ink-primary)] cursor-pointer"
                     title="Cancel"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1094,11 +1046,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                       );
                       setIsEditingCatalogStock(true);
                     }}
-                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                        : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
-                    }`}
+                    className="px-3 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] hover:border-[var(--rc-accent-primary)] text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Edit3 className="w-3 h-3" />
                     <span>{invForecast.hasInventory ? 'Edit Stock' : 'Set Stock'}</span>
@@ -1107,11 +1055,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSaveInlineStock('')}
-                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
-                        isLight
-                          ? 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
-                          : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
-                      }`}
+                      className="px-3 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-muted)] hover:border-[var(--rc-accent-primary)] text-[11px] font-bold cursor-pointer whitespace-nowrap"
                     >
                       Clear
                     </button>
@@ -1121,87 +1065,87 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
             </div>
           </div>
 
-          {/* Enhanced Live Per-Unit Waterfall */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className={`text-sm font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+          {/* Mockup H Centerpiece: Bold Proportional Live Per-Unit Margin Waterfall */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-display font-extrabold text-[var(--rc-ink-primary)]">
                 Live Per-Unit Margin Waterfall
               </h3>
-              <span className="text-xs text-slate-500 tabular-nums">
+              <span className="text-xs font-mono text-[var(--rc-ink-muted)] tabular-nums">
                 RRP ${calc.rrp.toFixed(2)} → Net Take Home ${calc.netProfitPerUnit.toFixed(2)}
               </span>
             </div>
 
-            {/* Proportional Bar Bridge */}
-            <div className="h-3 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800">
+            {/* Bold Mockup H Proportional Stacked Bar */}
+            <div className="h-10 sm:h-12 w-full rounded-2xl overflow-hidden flex bg-[var(--rc-surface-subtle)] p-1 gap-0.5 border border-[var(--rc-border-subtle)]">
               <div
-                style={{ width: `${Math.min(100, (calc.discountDollar / calc.rrp) * 100)}%` }}
-                className="bg-[#EF4444]"
+                style={{ width: `${Math.min(100, Math.max(0, (calc.discountDollar / rrpDenominator) * 100))}%` }}
+                className="h-full rounded-l-xl bg-[var(--rc-bar-discount)] transition-all duration-300"
                 title={`Discount -$${calc.discountDollar.toFixed(2)}`}
               />
               <div
-                style={{ width: `${Math.min(100, (scanRebatePerUnit / calc.rrp) * 100)}%` }}
-                className="bg-[#F59E0B]"
+                style={{ width: `${Math.min(100, Math.max(0, (scanRebatePerUnit / rrpDenominator) * 100))}%` }}
+                className="h-full bg-[var(--rc-bar-rebate)] transition-all duration-300"
                 title={`Scan Rebate -$${scanRebatePerUnit.toFixed(2)}`}
               />
               <div
                 style={{
-                  width: `${Math.min(100, ((calc.tradeSpendPerUnit + otherCostsPerUnit + calc.effectiveUnitCost) / calc.rrp) * 100)}%`,
+                  width: `${Math.min(100, Math.max(0, ((calc.tradeSpendPerUnit + otherCostsPerUnit + calc.effectiveUnitCost) / rrpDenominator) * 100))}%`,
                 }}
-                className="bg-slate-400"
+                className="h-full bg-[var(--rc-bar-cogs)] transition-all duration-300"
                 title="Trade Spend + Net COGS + Other Costs"
               />
               <div
-                style={{ width: `${Math.max(0, (calc.netProfitPerUnit / calc.rrp) * 100)}%` }}
-                className="bg-[#10B981]"
+                style={{ width: `${Math.max(0, (calc.netProfitPerUnit / rrpDenominator) * 100)}%` }}
+                className="h-full rounded-r-xl bg-[var(--rc-bar-net)] transition-all duration-300"
                 title={`Net Take Home $${calc.netProfitPerUnit.toFixed(2)}`}
               />
             </div>
 
             {calc.caseDealSavingsTotalAud > 0 && (
-              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs tabular-nums">
-                <span className="font-semibold text-[#10B981]">
+              <div className="p-3 rounded-2xl bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                <span className="font-bold">
                   Case Deal Cost Reduction Active (-${calc.caseDealUnitSavings.toFixed(2)}/unit)
                 </span>
-                <span className="font-bold text-[#10B981]">
+                <span className="font-display font-black">
                   Total Savings: +{formatAud(calc.caseDealSavingsTotalAud)} profit lift
                 </span>
               </div>
             )}
 
-            {/* Detailed Per-Unit Step Breakdown */}
+            {/* Color-Underlined Mockup H Step Breakdown Tiles */}
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 pt-1 text-xs tabular-nums">
-              <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 block">RRP</span>
-                <span className="font-bold text-sm">${calc.rrp.toFixed(2)}</span>
+              <div className="p-3 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] border-b-4 border-b-[var(--rc-accent-primary)]">
+                <span className="text-[11px] text-[var(--rc-ink-dim)] block">RRP</span>
+                <span className="font-display font-black text-sm text-[var(--rc-ink-primary)]">${calc.rrp.toFixed(2)}</span>
               </div>
-              <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 block">Promo Disc.</span>
-                <span className="font-bold text-sm text-[#EF4444]">-${calc.discountDollar.toFixed(2)}</span>
+              <div className="p-3 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] border-b-4 border-b-[var(--rc-bar-discount)]">
+                <span className="text-[11px] text-[var(--rc-ink-dim)] block">Promo Disc.</span>
+                <span className="font-display font-black text-sm text-[var(--rc-bar-discount)]">-${calc.discountDollar.toFixed(2)}</span>
               </div>
-              <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 block">Scan Rebate</span>
-                <span className="font-bold text-sm text-[#F59E0B]">-${scanRebatePerUnit.toFixed(2)}</span>
+              <div className="p-3 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] border-b-4 border-b-[var(--rc-bar-rebate)]">
+                <span className="text-[11px] text-[var(--rc-ink-dim)] block">Scan Rebate</span>
+                <span className="font-display font-black text-sm text-[var(--rc-bar-rebate)]">-${scanRebatePerUnit.toFixed(2)}</span>
               </div>
-              <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 block">Trade Spend</span>
-                <span className="font-bold text-sm text-slate-600 dark:text-slate-300">
+              <div className="p-3 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] border-b-4 border-b-[var(--rc-bar-cogs)]">
+                <span className="text-[11px] text-[var(--rc-ink-dim)] block">Trade Spend</span>
+                <span className="font-display font-black text-sm text-[var(--rc-ink-primary)]">
                   -${calc.tradeSpendPerUnit.toFixed(2)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] text-slate-500 block">
+              <div className="p-3 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] border-b-4 border-b-[var(--rc-bar-cogs)]">
+                <span className="text-[11px] text-[var(--rc-ink-dim)] block">
                   {calc.caseDealUnitSavings > 0 ? 'Net COGS & Other' : 'COGS & Other'}
                 </span>
-                <span className="font-bold text-sm text-slate-600 dark:text-slate-300">
+                <span className="font-display font-black text-sm text-[var(--rc-ink-primary)]">
                   -${(calc.effectiveUnitCost + otherCostsPerUnit).toFixed(2)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-500/5">
-                <span className="text-[11px] text-slate-500 block">Net Take Home</span>
+              <div className="p-3 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-tile-mint)]/35 border-b-4 border-b-[var(--rc-bar-net)]">
+                <span className="text-[11px] text-[var(--rc-ink-dim)] block">Net Take Home</span>
                 <span
-                  className={`font-bold text-sm ${
-                    calc.netProfitPerUnit >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+                  className={`font-display font-black text-sm ${
+                    calc.netProfitPerUnit >= 0 ? 'text-[var(--rc-bar-net)]' : 'text-[var(--rc-bar-discount)]'
                   }`}
                 >
                   ${calc.netProfitPerUnit.toFixed(2)}
@@ -1212,23 +1156,23 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
 
           {/* Commercial Guardrail Banner */}
           <div
-            className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
               calc.approvalState === 'approved'
-                ? 'bg-emerald-500/5 border-emerald-500/25'
+                ? 'bg-[var(--rc-tile-mint)]/35 border-[var(--rc-tile-mint)]'
                 : calc.approvalState === 'review'
-                ? 'bg-amber-500/5 border-amber-500/30'
-                : 'bg-red-500/5 border-red-500/30'
+                ? 'bg-[var(--rc-tile-yellow)]/35 border-[var(--rc-tile-yellow)]'
+                : 'bg-[var(--rc-tile-coral)]/30 border-[var(--rc-tile-coral)]'
             }`}
           >
             <div className="text-xs space-y-1">
-              <div className={`font-semibold ${isLight ? 'text-[#0F172A]' : 'text-white'}`}>
+              <div className="font-bold text-[var(--rc-ink-primary)]">
                 {calc.approvalState === 'approved'
                   ? `Above your ${targetMarginFloor}% margin floor`
                   : calc.clashingWeeks.length > 0
                   ? `Custom 4-week hiatus conflict with Week ${calc.clashingWeeks.map((w) => w.weekNumber).join(', ')}`
                   : `Below your ${targetMarginFloor}% margin floor (${calc.netMarginPct.toFixed(1)}%)`}
               </div>
-              <p className="text-slate-600 dark:text-slate-400">
+              <p className="text-[var(--rc-ink-muted)]">
                 {calc.approvalState === 'approved'
                   ? `Projected to deliver ${calc.netMarginPct.toFixed(1)}% net margin and ${formatAud(calc.projectedProfit)} profit.`
                   : `Consider adjusting discount depth toward ${calc.suggestedSafeDiscount}% or negotiating co-op funding to protect margin.`}
@@ -1238,7 +1182,7 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDiscountPercent(calc.suggestedSafeDiscount)}
-                className="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold shrink-0 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold shrink-0 cursor-pointer whitespace-nowrap"
               >
                 Apply {calc.suggestedSafeDiscount}% Discount
               </button>
