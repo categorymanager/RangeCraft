@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Product, WeekPromotion, ThemeMode } from '../types';
 import { formatAud, formatPrice } from '../utils/formatters';
+import { calculateUnifiedUnitEconomics } from '../shared/formulaEngine';
 
 interface PromoUpliftComparisonCardProps {
   product: Product;
@@ -34,35 +35,36 @@ export const PromoUpliftComparisonCard: React.FC<PromoUpliftComparisonCardProps>
 }) => {
   const isLight = currentTheme.includes('light');
 
-  // Baseline Non-Promo Calculations
-  const baselinePrice = product.rrp;
-  const baselineUnits = product.weeklyUnitsBaseline || 150;
-  const baselineCost = product.cost;
-  const baselineRevenue = baselinePrice * baselineUnits;
-  const baselineMarginAud = (baselinePrice - baselineCost) * baselineUnits;
-  const baselineMarginPercent = baselinePrice > 0 ? ((baselinePrice - baselineCost) / baselinePrice) * 100 : 0;
+  // Unified shared formula engine (Buyer View — zero hidden unit or rebate defaults)
+  const baselinePrice = Math.max(0, product.rrp || 0);
+  const baselineUnits = Math.max(0, product.weeklyUnitsBaseline || 0);
+  const discountDepth = customDiscountPercent ?? (promotion?.plannedDiscountPercent ?? 0);
+  const explicitPromoUnits = customPromoUnits ?? (promotion?.projectedUnits !== undefined ? promotion.projectedUnits : undefined);
+  const enteredSupportPerUnit = promotion?.scanDealRateAud ?? promotion?.mechanic?.supplierFundingPerUnit ?? 0;
 
-  // Promo Calculations
-  const discountDepth = customDiscountPercent ?? (promotion?.plannedDiscountPercent || 25);
-  const promoPrice = baselinePrice * (1 - discountDepth / 100);
-  
-  // Calculate or use forecast promo units
-  const defaultLiftMultiplier = discountDepth >= 50 ? 4.5 : discountDepth >= 30 ? 3.0 : discountDepth >= 20 ? 2.2 : 1.6;
-  const promoUnits = customPromoUnits ?? (promotion?.projectedUnits || Math.round(baselineUnits * defaultLiftMultiplier));
-  
+  const econ = calculateUnifiedUnitEconomics({
+    rrp: baselinePrice,
+    cost: product.cost,
+    discountPercent: discountDepth,
+    marketingSupportPerUnit: enteredSupportPerUnit,
+    weeklyBaselineUnits: baselineUnits,
+    durationWeeks: 1,
+    promoUnitsOverride: explicitPromoUnits,
+    perspective: 'buyer',
+  });
+
+  const baselineRevenue = econ.regularRevenuePeriod;
+  const baselineMarginAud = econ.regularGpPeriod;
+  const baselineMarginPercent = econ.regularGpPercent;
+  const promoPrice = econ.promoPrice;
+  const promoUnits = econ.totalPromoUnits;
   const unitUpliftAbsolute = Math.max(0, promoUnits - baselineUnits);
-  const unitUpliftPercent = baselineUnits > 0 ? Math.round(((promoUnits - baselineUnits) / baselineUnits) * 100) : 0;
-  const unitLiftMultiplier = baselineUnits > 0 ? Number((promoUnits / baselineUnits).toFixed(1)) : 1;
-
-  const promoRevenue = promoPrice * promoUnits;
-  const incrementalRevenue = promoRevenue - baselineRevenue;
-
-  // Scan funding & net margins
-  const scanRatePerUnit = promotion?.scanDealRateAud ?? (baselinePrice * (discountDepth / 100) * 0.4); // typical supplier scan funding
-  const netSupplierRevenuePerUnit = baselinePrice - scanRatePerUnit;
-  const promoMarginPerUnit = netSupplierRevenuePerUnit - baselineCost;
-  const promoTotalMarginAud = promoMarginPerUnit * promoUnits;
-  const promoMarginPercent = promoRevenue > 0 ? (promoTotalMarginAud / (netSupplierRevenuePerUnit * promoUnits)) * 100 : 0;
+  const unitUpliftPercent = econ.estimatedLiftPercent;
+  const unitLiftMultiplier = baselineUnits > 0 ? Number((promoUnits / baselineUnits).toFixed(1)) : econ.liftMultiplier;
+  const promoRevenue = econ.promoRevenuePeriod;
+  const incrementalRevenue = econ.incrementalRevenuePeriod;
+  const promoTotalMarginAud = econ.promoGpAfterSupportPeriod;
+  const promoMarginPercent = econ.promoGpAfterSupportPercent;
   const incrementalProfitAud = promoTotalMarginAud - baselineMarginAud;
 
   return (
@@ -200,7 +202,7 @@ export const PromoUpliftComparisonCard: React.FC<PromoUpliftComparisonCardProps>
 
         <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
           <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          <span>Scan funding: {formatPrice(scanRatePerUnit)}/unit</span>
+          <span>Marketing / promo support: {formatPrice(enteredSupportPerUnit)}/unit</span>
         </div>
       </div>
     </div>

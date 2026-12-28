@@ -21,6 +21,10 @@ import {
   computeSkuInventoryForecast,
   normalizeOptionalStock,
 } from '../utils/inventoryForecast';
+import {
+  calculateUnifiedLiftMultiplier,
+  calculateUnifiedUnitEconomics,
+} from '../shared/formulaEngine';
 
 interface PromotionBuilderViewProps {
   products: Product[];
@@ -174,29 +178,43 @@ export const PromotionBuilderView: React.FC<PromotionBuilderViewProps> = ({
       };
     }
 
-    const rrp = Math.max(0.01, activeProduct.rrp);
-    const discountDollar = Number((rrp * (discountPercent / 100)).toFixed(2));
-    const shelfPrice = Math.max(0.01, Number((rrp - discountDollar).toFixed(2)));
-
-    const elasticityLift = 1 + (discountPercent / 100) * 2.1 * activeChannel.liftBonus;
-    const unitsForecast = Math.max(
-      0,
-      Math.round((activeProduct.weeklyUnitsBaseline || 0) * elasticityLift)
-    );
-    const revenueForecast = Number((unitsForecast * shelfPrice).toFixed(2));
-
+    const rrp = Math.max(0, activeProduct.rrp);
     const caseDealUnitSavings = calculateCaseDealUnitSavings(activeProduct, caseDealType, caseDealValue);
     const effectiveUnitCost = Number(Math.max(0, activeProduct.cost - caseDealUnitSavings).toFixed(2));
-    const caseDealSavingsTotalAud = Number((unitsForecast * caseDealUnitSavings).toFixed(2));
+    const discountDollar = Number((rrp * (discountPercent / 100)).toFixed(2));
+    const shelfPrice = Math.max(0, Number((rrp - discountDollar).toFixed(2)));
 
-    const tradeSpendPerUnit = unitsForecast > 0 ? Number((tradeSpendTotal / unitsForecast).toFixed(2)) : 0;
-    const totalUnitCostAndDeductions = Number(
-      (effectiveUnitCost + scanRebatePerUnit + tradeSpendPerUnit + otherCostsPerUnit).toFixed(2)
+    // Unified formula engine — Seller View (marketing/scan rebate paid out as a seller promo cost)
+    const liftMult = calculateUnifiedLiftMultiplier({
+      discountPercent,
+      mechanicType: 'percentage_off',
+      channelMultiplier: activeChannel.liftBonus,
+    });
+    const unitsForecast = Math.max(
+      0,
+      Math.round(Math.max(0, activeProduct.weeklyUnitsBaseline || 0) * liftMult)
     );
+    const revenueForecast = Number((unitsForecast * shelfPrice).toFixed(2));
+    const caseDealSavingsTotalAud = Number((unitsForecast * caseDealUnitSavings).toFixed(2));
+    const tradeSpendPerUnit = unitsForecast > 0 ? Number((tradeSpendTotal / unitsForecast).toFixed(2)) : 0;
 
-    const netProfitPerUnit = Number((shelfPrice - totalUnitCostAndDeductions).toFixed(2));
-    const netMarginPct = shelfPrice > 0 ? Number(((netProfitPerUnit / shelfPrice) * 100).toFixed(1)) : 0;
-    const projectedProfit = Number((netProfitPerUnit * unitsForecast).toFixed(2));
+    const econ = calculateUnifiedUnitEconomics({
+      rrp,
+      cost: activeProduct.cost,
+      caseDealSavingsPerUnit: caseDealUnitSavings,
+      discountPercent,
+      marketingSupportPerUnit: scanRebatePerUnit,
+      customPerUnitFees: otherCostsPerUnit,
+      fixedFeeTotal: tradeSpendTotal,
+      weeklyBaselineUnits: Math.max(0, activeProduct.weeklyUnitsBaseline || 0),
+      durationWeeks: 1,
+      promoUnitsOverride: unitsForecast,
+      perspective: 'seller',
+    });
+
+    const netProfitPerUnit = econ.netProfitPerUnit;
+    const netMarginPct = econ.netMarginPercent;
+    const projectedProfit = econ.netProfitPeriod;
 
     // Check Custom 4-Week Hiatus Clash against existing schedule
     const minGap = activeProduct.minPromoGapWeeks || 4;

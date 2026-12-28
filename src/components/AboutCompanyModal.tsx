@@ -124,25 +124,25 @@ export const AboutCompanyModal: React.FC<AboutCompanyModalProps> = ({
             </div>
           </div>
 
-          {/* Live Numbers & Proof */}
+          {/* Honest Software Standards (Zero Unverified Vanity Stats) */}
           <div className={`p-6 rounded-2xl border ${isLight ? 'bg-blue-50/50 border-blue-200' : 'bg-blue-950/20 border-blue-800/40'}`}>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-blue-400 mb-4">Platform Impact at a Glance</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-blue-400 mb-4">How RangeCraft Works</h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
               <div>
-                <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-400">$48M+</div>
-                <div className="text-xs text-slate-400 mt-0.5">Trade Spend Modelled</div>
+                <div className="text-xl sm:text-2xl font-black font-mono text-emerald-400">52 Wks</div>
+                <div className="text-xs text-slate-400 mt-0.5">Calendar Planning Horizon</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black font-mono text-blue-400">450+</div>
-                <div className="text-xs text-slate-400 mt-0.5">FMCG & Retail Brands</div>
+                <div className="text-xl sm:text-2xl font-black font-mono text-blue-400">1/11th</div>
+                <div className="text-xs text-slate-400 mt-0.5">AUD GST Split Built In</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black font-mono text-purple-400">0</div>
-                <div className="text-xs text-slate-400 mt-0.5">Custom Rule Breaches</div>
+                <div className="text-xl sm:text-2xl font-black font-mono text-purple-400">1 Engine</div>
+                <div className="text-xs text-slate-400 mt-0.5">Shared Across Every Tool</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black font-mono text-amber-400">3.8x</div>
-                <div className="text-xs text-slate-400 mt-0.5">Average Promo ROI</div>
+                <div className="text-xl sm:text-2xl font-black font-mono text-amber-400">0 Fake #s</div>
+                <div className="text-xs text-slate-400 mt-0.5">Blank Inputs Default to 0</div>
               </div>
             </div>
           </div>

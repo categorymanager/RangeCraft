@@ -51,37 +51,36 @@ export function buildSkuPromoDemandMap(
   promotions: WeekPromotion[]
 ): Map<string, SkuPromoDemand> {
   const map = new Map<string, SkuPromoDemand>();
-  const validSkus = new Set(products.map((p) => p.sku));
+  const productMap = new Map(products.map((p) => [p.sku, p]));
 
   promotions.forEach((promo) => {
-    if (promo.heroSku && validSkus.has(promo.heroSku)) {
-      const existing = map.get(promo.heroSku) || {
+    if (promo.isPromoSkipped || !promo.heroSku) return;
+    const totalWeekUnits = Math.max(0, promo.projectedUnits || 0);
+    const activeSkus = Array.from(
+      new Set([promo.heroSku, ...(promo.secondarySkus || [])].filter((s) => productMap.has(s)))
+    );
+    if (activeSkus.length === 0) return;
+
+    const totalBaselineWeight = activeSkus.reduce(
+      (sum, sku) => sum + Math.max(0, productMap.get(sku)?.weeklyUnitsBaseline || 0),
+      0
+    );
+
+    activeSkus.forEach((sku) => {
+      const baseline = Math.max(0, productMap.get(sku)?.weeklyUnitsBaseline || 0);
+      const share = totalBaselineWeight > 0 ? baseline / totalBaselineWeight : 1 / activeSkus.length;
+      const allocatedUnits = Math.round(totalWeekUnits * share);
+
+      const existing = map.get(sku) || {
         totalPromoUnits: 0,
         peakWeekDemand: 0,
         promoWeeksCount: 0,
       };
-      const units = promo.projectedUnits || 0;
-      existing.totalPromoUnits += units;
-      existing.peakWeekDemand = Math.max(existing.peakWeekDemand, units);
+      existing.totalPromoUnits += allocatedUnits;
+      existing.peakWeekDemand = Math.max(existing.peakWeekDemand, allocatedUnits);
       existing.promoWeeksCount += 1;
-      map.set(promo.heroSku, existing);
-    }
-
-    if (promo.secondarySkus && promo.secondarySkus.length > 0) {
-      const secUnits = Math.round((promo.projectedUnits || 0) * 0.35);
-      promo.secondarySkus.forEach((secSku) => {
-        if (!validSkus.has(secSku)) return;
-        const existing = map.get(secSku) || {
-          totalPromoUnits: 0,
-          peakWeekDemand: 0,
-          promoWeeksCount: 0,
-        };
-        existing.totalPromoUnits += secUnits;
-        existing.peakWeekDemand = Math.max(existing.peakWeekDemand, secUnits);
-        existing.promoWeeksCount += 1;
-        map.set(secSku, existing);
-      });
-    }
+      map.set(sku, existing);
+    });
   });
 
   return map;
@@ -103,8 +102,12 @@ export function computeSkuInventoryForecast(
 
   const weeklyBaseline = Math.max(0, product.weeklyUnitsBaseline || 0);
   const allocatedForPromo = promoDemand?.totalPromoUnits || 0;
+  const promoWeeksCount = Math.min(52, Math.max(0, promoDemand?.promoWeeksCount || 0));
   const peakWeekDemand = promoDemand?.peakWeekDemand || 0;
-  const effectiveWeeklyDemand = weeklyBaseline + allocatedForPromo / 52;
+  // Replace baseline on promo weeks instead of double-counting
+  const nonPromoWeeks = Math.max(0, 52 - promoWeeksCount);
+  const annualTotalDemand = weeklyBaseline * nonPromoWeeks + allocatedForPromo;
+  const effectiveWeeklyDemand = Number((annualTotalDemand / 52).toFixed(2));
   const safetyStockThreshold = Math.round(weeklyBaseline * 4 + peakWeekDemand * 0.5);
 
   if (!hasInventory || currentStock === null) {

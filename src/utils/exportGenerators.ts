@@ -57,7 +57,7 @@ export function generate52WeekCommercialPlanExcel(
       'Supplier Co-Op Scan Funding (AUD)': p.tradeSpendAud,
       'Catalogue Placement': p.cataloguePlacement,
       'Active Channels': p.activeChannels.join(', '),
-      'Custom Rules / Clash Status': p.clashWarnings.length === 0 ? 'COMPLIANT (Clear)' : `WARNING: ${p.clashWarnings.map(c => c.message).join(' | ')}`
+      'Custom Rules / Clash Status': p.clashWarnings.length === 0 ? 'Clear (No Spacing Clashes)' : `CONFLICT: ${p.clashWarnings.map(c => c.message).join(' | ')}`
     };
   });
 
@@ -79,16 +79,25 @@ export function generate52WeekCommercialPlanExcel(
     'Target Promotional Weeks': (p.targetWeeks || []).join(', ')
   }));
 
-  // Sheet 3: Financial & Commercial Summary KPIs
+  // Sheet 3: Financial & Commercial Summary KPIs (with exact 1/11th GST split)
+  const activePromos = promotions.filter((p) => !p.isPromoSkipped && p.heroSku);
+  const clashesFound = activePromos.reduce((sum, p) => sum + (p.clashWarnings?.length || 0), 0);
+  const clearWeeks = activePromos.filter((p) => (p.clashWarnings?.length || 0) === 0).length;
+  const clearPct = activePromos.length > 0 ? Math.round((clearWeeks / activePromos.length) * 100) : 100;
+  const revIncGst = Math.max(0, Number((kpis?.annualProjectedRevenueAud ?? 0).toFixed(2)));
+  const revGst = Number((revIncGst / 11).toFixed(2));
+  const revExGst = Number((revIncGst - revGst).toFixed(2));
+
   const summaryRows = [
-    { 'Commercial Metric': 'Total Annual Projected Revenue (AUD)', 'Value': `$${Math.round(kpis?.annualProjectedRevenueAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Targeted across 52 operational weeks' },
-    { 'Commercial Metric': 'Blended Promotional Gross Margin %', 'Value': `${Number(kpis?.blendedPromoMarginPercent ?? 0).toFixed(1)}%`, 'Benchmark / Notes': 'Maintains minimum 35% margin floor' },
-    { 'Commercial Metric': 'Total Projected Gross Profit (AUD)', 'Value': `$${Math.round(kpis?.totalGrossProfitAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Net profit before marketing deductions' },
-    { 'Commercial Metric': 'Annual Incremental Promotional Units', 'Value': `${Math.round(kpis?.annualProjectedUnits ?? 0).toLocaleString()} units`, 'Benchmark / Notes': 'Volume lift above everyday baseline' },
-    { 'Commercial Metric': 'Overall Volume Lift %', 'Value': `+${Math.round(kpis?.overallLiftPercent ?? 0)}%`, 'Benchmark / Notes': 'Catalog & gondola end execution' },
-    { 'Commercial Metric': 'Supplier Co-Op Trade Scan Funding (AUD)', 'Value': `$${Math.round(kpis?.totalTradeSpendFundingAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Recovered vendor allowances' },
-    { 'Commercial Metric': 'Custom Rule Hiatus Compliance', 'Value': `100% Passed`, 'Benchmark / Notes': 'Strict 4-week regular price hiatus adhered' },
-    { 'Commercial Metric': 'Total Range Active SKUs', 'Value': `${products.length} SKUs`, 'Benchmark / Notes': 'Optimized commercial range' }
+    { 'Commercial Metric': 'Total Annual Projected Revenue (AUD inc. GST)', 'Value': `$${Math.round(revIncGst).toLocaleString()}`, 'Benchmark / Notes': 'Sum of scheduled active promo weeks' },
+    { 'Commercial Metric': 'Revenue ex. GST (1/11th split)', 'Value': `$${Math.round(revExGst).toLocaleString()}`, 'Benchmark / Notes': `GST component: $${Math.round(revGst).toLocaleString()} AUD` },
+    { 'Commercial Metric': 'Blended Promotional Gross Margin %', 'Value': `${Number(kpis?.blendedPromoMarginPercent ?? 0).toFixed(1)}%`, 'Benchmark / Notes': 'Computed live from scheduled weeks' },
+    { 'Commercial Metric': 'Total Projected Gross Profit (AUD inc. GST)', 'Value': `$${Math.round(kpis?.totalGrossProfitAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Gross profit before marketing / extra fees' },
+    { 'Commercial Metric': 'Annual Projected Promotional Units', 'Value': `${Math.round(kpis?.annualProjectedUnits ?? 0).toLocaleString()} units`, 'Benchmark / Notes': 'Total units across scheduled promo weeks' },
+    { 'Commercial Metric': 'Overall Volume Lift %', 'Value': `${(kpis?.overallLiftPercent ?? 0) >= 0 ? '+' : ''}${Number(kpis?.overallLiftPercent ?? 0).toFixed(1)}%`, 'Benchmark / Notes': 'Compared to matching active-week baseline' },
+    { 'Commercial Metric': 'Marketing / Promo Support Credit (AUD)', 'Value': `$${Math.round(kpis?.totalTradeSpendFundingAud ?? 0).toLocaleString()}`, 'Benchmark / Notes': 'Entered scan / promo support allowances' },
+    { 'Commercial Metric': 'Custom Rules Spacing Check', 'Value': `${clearPct}% Clear (${clashesFound} conflict${clashesFound === 1 ? '' : 's'})`, 'Benchmark / Notes': 'Based on your configured gap & frequency rules' },
+    { 'Commercial Metric': 'Total Range Active Products', 'Value': `${products.length} products`, 'Benchmark / Notes': 'Imported & active catalogue' }
   ];
 
   // Sheet 4: Custom Rules & Price Spacing Audit
@@ -101,11 +110,11 @@ export function generate52WeekCommercialPlanExcel(
       'Campaign': p.campaignTheme,
       'Hero SKU': p.heroSku,
       'Product': hero?.name || 'N/A',
-      'Normal RRP (Was Price)': `$${hero?.rrp.toFixed(2) || '0.00'}`,
-      'Promotional Price (Now Price)': `$${p.mechanic?.promoRrp.toFixed(2) || '0.00'}`,
+      'Normal RRP (Was Price)': `$${(hero?.rrp ?? 0).toFixed(2)}`,
+      'Promotional Price (Now Price)': `$${(p.mechanic?.promoRrp ?? 0).toFixed(2)}`,
       'Discount Applied': `${hero && hero.rrp > 0 ? Math.round(((hero.rrp - p.mechanic.promoRrp) / hero.rrp) * 100) : 0}% Off`,
-      'Custom Rules Status': hasClash ? 'NON-COMPLIANT / CLASH DETECTED' : '100% COMPLIANT',
-      'Audit Notes': hasClash ? p.clashWarnings.map(c => c.message).join('; ') : 'Satisfies 4-week uninterrupted regular pricing buffer.'
+      'Custom Rules Status': hasClash ? 'CONFLICT / CLASH DETECTED' : 'CLEAR',
+      'Audit Notes': hasClash ? p.clashWarnings.map(c => c.message).join('; ') : 'Meets configured spacing rule.'
     };
   });
 
@@ -300,10 +309,10 @@ export function generateExecutiveJbpPdf(
   doc.setFontSize(9);
   doc.setTextColor(51, 65, 85);
   const objectives = briefing.keyObjectives || [
-    'Deliver projected revenue target while enforcing a strict 35% blended gross margin floor.',
-    'Align hero promotions with peak Australian retail demand moments (Australia Day, Easter, EOFY, Footy Finals, Christmas).',
-    'Ensure 100% Custom Rules compliance with mandatory 4-week regular price hiatus buffers.',
-    'Maximise supplier scan co-op funding across front-cover catalogue and double-page spread features.'
+    'Balance projected sales revenue against your configured gross margin floors.',
+    'Align featured promotions with key Australian retail demand windows (Australia Day, Easter, EOFY, Footy Finals, Christmas).',
+    'Flag scheduling conflicts using your custom rules (hiatus spacing, cannibalisation, category clashes, promo frequency).',
+    'Track entered marketing and promo support allowances alongside net margin.'
   ];
 
   objectives.forEach(obj => {

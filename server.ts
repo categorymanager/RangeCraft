@@ -12,6 +12,14 @@ import { AUSTRALIAN_52_WEEKS } from "./src/data/calendarEvents";
 import { Product, WeekPromotion, SchedulePreferences, AiParsedConstraints } from "./src/types";
 import { registerAnalyticsRoutes, recordServerTelemetry } from "./server/analyticsBridge";
 import { injectRouteSeoIntoHtml, registerDiscoveryAndRedirectRoutes } from "./server/seoMiddleware";
+import { registerPayPalRoutes } from "./server/paypal";
+import {
+  reserveAiCredit,
+  commitAiCredit,
+  refundAiCredit,
+  extractBearerToken,
+  type CreditReservation,
+} from "./server/entitlementGuard";
 
 dotenv.config();
 
@@ -26,9 +34,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-app.get("/api/paypal/config", (_req: Request, res: Response) => {
-  res.json({ enabled: false });
-});
+registerPayPalRoutes(app);
 
 // Server analytics (GA4 mp/collect + IP exclusion + site health) & SEO/GEO/LLM discovery
 registerAnalyticsRoutes(app);
@@ -137,6 +143,7 @@ async function callGeminiWithResilience(
 
 // AI Promotional Strategy Generator
 app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Response) => {
+  let creditReservation: CreditReservation | null = null;
   try {
     const {
       products,
@@ -156,6 +163,17 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
       return res.status(400).json({ error: "No products provided for promotional strategy planning" });
     }
 
+    const uid = (req as AuthedRequest).user?.uid || "";
+    const idToken = extractBearerToken(req.headers.authorization);
+    const reservationResult = await reserveAiCredit(uid, idToken);
+    if ('error' in reservationResult) {
+      return res.status(reservationResult.status).json({
+        error: reservationResult.error,
+        creditStatus: reservationResult.creditStatus,
+      });
+    }
+    creditReservation = reservationResult.reservation;
+
     const mergedPreferences: Partial<SchedulePreferences> = {
       preventCategoryCannibalization: preferences?.preventCategoryCannibalization ?? false,
       preventSubcategoryCannibalization: preferences?.preventSubcategoryCannibalization ?? true,
@@ -172,6 +190,7 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
 
     const userPromptRuleText = (mergedPreferences.aiPromptRuleText || '').trim();
     let parsedAiDirectives: AiParsedConstraints | undefined = undefined;
+    let customPromptFailed = false;
 
     if (userPromptRuleText.length > 0) {
       const productCatalogSummary = products.map((p: Product) => ({
@@ -248,6 +267,8 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
           ...(aiExtracted.strategicObjective ? { strategicObjective: aiExtracted.strategicObjective } : {}),
           ...(typeof aiExtracted.rationale === "string" && aiExtracted.rationale.trim() ? { rationale: aiExtracted.rationale } : {}),
         };
+      } else {
+        customPromptFailed = true;
       }
     }
 
@@ -268,13 +289,25 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
       params: { sku_count: products.length, has_custom_prompt: userPromptRuleText.length > 0 },
     });
 
+    const creditStatus =
+      customPromptFailed || !Array.isArray(promotions) || promotions.length === 0
+        ? refundAiCredit(
+            creditReservation,
+            "No credit was used because the AI could not parse your custom rules right now — a standard schedule was created instead."
+          )
+        : await commitAiCredit(creditReservation);
+
     return res.json({
       rationale: summaryRationale,
       promotions,
       appliedDirectives: parsedAiDirectives || null,
+      creditStatus,
     });
   } catch (error: any) {
     console.error("Error generating strategy:", error);
+    const creditStatus = creditReservation
+      ? refundAiCredit(creditReservation, "No credit was used because the AI strategy run encountered an error.")
+      : undefined;
     void recordServerTelemetry({
       req,
       source: "server",
@@ -293,9 +326,13 @@ app.post("/api/generate-strategy", ...aiGuards, async (req: Request, res: Respon
       return res.json({
         rationale: summaryRationale,
         promotions,
+        creditStatus,
       });
     } catch {
-      return res.status(500).json({ error: "Strategy generation failed" });
+      return res.status(500).json({
+        error: "Strategy generation failed. No credit was used.",
+        creditStatus,
+      });
     }
   }
 });
@@ -982,11 +1019,23 @@ INSTRUCTIONS:
 
 // AI Product Data Analyzer
 app.post("/api/analyze-data", ...aiGuards, async (req: Request, res: Response) => {
+  let creditReservation: CreditReservation | null = null;
   try {
     const { products } = req.body;
-    if (!products || !Array.isArray(products)) {
+    if (!products || !Array.isArray(products) || products.length === 0) {
       return res.status(400).json({ error: "Invalid product data" });
     }
+
+    const uid = (req as AuthedRequest).user?.uid || "";
+    const idToken = extractBearerToken(req.headers.authorization);
+    const reservationResult = await reserveAiCredit(uid, idToken);
+    if ('error' in reservationResult) {
+      return res.status(reservationResult.status).json({
+        error: reservationResult.error,
+        creditStatus: reservationResult.creditStatus,
+      });
+    }
+    creditReservation = reservationResult.reservation;
 
     const prompt = `
       You are an expert Australian retail category manager.
@@ -1014,18 +1063,43 @@ app.post("/api/analyze-data", ...aiGuards, async (req: Request, res: Response) =
     `;
 
     const result = await callGeminiWithResilience(prompt, { models: ["gemini-3.1-flash-lite"] });
-    if (!result) return res.status(502).json({ error: "AI analysis is unavailable right now" });
-    return res.json(result);
+    if (!result) {
+      const creditStatus = refundAiCredit(
+        creditReservation,
+        "No credit was used because AI analysis is unavailable right now."
+      );
+      return res.status(502).json({
+        error: "AI analysis is unavailable right now. No credit was used.",
+        creditStatus,
+      });
+    }
+    const creditStatus = await commitAiCredit(creditReservation);
+    return res.json({ ...result, creditStatus });
   } catch (error: any) {
     console.error("Error analyzing data:", error);
-    return res.status(500).json({ error: "Analysis failed" });
+    const creditStatus = creditReservation
+      ? refundAiCredit(creditReservation, "No credit was used because the analysis failed.")
+      : undefined;
+    return res.status(500).json({ error: "Analysis failed. No credit was used.", creditStatus });
   }
 });
 
 // AI estimate of market and competitor mechanics (no live data source)
 app.post("/api/analyze-market", ...aiGuards, async (req: Request, res: Response) => {
+  let creditReservation: CreditReservation | null = null;
   try {
     const { category, subcategory, sku, productName, currentRrp } = req.body;
+
+    const uid = (req as AuthedRequest).user?.uid || "";
+    const idToken = extractBearerToken(req.headers.authorization);
+    const reservationResult = await reserveAiCredit(uid, idToken);
+    if ('error' in reservationResult) {
+      return res.status(reservationResult.status).json({
+        error: reservationResult.error,
+        creditStatus: reservationResult.creditStatus,
+      });
+    }
+    creditReservation = reservationResult.reservation;
 
     const prompt = `
 Analyze current Australian retail market promotional benchmarks, competitive dynamics, price elasticity, and discount mechanics for:
@@ -1081,24 +1155,47 @@ Respond ONLY with valid JSON conforming to this schema:
 
     const result = await callGeminiWithResilience(prompt, { models: ["gemini-3.1-flash-lite"] });
     if (result && result.marketOverview) {
-      return res.json(result);
+      const creditStatus = await commitAiCredit(creditReservation);
+      return res.json({ ...result, creditStatus });
     }
 
-    return res.status(502).json({ error: "AI market analysis is unavailable right now" });
+    const creditStatus = refundAiCredit(
+      creditReservation,
+      "No credit was used because AI market analysis is unavailable right now."
+    );
+    return res.status(502).json({
+      error: "AI market analysis is unavailable right now. No credit was used.",
+      creditStatus,
+    });
   } catch (error: any) {
     console.error("Error analyzing market:", error);
-    return res.status(500).json({ error: "Market analysis failed" });
+    const creditStatus = creditReservation
+      ? refundAiCredit(creditReservation, "No credit was used because market analysis failed.")
+      : undefined;
+    return res.status(500).json({ error: "Market analysis failed. No credit was used.", creditStatus });
   }
 });
 
 // SKU Advisor: Deep tactical recommendation for a specific SKU in a given promotional slot
 app.post("/api/sku-advisor", ...aiGuards, async (req: Request, res: Response) => {
+  let creditReservation: CreditReservation | null = null;
   try {
     const { product, targetWeek, australianEvent, objective } = req.body;
 
     if (!product) {
       return res.status(400).json({ error: "Product details are required" });
     }
+
+    const uid = (req as AuthedRequest).user?.uid || "";
+    const idToken = extractBearerToken(req.headers.authorization);
+    const reservationResult = await reserveAiCredit(uid, idToken);
+    if ('error' in reservationResult) {
+      return res.status(reservationResult.status).json({
+        error: reservationResult.error,
+        creditStatus: reservationResult.creditStatus,
+      });
+    }
+    creditReservation = reservationResult.reservation;
 
     const prompt = `
 You are an expert Australian retail category manager.
@@ -1150,18 +1247,30 @@ Respond ONLY with valid JSON:
 
     const result = await callGeminiWithResilience(prompt);
     if (result && result.promotionalRrp) {
-      return res.json(result);
+      const creditStatus = await commitAiCredit(creditReservation);
+      return res.json({ ...result, creditStatus });
     }
 
-    return res.status(502).json({ error: "AI SKU advisor is unavailable right now" });
+    const creditStatus = refundAiCredit(
+      creditReservation,
+      "No credit was used because the AI product advisor is unavailable right now."
+    );
+    return res.status(502).json({
+      error: "AI product advisor is unavailable right now. No credit was used.",
+      creditStatus,
+    });
   } catch (error: any) {
     console.error("Error in SKU advisor:", error);
-    return res.status(500).json({ error: "SKU advisor failed" });
+    const creditStatus = creditReservation
+      ? refundAiCredit(creditReservation, "No credit was used because the product advisor failed.")
+      : undefined;
+    return res.status(500).json({ error: "Product advisor failed. No credit was used.", creditStatus });
   }
 });
 
 // Executive Strategy Briefing Generator
 app.post("/api/generate-briefing", ...aiGuards, async (req: Request, res: Response) => {
+  let creditReservation: CreditReservation | null = null;
   try {
     const { 
       calendarSummary, 
@@ -1175,6 +1284,17 @@ app.post("/api/generate-briefing", ...aiGuards, async (req: Request, res: Respon
       retailerName,
       preparedBy: reqPreparedBy
     } = req.body;
+
+    const uid = (req as AuthedRequest).user?.uid || "";
+    const idToken = extractBearerToken(req.headers.authorization);
+    const reservationResult = await reserveAiCredit(uid, idToken);
+    if ('error' in reservationResult) {
+      return res.status(reservationResult.status).json({
+        error: reservationResult.error,
+        creditStatus: reservationResult.creditStatus,
+      });
+    }
+    creditReservation = reservationResult.reservation;
 
     const totalRevenue = reqRevenue ?? kpis?.annualProjectedRevenueAud ?? 0;
     const totalMargin = reqMargin ?? kpis?.blendedPromoMarginPercent ?? 0;
@@ -1238,6 +1358,7 @@ Respond ONLY with a valid JSON object matching this exact schema:
 
     const result = await callGeminiWithResilience(prompt);
     if (result && result.executiveThesis) {
+      const creditStatus = await commitAiCredit(creditReservation);
       void recordServerTelemetry({
         req,
         source: "server",
@@ -1247,12 +1368,22 @@ Respond ONLY with a valid JSON object matching this exact schema:
         userId: (req as AuthedRequest).user?.uid,
         summary: "Generated buyer executive briefing via Gemini.",
       });
-      return res.json(result);
+      return res.json({ ...result, creditStatus });
     }
 
-    return res.status(502).json({ error: "AI executive briefing is unavailable right now" });
+    const creditStatus = refundAiCredit(
+      creditReservation,
+      "No credit was used because the AI briefing generator is unavailable right now."
+    );
+    return res.status(502).json({
+      error: "AI executive briefing is unavailable right now. No credit was used.",
+      creditStatus,
+    });
   } catch (error: any) {
     console.error("Error in generate-briefing endpoint:", error);
+    const creditStatus = creditReservation
+      ? refundAiCredit(creditReservation, "No credit was used because the briefing generator failed.")
+      : undefined;
     void recordServerTelemetry({
       req,
       source: "server",
@@ -1262,7 +1393,7 @@ Respond ONLY with a valid JSON object matching this exact schema:
       isIssue: true,
       summary: "Briefing generator failed.",
     });
-    return res.status(500).json({ error: "Failed to generate executive briefing" });
+    return res.status(500).json({ error: "Failed to generate executive briefing. No credit was used.", creditStatus });
   }
 });
 

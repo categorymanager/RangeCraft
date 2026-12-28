@@ -19,6 +19,11 @@ import {
   getWeekMeta,
   getWeekSeasonalRecommendations,
 } from './seasonalRecommendationEngine';
+import {
+  calculateUnifiedLiftMultiplier,
+  round2,
+  toSafeNonNeg,
+} from '../shared/formulaEngine';
 
 // -------------------------------------------------------------
 // FINANCIAL & ELASTICITY MODELING ENGINE
@@ -42,13 +47,13 @@ export function calculateCaseDealUnitSavings(
   if (effectiveType === 'dollar_off_unit') {
     perUnitSavings = val;
   } else if (effectiveType === 'dollar_off_case') {
-    const unitsPerCarton = Math.max(1, product.unitsPerCarton || 12);
-    perUnitSavings = val / unitsPerCarton;
+    const unitsPerCarton = toSafeNonNeg(product.unitsPerCarton);
+    perUnitSavings = unitsPerCarton >= 1 ? val / unitsPerCarton : 0;
   } else if (effectiveType === 'percent_off_cost') {
-    perUnitSavings = product.cost * (Math.min(95, val) / 100);
+    perUnitSavings = product.cost * (Math.min(100, val) / 100);
   }
 
-  return Number(Math.max(0, Math.min(Math.max(0, product.cost - 0.01), perUnitSavings)).toFixed(4));
+  return Number(Math.max(0, Math.min(Math.max(0, product.cost), perUnitSavings)).toFixed(4));
 }
 
 /**
@@ -60,59 +65,61 @@ export function calculateMechanicFinancials(
   baselineUnits: number,
   isMajorEvent: boolean
 ) {
-  let promoRrp = product.rrp;
-  let liftMultiplier = 1.6;
+  const safeRrp = toSafeNonNeg(product.rrp);
+  const safeCost = toSafeNonNeg(product.cost);
+  const safeBaseline = Math.max(0, Math.round(toSafeNonNeg(baselineUnits)));
+  let promoRrp = safeRrp;
+  let effectiveDiscountPct = 0;
+  let packSize = 2;
 
   switch (mechanic.type) {
     case 'percentage_off': {
-      const discount = Math.min(65, Math.max(5, mechanic.discountValue || 20));
-      promoRrp = Number((product.rrp * (1 - discount / 100)).toFixed(2));
-      // Non-linear price elasticity curve calibrated to Australian FMCG / Retail
-      liftMultiplier = 1.25 + (discount / 100) * 2.9 + Math.pow(discount / 100, 2) * 1.5;
+      const discount = Math.min(95, Math.max(0, toSafeNonNeg(mechanic.discountValue)));
+      effectiveDiscountPct = discount;
+      promoRrp = safeRrp > 0 ? round2(safeRrp * (1 - discount / 100)) : 0;
       break;
     }
     case 'price_drop': {
-      promoRrp = mechanic.promoRrp > 0 ? mechanic.promoRrp : Number((product.rrp * 0.8).toFixed(2));
-      const discountPercent = Math.max(5, ((product.rrp - promoRrp) / product.rrp) * 100);
-      liftMultiplier = 1.2 + (discountPercent / 100) * 2.6;
+      promoRrp = mechanic.promoRrp > 0 ? round2(mechanic.promoRrp) : safeRrp;
+      effectiveDiscountPct = safeRrp > 0 ? Math.max(0, ((safeRrp - promoRrp) / safeRrp) * 100) : 0;
       break;
     }
     case 'multi_buy': {
-      // e.g. 2 for $35 or Buy 2 Save 20%
-      const packSize = mechanic.discountValue > 0 && mechanic.discountValue <= 6 ? mechanic.discountValue : 2;
-      const unitPromoPrice = mechanic.promoRrp > 0 ? mechanic.promoRrp / packSize : product.rrp * 0.85;
-      promoRrp = Number(unitPromoPrice.toFixed(2));
-      // Multi-buys accelerate basket size and total unit throughput significantly
-      liftMultiplier = 2.1 + (packSize > 2 ? 0.6 : 0.2);
+      packSize = mechanic.discountValue > 0 && mechanic.discountValue <= 6 ? mechanic.discountValue : 2;
+      const unitPromoPrice = mechanic.promoRrp > 0 ? mechanic.promoRrp / packSize : safeRrp;
+      promoRrp = round2(unitPromoPrice);
+      effectiveDiscountPct = safeRrp > 0 ? Math.max(0, ((safeRrp - promoRrp) / safeRrp) * 100) : 0;
       break;
     }
     case 'clearance_markdown': {
-      const discount = Math.min(75, Math.max(25, mechanic.discountValue || 40));
-      promoRrp = Number((product.rrp * (1 - discount / 100)).toFixed(2));
-      liftMultiplier = 3.2 + (discount / 100) * 1.8;
+      const discount = Math.min(95, Math.max(0, toSafeNonNeg(mechanic.discountValue)));
+      effectiveDiscountPct = discount;
+      promoRrp = safeRrp > 0 ? round2(safeRrp * (1 - discount / 100)) : 0;
       break;
     }
     case 'bogo': {
-      // Buy One Get One Free -> Effective 50% discount per unit
-      promoRrp = Number((product.rrp * 0.5).toFixed(2));
-      liftMultiplier = 4.2;
+      effectiveDiscountPct = 50;
+      promoRrp = safeRrp > 0 ? round2(safeRrp * 0.5) : 0;
       break;
     }
     case 'bundle_gwp': {
-      // Gift with Purchase or cross-bundle
-      promoRrp = Number((product.rrp * 0.9).toFixed(2));
-      liftMultiplier = 1.95;
+      effectiveDiscountPct = safeRrp > 0 && mechanic.promoRrp > 0
+        ? Math.max(0, ((safeRrp - mechanic.promoRrp) / safeRrp) * 100)
+        : 10;
+      promoRrp = mechanic.promoRrp > 0 ? round2(mechanic.promoRrp) : round2(safeRrp * 0.9);
       break;
     }
   }
 
-  // Major national retail events (Australia Day, Easter, EOFY, Black Friday, Boxing Day) boost promotional reach
-  if (isMajorEvent) {
-    liftMultiplier *= 1.45;
-  }
+  const liftMultiplier = calculateUnifiedLiftMultiplier({
+    discountPercent: effectiveDiscountPct,
+    mechanicType: mechanic.type,
+    packSize,
+    isMajorEvent,
+  });
 
-  const projectedUnits = Math.max(1, Math.round(baselineUnits * liftMultiplier));
-  const projectedRevenueAud = Number((projectedUnits * promoRrp).toFixed(2));
+  const projectedUnits = safeBaseline > 0 ? Math.round(safeBaseline * liftMultiplier) : 0;
+  const projectedRevenueAud = round2(projectedUnits * promoRrp);
 
   // Promotional unit cost reduction via Case Deal ($ or %)
   const caseDealSavingsPerUnit = calculateCaseDealUnitSavings(
@@ -120,14 +127,14 @@ export function calculateMechanicFinancials(
     mechanic.caseDealType,
     mechanic.caseDealValue
   );
-  const effectiveUnitCost = Number(Math.max(0.01, product.cost - caseDealSavingsPerUnit).toFixed(4));
-  const caseDealSavingsTotalAud = Number((projectedUnits * caseDealSavingsPerUnit).toFixed(2));
+  const effectiveUnitCost = Number(Math.max(0, safeCost - caseDealSavingsPerUnit).toFixed(4));
+  const caseDealSavingsTotalAud = round2(projectedUnits * caseDealSavingsPerUnit);
 
-  // Cost accounting & Supplier Co-Op Scan Rebate
+  // Buyer View: promo/marketing support (scan rebate) offsets unit cost
   const totalCogs = projectedUnits * effectiveUnitCost;
-  const supplierFundingTotal = Number(((mechanic.supplierFundingPerUnit || 0) * projectedUnits).toFixed(2));
-  const netCogs = Math.max(0, totalCogs - supplierFundingTotal);
-  const projectedMarginAud = Number((projectedRevenueAud - netCogs).toFixed(2));
+  const supplierFundingTotal = round2(toSafeNonNeg(mechanic.supplierFundingPerUnit) * projectedUnits);
+  const netCogs = totalCogs - supplierFundingTotal;
+  const projectedMarginAud = round2(projectedRevenueAud - netCogs);
   const projectedMarginPercent = projectedRevenueAud > 0
     ? Number(((projectedMarginAud / projectedRevenueAud) * 100).toFixed(1))
     : 0;
@@ -140,9 +147,9 @@ export function calculateMechanicFinancials(
     projectedMarginAud,
     projectedMarginPercent,
     tradeSpendAud: supplierFundingTotal,
-    caseDealSavingsPerUnit: Number(caseDealSavingsPerUnit.toFixed(2)),
+    caseDealSavingsPerUnit: round2(caseDealSavingsPerUnit),
     caseDealSavingsTotalAud,
-    effectiveUnitCost: Number(effectiveUnitCost.toFixed(2))
+    effectiveUnitCost: round2(effectiveUnitCost)
   };
 }
 
@@ -192,7 +199,7 @@ export function calculateWeekMultiSkuFinancials(
     ? { ...mechanic, caseDealType: heroOverride.type, caseDealValue: heroOverride.value }
     : mechanic;
 
-  const heroBaseline = Math.max(1, heroProduct.weeklyUnitsBaseline || 50);
+  const heroBaseline = Math.max(0, Math.round(toSafeNonNeg(heroProduct.weeklyUnitsBaseline)));
   const heroFin = calculateMechanicFinancials(heroProduct, heroMechanic, heroBaseline, isMajorEvent);
 
   const uniqueSecondaries: Product[] = [];
@@ -257,7 +264,7 @@ export function calculateWeekMultiSkuFinancials(
       };
     }
 
-    const secBaseline = Math.max(1, secProd.weeklyUnitsBaseline || 35);
+    const secBaseline = Math.max(0, Math.round(toSafeNonNeg(secProd.weeklyUnitsBaseline)));
     const secFin = calculateMechanicFinancials(secProd, secMechanic, secBaseline, isMajorEvent);
 
     totalUnits += secFin.projectedUnits;
@@ -459,18 +466,11 @@ export function determineOptimalMechanicForSku(
     isMajor
   );
 
-  if (tentativeFin.projectedMarginPercent < 30) {
-    if (product.supplierCoOpEligible) {
-      // Calculate supplier scan funding to maintain healthy margin floor
-      supplierFunding = Number((cost * 0.18).toFixed(2));
-    } else {
-      // Moderate discount depth if not co-op eligible to prevent margin dilution
-      if (mechanicType === 'percentage_off' && discountValue > 20) {
-        discountValue = 20;
-        promoRrp = Number((rrp * (1 - discountValue / 100)).toFixed(2));
-        label = `20% Off Special`;
-      }
-    }
+  // Moderate discount depth when unassisted margin drops below 30% (never auto-inject unentered rebates)
+  if (tentativeFin.projectedMarginPercent < 30 && mechanicType === 'percentage_off' && discountValue > 20) {
+    discountValue = 20;
+    promoRrp = Number((rrp * (1 - discountValue / 100)).toFixed(2));
+    label = `20% Off Special`;
   }
 
   return {
@@ -1358,21 +1358,27 @@ export function calculateStrategyKPIs(promotions: WeekPromotion[], products: Pro
     }
   }
 
-  // Multiply baseline across the catalog for realistic baseline scale
-  const totalCatalogWeeklyBaseline = products.reduce((acc, p) => acc + (p.weeklyUnitsBaseline || 0) * (p.rrp || 0), 0);
+  // Full 52-week catalog baseline (reported separately from active promo week comparison)
+  const totalCatalogWeeklyBaseline = products.reduce(
+    (acc, p) => acc + toSafeNonNeg(p.weeklyUnitsBaseline) * toSafeNonNeg(p.rrp),
+    0
+  );
   const totalAnnualBaseline = totalCatalogWeeklyBaseline * 52;
 
-  const totalIncrementalRevenueAud = Math.max(0, annualProjectedRevenueAud - (baselineRevenueAud * 1.0));
-  const overallLiftPercent = baselineRevenueAud > 0 ? Number(((totalIncrementalRevenueAud / baselineRevenueAud) * 100).toFixed(1)) : 0;
-  const blendedPromoMarginPercent = annualProjectedRevenueAud > 0 ? Number(((totalGrossProfitAud / annualProjectedRevenueAud) * 100).toFixed(1)) : 0;
+  // Preserve signed incremental revenue so negative promo dips display honestly
+  const totalIncrementalRevenueAud = round2(annualProjectedRevenueAud - baselineRevenueAud);
+  const overallLiftPercent =
+    baselineRevenueAud > 0 ? Number(((totalIncrementalRevenueAud / baselineRevenueAud) * 100).toFixed(1)) : 0;
+  const blendedPromoMarginPercent =
+    annualProjectedRevenueAud > 0 ? Number(((totalGrossProfitAud / annualProjectedRevenueAud) * 100).toFixed(1)) : 0;
 
-  const grossProfitNum = Number(totalGrossProfitAud.toFixed(2));
-  const tradeSpendNum = Number(totalTradeSpendCoOpAud.toFixed(2));
+  const grossProfitNum = round2(totalGrossProfitAud);
+  const tradeSpendNum = round2(totalTradeSpendCoOpAud);
 
   return {
-    annualProjectedRevenueAud: Number(annualProjectedRevenueAud.toFixed(2)),
-    baselineRevenueAud: Number(totalAnnualBaseline.toFixed(2)),
-    totalIncrementalRevenueAud: Number(totalIncrementalRevenueAud.toFixed(2)),
+    annualProjectedRevenueAud: round2(annualProjectedRevenueAud),
+    baselineRevenueAud: round2(totalAnnualBaseline),
+    totalIncrementalRevenueAud,
     overallLiftPercent,
     blendedPromoMarginPercent,
     totalGrossProfitAud: grossProfitNum,
@@ -1437,31 +1443,37 @@ export function calculateDeadNetCost(
   product: Product,
   promoPriceAud: number,
   scanRebateAud: number = 0,
-  settlementDiscountPercent: number = 2.5,
-  logisticsAllowanceAud: number = 0
+  settlementDiscountPercent: number = 0,
+  logisticsAllowanceAud: number = 0,
+  sellerManufacturingCostAud: number = 0
 ): DeadNetCostBreakdown {
-  const listCost = product.cost || 10;
-  const settlementDiscount = Number((listCost * (settlementDiscountPercent / 100)).toFixed(2));
-  const deadNetCost = Math.max(0.1, Number((listCost - scanRebateAud - settlementDiscount - logisticsAllowanceAud).toFixed(2)));
-  const retailerProfit = Math.max(0, Number((promoPriceAud - deadNetCost).toFixed(2)));
-  const retailerMarginPercent = promoPriceAud > 0 ? Number(((retailerProfit / promoPriceAud) * 100).toFixed(1)) : 0;
-  
-  // Supplier economics: Supplier receives listCost, pays scanRebate & settlement discount, incurs manufacturing cogs
-  const supplierCOGS = listCost * 0.55; // Estimated manufacturing baseline cost
-  const supplierNetProfit = Math.max(0, Number((listCost - supplierCOGS - scanRebateAud - settlementDiscount).toFixed(2)));
-  const supplierMarginPercent = listCost > 0 ? Number(((supplierNetProfit / listCost) * 100).toFixed(1)) : 0;
+  const listCost = toSafeNonNeg(product.cost);
+  const safePromoPrice = toSafeNonNeg(promoPriceAud);
+  const safeSupport = toSafeNonNeg(scanRebateAud);
+  const safeSettlementPct = Math.max(0, Math.min(100, toSafeNonNeg(settlementDiscountPercent)));
+  const safeLogistics = toSafeNonNeg(logisticsAllowanceAud);
+
+  const settlementDiscount = round2(listCost * (safeSettlementPct / 100));
+  const deadNetCost = round2(listCost - safeSupport - settlementDiscount - safeLogistics);
+  const buyerProfit = round2(safePromoPrice - deadNetCost);
+  const buyerMarginPercent = safePromoPrice > 0 ? Number(((buyerProfit / safePromoPrice) * 100).toFixed(1)) : 0;
+
+  // Seller view strictly uses user-entered manufacturing cost (defaults to 0 when unentered)
+  const sellerCogs = toSafeNonNeg(sellerManufacturingCostAud);
+  const sellerNetProfit = round2(listCost - sellerCogs - safeSupport - settlementDiscount - safeLogistics);
+  const sellerMarginPercent = listCost > 0 ? Number(((sellerNetProfit / listCost) * 100).toFixed(1)) : 0;
 
   return {
     listInvoiceCostAud: listCost,
-    scanRebateAud,
+    scanRebateAud: safeSupport,
     settlementDiscountAud: settlementDiscount,
-    logisticsAllowanceAud,
+    logisticsAllowanceAud: safeLogistics,
     deadNetCostAud: deadNetCost,
-    retailPromoPriceAud: promoPriceAud,
-    retailerProfitAud: retailerProfit,
-    retailerMarginPercent,
-    supplierNetProfitAud: supplierNetProfit,
-    supplierMarginPercent
+    retailPromoPriceAud: safePromoPrice,
+    retailerProfitAud: buyerProfit,
+    retailerMarginPercent: buyerMarginPercent,
+    supplierNetProfitAud: sellerNetProfit,
+    supplierMarginPercent: sellerMarginPercent
   };
 }
 
@@ -1474,58 +1486,73 @@ export interface TradeWaterfallStep {
 }
 
 export function calculateTradeSpendWaterfall(promo: WeekPromotion, product: Product): TradeWaterfallStep[] {
-  const grossRetailRevenue = promo.projectedRevenueAud || (promo.projectedUnits * product.rrp);
-  const discountGiven = (product.rrp - promo.mechanic.promoRrp) * promo.projectedUnits;
-  const unitCOGS = product.cost * promo.projectedUnits;
-  const scanRebateFunded = promo.tradeSpendAud || (promo.mechanic.supplierFundingPerUnit * promo.projectedUnits);
-  const netSupplierProfit = Math.max(0, promo.projectedMarginAud);
+  const units = Math.max(0, toSafeNonNeg(promo.projectedUnits));
+  const nominalRrp = toSafeNonNeg(product.rrp);
+  const promoRrp = toSafeNonNeg(promo.mechanic?.promoRrp);
+  const actualPromoRevenue = round2(
+    promo.projectedRevenueAud !== undefined && promo.projectedRevenueAud >= 0
+      ? promo.projectedRevenueAud
+      : units * promoRrp
+  );
+  const grossNominalValue = round2(Math.max(actualPromoRevenue, nominalRrp * units));
+  const discountGiven = round2(grossNominalValue - actualPromoRevenue);
+  const unitCogs = round2(toSafeNonNeg(product.cost) * units);
+  const supportFunded = round2(
+    promo.tradeSpendAud !== undefined && promo.tradeSpendAud >= 0
+      ? promo.tradeSpendAud
+      : toSafeNonNeg(promo.mechanic?.supplierFundingPerUnit) * units
+  );
+  // Buyer view: marketing / promo support credit offsets unit cost and reconciles to exact net GP ($0.00 variance)
+  const netContribution = round2(actualPromoRevenue - unitCogs + supportFunded);
+  const discountPctOfGross = grossNominalValue > 0 ? Number(((discountGiven / grossNominalValue) * 100).toFixed(1)) : 0;
+  const cogsPct = actualPromoRevenue > 0 ? Number(((unitCogs / actualPromoRevenue) * 100).toFixed(1)) : 0;
+  const supportPct = actualPromoRevenue > 0 ? Number(((supportFunded / actualPromoRevenue) * 100).toFixed(1)) : 0;
+  const netPct = actualPromoRevenue > 0 ? Number(((netContribution / actualPromoRevenue) * 100).toFixed(1)) : 0;
 
-  const steps: TradeWaterfallStep[] = [
+  return [
     {
-      label: '1. Gross Nominal Retail Value',
-      amountAud: Number((grossRetailRevenue + discountGiven).toFixed(2)),
-      runningTotalAud: Number((grossRetailRevenue + discountGiven).toFixed(2)),
+      label: '1. Gross Everyday Shelf Value',
+      amountAud: grossNominalValue,
+      runningTotalAud: grossNominalValue,
       type: 'base',
-      percentageOfGross: 100
+      percentageOfGross: grossNominalValue > 0 ? 100 : 0
     },
     {
-      label: '2. Retail Shopper Discount Value',
-      amountAud: -Number(discountGiven.toFixed(2)),
-      runningTotalAud: Number(grossRetailRevenue.toFixed(2)),
+      label: '2. Shopper Discount Given',
+      amountAud: -discountGiven,
+      runningTotalAud: actualPromoRevenue,
       type: 'deduction',
-      percentageOfGross: Number(((discountGiven / (grossRetailRevenue + discountGiven)) * 100).toFixed(1))
+      percentageOfGross: discountPctOfGross
     },
     {
-      label: '3. Actual Promo Register Sales',
-      amountAud: Number(grossRetailRevenue.toFixed(2)),
-      runningTotalAud: Number(grossRetailRevenue.toFixed(2)),
+      label: '3. Promo Sales Revenue (inc. GST)',
+      amountAud: actualPromoRevenue,
+      runningTotalAud: actualPromoRevenue,
       type: 'base',
-      percentageOfGross: 100
+      percentageOfGross: actualPromoRevenue > 0 ? 100 : 0
     },
     {
-      label: '4. Baseline Cost of Goods Sold (COGS)',
-      amountAud: -Number(unitCOGS.toFixed(2)),
-      runningTotalAud: Number((grossRetailRevenue - unitCOGS).toFixed(2)),
+      label: '4. Product Cost (COGS)',
+      amountAud: -unitCogs,
+      runningTotalAud: round2(actualPromoRevenue - unitCogs),
       type: 'deduction',
-      percentageOfGross: grossRetailRevenue > 0 ? Number(((unitCOGS / grossRetailRevenue) * 100).toFixed(1)) : 0
+      percentageOfGross: cogsPct
     },
     {
-      label: '5. Trade Scan Rebate Contribution',
-      amountAud: -Number(scanRebateFunded.toFixed(2)),
-      runningTotalAud: Number((grossRetailRevenue - unitCOGS - scanRebateFunded).toFixed(2)),
-      type: 'deduction',
-      percentageOfGross: grossRetailRevenue > 0 ? Number(((scanRebateFunded / grossRetailRevenue) * 100).toFixed(1)) : 0
+      label: '5. Marketing / Promo Support Credit',
+      amountAud: supportFunded,
+      runningTotalAud: netContribution,
+      type: 'addition',
+      percentageOfGross: supportPct
     },
     {
-      label: '6. Net Realized Commercial Contribution',
-      amountAud: Number(netSupplierProfit.toFixed(2)),
-      runningTotalAud: Number(netSupplierProfit.toFixed(2)),
+      label: '6. Net Commercial Contribution (Buyer View)',
+      amountAud: netContribution,
+      runningTotalAud: netContribution,
       type: 'final',
-      percentageOfGross: grossRetailRevenue > 0 ? Number(((netSupplierProfit / grossRetailRevenue) * 100).toFixed(1)) : 0
+      percentageOfGross: netPct
     }
   ];
-
-  return steps;
 }
 
 // -------------------------------------------------------------
@@ -1674,11 +1701,11 @@ export function auditAcccCompliance(promotions: WeekPromotion[], products: Produ
 
   const recommendations: string[] = [];
   if (violations.length === 0) {
-    recommendations.push("Your 52-week promotional plan satisfies 100% of Custom 4-week regular price hiatus rules.");
-    recommendations.push("All hero SKUs maintain sufficient unpromoted selling windows to protect baseline pricing integrity.");
+    recommendations.push("No spacing conflicts detected under your configured custom scheduling rules.");
+    recommendations.push("Scheduled products meet your configured minimum gap between promotions.");
   } else {
-    recommendations.push(`Use the 1-Click Auto-Reslot feature to automatically shift ${violations.length} conflicting promotion(s) into available gap weeks.`);
-    recommendations.push("Ensure deep discount mechanics (>35%) are strictly reserved for key national retail windows (EOFY, Black Friday, Christmas).");
+    recommendations.push(`Use Auto-Reslot to shift ${violations.length} conflicting promotion(s) into open gap weeks.`);
+    recommendations.push("Review your configured promo frequency, cannibalisation, and margin floor rules before publishing.");
   }
 
   return {

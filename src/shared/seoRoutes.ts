@@ -10,6 +10,8 @@ export interface RouteFaqItem {
   answer: string;
 }
 
+export type SitemapGroup = 'public' | 'pricing' | 'key-tool' | 'secondary';
+
 export interface RouteSeoEntry {
   key: RouteKey;
   path: string;
@@ -19,6 +21,7 @@ export interface RouteSeoEntry {
   keywords: string[];
   aliases: string[];
   indexable: boolean;
+  sitemapGroup?: SitemapGroup;
   sitemapPriority: string;
   changefreq: 'daily' | 'weekly' | 'monthly';
   audienceTags: string[];
@@ -51,7 +54,7 @@ export const AUD_COMMERCIAL_OFFERS: OfferCatalogEntry[] = [
   {
     id: 'starter_plan',
     name: 'Starter Plan',
-    priceAud: 49,
+    priceAud: 59,
     planType: 'starter_subscription',
     billingCycle: 'monthly',
     description:
@@ -120,44 +123,128 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     key: 'overview',
     path: '/',
     label: 'Home',
-    title: 'RangeCraft AU | Retail Promo & Margin Planner',
+    title: 'RangeCraft | 52-Week Promotional Calendar & Margin Planner (AU)',
     description:
-      'Plan 52-week retail promos, check margins after scan rebates, scan store barcodes into Australian purchase orders, and stop profit leakage.',
+      'Promotion calendar and margin calculator for Australian FMCG brands, wholesalers and online sellers. Plan 52 weeks of sales and check what you keep per unit.',
     keywords: [
+      '52 week promotional calendar Australia',
+      'margin planner Australia',
       'Australian retail promotional planner',
-      'FMCG trade spend software',
-      'margin calculator Australia',
-      '52 week promo calendar',
-      'store purchase order builder',
-      'independent grocer PO scanner',
-      'supplier promotional margin tool',
+      'FMCG promotion planning software',
+      'per-unit margin calculator',
+      'promo clash warnings',
+      'wholesale trade spend planner',
     ],
     aliases: ['/overview', '/home', '/landing', '/welcome', '/index'],
     indexable: true,
+    sitemapGroup: 'public',
     sitemapPriority: '1.0',
     changefreq: 'daily',
     audienceTags: [
-      'Australian FMCG suppliers & national account managers',
-      'Independent supermarket & grocer owners',
-      'Retail category buyers & merchandise planners',
-      'E-commerce, Shopify, Amazon & community forum founders (Reddit, Facebook Groups)',
+      'Australian FMCG supplier brands',
+      'Wholesalers and distributors',
+      'Online sellers on Shopify and marketplaces',
+      'Etsy sellers and small creators',
     ],
     faqItems: [
       {
-        question: 'Can I preview RangeCraft AU without retaining data when signed out?',
+        question: 'Do you guarantee sales results?',
         answer:
-          'Yes. While signed out or exploring the public overview, no mock records or prior user data are ever loaded or retained. Sign in or start a 14-day free trial to open a clean workspace and save your products, scans, and purchase orders to your account.',
+          'No. RangeCraft helps you plan and check your numbers using real retail buyer know-how. It cannot promise what a promotion will sell.',
       },
       {
-        question: 'How is GST shown across RangeCraft AU plans?',
+        question: 'Are the costs exact?',
         answer:
-          'Every subscription, add-on pack, and done-for-you commercial package is priced in clear GST-inclusive Australian Dollars (AUD inc. GST).',
+          'Not always. Where RangeCraft cannot see every cost, it uses smart estimates and labels them as estimates. Check them against your own figures.',
       },
       {
-        question: 'Who shares and uses RangeCraft AU tools?',
+        question: 'Can I start free?',
         answer:
-          'FMCG brands, wholesale distributors, IGA/independent store operators, retail buyers, and business owners in online retail forums, Reddit communities, and Facebook retail groups use RangeCraft to sanity-check margins before locking promos.',
+          'Yes. The free plan covers one product and a preview of the 52-week calendar. No card is needed.',
       },
+      {
+        question: 'Can I import my product list?',
+        answer:
+          'Yes, from a CSV file. You can also book a product catalogue and data setup service, priced at $299 including GST.',
+      },
+      {
+        question: 'Who can see my plan?',
+        answer:
+          'Only the people you share it with. You choose what to export and send.',
+      },
+    ],
+  },
+  {
+    key: 'who-its-for',
+    path: '/who-its-for',
+    label: "Who it's for",
+    title: 'Promotional Planning for FMCG Brands, Wholesalers & Shopify | RangeCraft',
+    description:
+      'See how RangeCraft helps Australian FMCG supplier brands, wholesalers, online sellers on Shopify and marketplaces, and small creators plan profitable sales.',
+    keywords: [
+      'promotional planning for FMCG brands',
+      'wholesaler promotion calendar Australia',
+      'Shopify sale margin planner',
+      'small creator promotion planner',
+    ],
+    aliases: ['/who-it-is-for', '/for-brands', '/audiences'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.9',
+    changefreq: 'weekly',
+    audienceTags: [
+      'Supplier brands',
+      'Wholesalers and distributors',
+      'Online sellers (Shopify and marketplaces)',
+      'Etsy sellers and small creators',
+    ],
+  },
+  {
+    key: 'about',
+    path: '/about',
+    label: 'About',
+    title: 'About RangeCraft | Honest Retail Planning Software',
+    description:
+      'RangeCraft is promotion planning and margin software built in Australia for food, drink and grocery brands, wholesalers and online sellers.',
+    keywords: [
+      'about RangeCraft',
+      'Australian retail planning software',
+      'honest promotion margin tool',
+      'grocery buyer calendar software',
+    ],
+    aliases: ['/about-us', '/company', '/values'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.85',
+    changefreq: 'monthly',
+    audienceTags: [
+      'Australian FMCG brands',
+      'Wholesalers and distributors',
+      'Online sellers',
+    ],
+  },
+  {
+    key: 'sitemap',
+    path: '/sitemap',
+    label: 'Site map',
+    title: 'Sitemap — All Pages & Tools | RangeCraft AU',
+    description:
+      'Browse all RangeCraft AU public pages, audience guides, key retail promotion planning tools, pricing routes, and the XML sitemap in one place.',
+    keywords: [
+      'RangeCraft sitemap',
+      'RangeCraft pages',
+      'Australian retail promo planner links',
+      'HTML sitemap',
+    ],
+    aliases: ['/site-map', '/sitemap.html'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.6',
+    changefreq: 'weekly',
+    audienceTags: [
+      'Visitors',
+      'Australian FMCG brands',
+      'Search engines',
     ],
   },
   {
@@ -170,6 +257,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['retail executive dashboard', 'promo margin summary', 'SKUs at risk', 'Australian retail KPI'],
     aliases: ['/home-dashboard', '/workspace', '/app', '/executive-dashboard'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.9',
     changefreq: 'daily',
     audienceTags: ['Retail executives', 'Category managers', 'FMCG founders'],
@@ -184,6 +272,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['52 week promo calendar Australia', 'retail promotional schedule', 'EOFY promo calendar', 'hiatus rule planner'],
     aliases: ['/promo-calendar', '/52-week-calendar', '/retail-calendar', '/planner'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.95',
     changefreq: 'daily',
     audienceTags: ['FMCG account managers', 'Retail buyers', 'Merchandise planners'],
@@ -204,6 +293,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['weekly promotion editor', 'scan rebate modeling', 'catalogue placement planner'],
     aliases: ['/week-editor', '/weekly-studio', '/promo-week'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.8',
     changefreq: 'weekly',
     audienceTags: ['Account managers', 'Trade marketing teams'],
@@ -218,6 +308,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['SKU catalog manager', 'retail product margin table', 'CSV product range upload'],
     aliases: ['/products', '/skus', '/sku-catalog', '/range'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.9',
     changefreq: 'daily',
     audienceTags: ['Suppliers', 'Store managers', 'E-commerce operators'],
@@ -238,6 +329,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     ],
     aliases: ['/store-scan', '/scan', '/po-builder', '/purchase-orders', '/scanner'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.95',
     changefreq: 'daily',
     audienceTags: [
@@ -274,6 +366,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['promotion builder', 'discount depth calculator', 'retail promo waterfall'],
     aliases: ['/promo-builder', '/builder', '/create-promo'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.9',
     changefreq: 'weekly',
     audienceTags: ['FMCG KAMs', 'Brand owners', 'Retail buyers'],
@@ -288,6 +381,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['margin leakage detector', 'retail profit insights', 'stockout risk alerts'],
     aliases: ['/insights', '/profit-insights', '/alerts'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.85',
     changefreq: 'weekly',
     audienceTags: ['Commercial directors', 'Category analysts'],
@@ -302,6 +396,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['commercial promo workflow', 'retail planning process', 'JBP roadmap'],
     aliases: ['/journey', '/workflow', '/guide'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.75',
     changefreq: 'monthly',
     audienceTags: ['New retail teams', 'Commercial onboarding'],
@@ -316,6 +411,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['trade spend waterfall', 'scan rebate analytics', 'dead net margin Australia'],
     aliases: ['/trade-spend', '/waterfall', '/margin-analytics'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.85',
     changefreq: 'weekly',
     audienceTags: ['Finance controllers', 'Sales directors', 'Account managers'],
@@ -330,6 +426,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['promo breakeven calculator', 'retail volume lift simulator', 'price elasticity tool'],
     aliases: ['/breakeven', '/margins', '/margin-simulator', '/lift-calculator'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.9',
     changefreq: 'weekly',
     audienceTags: ['Suppliers', 'Retail buyers', 'Forum & Facebook group sellers'],
@@ -344,6 +441,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['promo hiatus checker', 'two price rule checker', 'category clash guard'],
     aliases: ['/rules', '/compliance', '/clash-audit', '/guard'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.85',
     changefreq: 'weekly',
     audienceTags: ['Compliance leads', 'Retail planners', 'Supermarket suppliers'],
@@ -358,6 +456,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['Australian retail benchmarks', 'competitor promo mechanics', 'category promo depth'],
     aliases: ['/market-benchmarks', '/benchmarks', '/intel'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.8',
     changefreq: 'weekly',
     audienceTags: ['Category marketers', 'Brand strategists'],
@@ -372,6 +471,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['JBP presentation generator', 'retail buyer deck Australia', 'commercial report PDF'],
     aliases: ['/reports', '/jbp', '/briefing', '/pitch-deck'],
     indexable: true,
+    sitemapGroup: 'key-tool',
     sitemapPriority: '0.85',
     changefreq: 'weekly',
     audienceTags: ['National account managers', 'Directors'],
@@ -386,6 +486,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['SKU rationalization tool', 'tail SKU audit', 'retail range optimization'],
     aliases: ['/sku-audit', '/rationalisation', '/tail-skus'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.8',
     changefreq: 'weekly',
     audienceTags: ['Category buyers', 'Operations managers'],
@@ -400,6 +501,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['wholesale carton order tracker', 'volume break margin Australia'],
     aliases: ['/orders', '/wholesale-orders', '/cartons'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.75',
     changefreq: 'weekly',
     audienceTags: ['Distributors', 'Wholesale reps', 'Store buyers'],
@@ -414,6 +516,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['retail buyer CRM', 'trading terms tracker', 'FMCG sales pipeline'],
     aliases: ['/team', '/partners', '/trading-terms', '/accounts'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.75',
     changefreq: 'weekly',
     audienceTags: ['Sales reps', 'Account managers'],
@@ -428,6 +531,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['RangeCraft workspace directory', 'all retail tools'],
     aliases: ['/hub', '/tools', '/all-tools'],
     indexable: true,
+    sitemapGroup: 'secondary',
     sitemapPriority: '0.75',
     changefreq: 'monthly',
     audienceTags: ['All workspace users'],
@@ -438,10 +542,11 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     label: 'Plans, Billing & Services',
     title: 'Pricing, 14-Day Trial & Services (AUD) | RangeCraft AU',
     description:
-      'Compare Starter ($49), Growth ($149 with 14-day free trial), Enterprise ($499), and done-for-you commercial services in AUD inc. GST.',
+      'Compare Starter ($59), Growth ($149 with 14-day free trial), Enterprise ($499), and done-for-you commercial services in AUD inc. GST.',
     keywords: ['RangeCraft pricing AUD', '14 day free trial retail software', 'billing invoices'],
     aliases: ['/pricing', '/plans', '/subscription', '/upgrade'],
     indexable: true,
+    sitemapGroup: 'pricing',
     sitemapPriority: '0.95',
     changefreq: 'weekly',
     audienceTags: ['Retail teams', 'Prospective buyers'],
@@ -468,6 +573,7 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     keywords: ['RangeCraft checkout', 'start 14 day free trial', 'AUD retail software checkout'],
     aliases: ['/pay', '/order-checkout', '/subscribe', '/trial'],
     indexable: true,
+    sitemapGroup: 'pricing',
     sitemapPriority: '0.85',
     changefreq: 'weekly',
     audienceTags: ['Trial starters', 'Commercial subscribers'],
@@ -492,6 +598,16 @@ const ROUTE_BY_KEY = new Map<RouteKey, RouteSeoEntry>(ROUTE_SEO_REGISTRY.map((en
 
 export function getRouteSeoEntry(key: RouteKey): RouteSeoEntry {
   return ROUTE_BY_KEY.get(key) || ROUTE_SEO_REGISTRY[0];
+}
+
+export function getSitemapRoutes(): RouteSeoEntry[] {
+  return ROUTE_SEO_REGISTRY.filter(
+    (entry) =>
+      entry.indexable &&
+      (entry.sitemapGroup === 'public' ||
+        entry.sitemapGroup === 'pricing' ||
+        entry.sitemapGroup === 'key-tool')
+  );
 }
 
 export function slugifyUrlSegment(text: string): string {
@@ -594,7 +710,7 @@ export function parseCheckoutParamsFromSearch(search?: string): ParsedCheckoutQu
     return {
       exportId: 'starter_plan',
       itemName: 'Starter Plan',
-      priceAud: 49,
+      priceAud: 59,
       planType: 'starter_subscription',
       billingCycle: cycleParam,
     };
@@ -800,7 +916,7 @@ export function buildStructuredDataGraph(opts: {
     {
       '@type': 'ListItem',
       position: 1,
-      name: 'RangeCraft AU',
+      name: 'Home',
       item: `${origin}/`,
     },
   ];
@@ -814,11 +930,16 @@ export function buildStructuredDataGraph(opts: {
     });
   }
 
+  const isAboutPage = route.key === 'about';
+  const isWhoPage = route.key === 'who-its-for';
+  const isSitemapPage = route.key === 'sitemap';
+  const isHomePage = route.key === 'overview';
+
   const graph: Array<Record<string, any>> = [
     {
       '@type': 'Organization',
       '@id': orgId,
-      name: 'RangeCraft AU Pty Ltd',
+      name: 'RangeCraft',
       url: origin,
       logo: `${origin}${OG_IMAGE_PATH}`,
       email: 'commercial@rangecraft.com.au',
@@ -838,38 +959,41 @@ export function buildStructuredDataGraph(opts: {
       '@type': 'WebSite',
       '@id': websiteId,
       url: origin,
-      name: 'RangeCraft AU',
+      name: 'RangeCraft',
       inLanguage: 'en-AU',
       publisher: { '@id': orgId },
     },
     {
-      '@type': 'WebPage',
+      '@type': isAboutPage ? 'AboutPage' : 'WebPage',
       '@id': `${canonicalUrl}#webpage`,
       url: canonicalUrl,
       name: route.title,
       description: route.description,
       inLanguage: 'en-AU',
       isPartOf: { '@id': websiteId },
-      about: { '@id': appId },
+      about: { '@id': isAboutPage ? orgId : isSitemapPage ? websiteId : appId },
       keywords: route.keywords.join(', '),
       primaryImageOfPage: `${origin}${OG_IMAGE_PATH}`,
     },
-    {
+  ];
+
+  if (!isAboutPage && !isWhoPage && !isSitemapPage) {
+    graph.push({
       '@type': 'SoftwareApplication',
       '@id': appId,
-      name: 'RangeCraft AU',
+      name: 'RangeCraft',
       url: origin,
       image: `${origin}${OG_IMAGE_PATH}`,
       applicationCategory: 'BusinessApplication',
-      operatingSystem: 'Web, iOS, Android',
+      operatingSystem: 'Web',
       description:
-        'Australian retail promotional planning, trade spend waterfall modeling, custom hiatus rule checking, and mobile Store Scan Purchase Order builder.',
+        'Promotion calendar and margin calculator for Australian FMCG brands, wholesalers and online sellers.',
       featureList: [
-        '52-week Australian retail promotional calendar',
-        'Store barcode scanner & Australian GST purchase order builder',
-        'Custom hiatus & category clash guardrails',
-        'Scan rebate & dead-net margin waterfall calculator',
-        'PDF, Excel (.xlsx), CSV & buyer pitch pack exports',
+        '52-week promotional calendar with custom spacing rules',
+        'Clash warnings for promotions scheduled too close together',
+        'Per-unit margin, cost and rebate calculator',
+        'PDF and Excel buyer-ready plan exports',
+        'Store barcode scanner and Australian purchase order builder',
       ],
       audience: {
         '@type': 'Audience',
@@ -880,38 +1004,87 @@ export function buildStructuredDataGraph(opts: {
         },
       },
       provider: { '@id': orgId },
-      offers: {
-        '@type': 'AggregateOffer',
-        priceCurrency: 'AUD',
-        lowPrice: '0',
-        highPrice: '899',
-        offerCount: String(AUD_COMMERCIAL_OFFERS.length + 1),
-        offers: [
-          {
-            '@type': 'Offer',
-            name: 'Signed-In Clean Workspace & 14-Day Growth Trial',
-            price: '0',
-            priceCurrency: 'AUD',
-            availability: 'https://schema.org/InStock',
-            url: `${origin}/checkout?plan=pro_planner`,
-          },
-          ...AUD_COMMERCIAL_OFFERS.map((offer) => ({
-            '@type': 'Offer',
-            name: offer.name,
-            description: offer.description,
-            price: String(offer.priceAud),
-            priceCurrency: 'AUD',
-            availability: 'https://schema.org/InStock',
-            url: `${origin}/checkout${offer.checkoutQuery}`,
-          })),
-        ],
-      },
-    },
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: breadcrumbItems,
-    },
-  ];
+      offers: isHomePage
+        ? [
+            {
+              '@type': 'Offer',
+              name: 'Free',
+              description: 'One product, with a preview of the 52-week calendar.',
+              price: '0',
+              priceCurrency: 'AUD',
+              availability: 'https://schema.org/InStock',
+              url: `${origin}/`,
+            },
+            {
+              '@type': 'Offer',
+              name: 'Starter',
+              description: 'Up to 150 products, with the full calendar and margin view. Prices include GST.',
+              price: '59',
+              priceCurrency: 'AUD',
+              availability: 'https://schema.org/InStock',
+              url: `${origin}/checkout?plan=starter_plan`,
+              priceSpecification: {
+                '@type': 'UnitPriceSpecification',
+                price: '59',
+                priceCurrency: 'AUD',
+                billingDuration: 1,
+                unitCode: 'MON',
+              },
+            },
+            {
+              '@type': 'Offer',
+              name: 'Growth',
+              description: 'Up to 1,000 products, with a 14-day trial and no card needed. Prices include GST.',
+              price: '149',
+              priceCurrency: 'AUD',
+              availability: 'https://schema.org/InStock',
+              url: `${origin}/checkout?plan=pro_planner`,
+              priceSpecification: {
+                '@type': 'UnitPriceSpecification',
+                price: '149',
+                priceCurrency: 'AUD',
+                billingDuration: 1,
+                unitCode: 'MON',
+              },
+            },
+          ]
+        : [
+            {
+              '@type': 'Offer',
+              name: 'Free',
+              price: '0',
+              priceCurrency: 'AUD',
+              availability: 'https://schema.org/InStock',
+              url: `${origin}/`,
+            },
+            ...AUD_COMMERCIAL_OFFERS.map((offer) => ({
+              '@type': 'Offer',
+              name: offer.name,
+              description: offer.description,
+              price: String(offer.priceAud),
+              priceCurrency: 'AUD',
+              availability: 'https://schema.org/InStock',
+              url: `${origin}/checkout${offer.checkoutQuery}`,
+              ...(offer.billingCycle === 'monthly'
+                ? {
+                    priceSpecification: {
+                      '@type': 'UnitPriceSpecification',
+                      price: String(offer.priceAud),
+                      priceCurrency: 'AUD',
+                      billingDuration: 1,
+                      unitCode: 'MON',
+                    },
+                  }
+                : {}),
+            })),
+          ],
+    });
+  }
+
+  graph.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: breadcrumbItems,
+  });
 
   if (route.faqItems && route.faqItems.length > 0) {
     graph.push({

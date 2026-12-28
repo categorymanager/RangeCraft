@@ -1,35 +1,38 @@
-# Going live with PayPal
+# Going live with PayPal (RangeCraft AU)
 
-Use **sandbox** (test money) first. Never commit `.env` or paste your PayPal secret into a chat.
+Use **sandbox** (test accounts) first. Never commit `.env` or paste `PAYPAL_CLIENT_SECRET` into chat.
 
-1. **PayPal Business account.** At developer.paypal.com, open Apps & Credentials, choose Sandbox and create an app. Copy its Client ID and Secret.
-2. Copy `.env.example` to `.env`. Set `PAYPAL_ENV=sandbox`, `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET`.
-3. **Create the plans (once):** `npm install`, then `npm run paypal:setup`. Copy the two printed lines into your settings.
-4. **Deploy the app and server** with these settings stored as server secrets. Set `APP_URL` to your public https address and `NODE_ENV=production`. The app needs its Node server; static-only hosting will not work.
-5. **Webhook:** in your PayPal app, add `https://YOUR-ADDRESS/api/paypal/webhook`. Subscribe to:
-   - All `BILLING.SUBSCRIPTION.*` events
-   - `PAYMENT.SALE.COMPLETED`, `PAYMENT.SALE.REFUNDED`, `PAYMENT.SALE.REVERSED`
-   - `CHECKOUT.ORDER.APPROVED`
-   - `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`
+## 1. Create a PayPal REST App
+1. Sign in to [PayPal Developer](https://developer.paypal.com) with your PayPal Business account.
+2. Open **Apps & Credentials**, select **Sandbox** (or **Live** when ready for real AUD payments), and create an app.
+3. Copy the **Client ID** and **Secret**.
 
-   Copy the Webhook ID into `PAYPAL_WEBHOOK_ID`. Payments stay switched off until it is set. PayPal's webhook *simulator* will fail verification; test with real sandbox purchases.
-6. **Server database access.** The server uses Google Application Default Credentials. Its service account needs access to Firestore (role: Cloud Datastore User) and Firebase Authentication in project `cobalt-hologram-vt8c4`. If it runs outside that project, grant the access there. Locally, point `GOOGLE_APPLICATION_CREDENTIALS` at a key file kept outside the repo.
-7. **Publish `firestore.rules`** to the named database in `firebase-applet-config.json`, at the same time as the new code. The old code will not work with the new rules.
-8. Firebase console: add your domain to Authentication's authorised domains.
+## 2. Configure Server Secrets (AI Studio / `.env`)
+Set these environment variables in your server Secrets (never prefix secrets with `VITE_`):
+- `PAYPAL_ENV` = `sandbox` (or `live` for production)
+- `PAYPAL_CLIENT_ID` = your PayPal REST Client ID
+- `PAYPAL_CLIENT_SECRET` = your PayPal REST Secret
+- `PAYPAL_WEBHOOK_ID` = *(optional)* Webhook ID from your PayPal Developer App
+- `PAYPAL_STARTER_PLAN_ID` / `PAYPAL_GROWTH_PLAN_ID` = *(optional)* PayPal Billing Plan IDs
 
-## Sandbox test checklist
-- [ ] Subscribe to Starter with a sandbox buyer; the plan appears after returning.
-- [ ] Upgrade to Growth; the Starter subscription is cancelled in PayPal.
-- [ ] Cancel from Billing; access stays until the period ends.
-- [ ] Buy an export and an AI top-up; refresh the return page and confirm nothing is added twice.
-- [ ] Buy, then close the tab before returning; the webhook still delivers it.
-- [ ] Refund each in PayPal; access is removed. (Any refund, including a partial one, removes the whole item.)
-- [ ] Start the free trial with a new, verified email.
-- [ ] Sign up, sign in and save a plan (confirms the database rules).
+As soon as `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set and the server restarts, `/api/paypal/config` activates and the Checkout page renders official PayPal & Card Smart Buttons alongside server-verified PayPal Orders v2 capture (`/api/paypal/orders` & `/api/paypal/orders/:orderID/capture`).
 
-Then repeat steps 1, 3 and 5 with **Live** credentials and set `PAYPAL_ENV=live`.
+## 3. Configure Webhooks (Recommended for Production)
+In your PayPal Developer App, add a webhook URL pointing to:
+`https://YOUR-DOMAIN/api/paypal/webhook`
 
-## Day to day
-- Paid advisory services are recorded in the Firestore `payments` collection (`kind: "service"`). PayPal emails you when paid; contact the buyer and deliver.
-- Check server logs for `ACTION NEEDED` (an old subscription that could not be cancelled automatically).
-- Accounts that previously received a plan without paying are reset to free on their next sign-in. To give someone complimentary access, edit their `billing/{uid}` record, not `users/{uid}`.
+Recommended events:
+- `CHECKOUT.ORDER.APPROVED`
+- `PAYMENT.CAPTURE.COMPLETED`
+- `PAYMENT.CAPTURE.REFUNDED`
+- `PAYMENT.CAPTURE.REVERSED`
+- `BILLING.SUBSCRIPTION.*`
+
+Copy the generated **Webhook ID** into `PAYPAL_WEBHOOK_ID`.
+
+## 4. Verification Checklist
+- [ ] Add one-off services, credits, exports, or a plan to `/cart` and review GST breakdown.
+- [ ] Proceed to `/checkout`, confirm billing/ABN details, and complete a sandbox PayPal payment.
+- [ ] Verify the server confirms `COMPLETED` capture in AUD and shows the itemized Tax Invoice.
+- [ ] Refresh `/billing` and verify the invoice receipt is recorded under Billing & Plans.
+- [ ] Start a 14-day Growth free trial with a verified email and verify instant Pro access.

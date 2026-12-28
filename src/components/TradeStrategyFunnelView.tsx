@@ -265,7 +265,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
               step: 3, 
               title: '3. Custom Rules Guardrail', 
               desc: '4-Week hiatus audit & fix',
-              badge: acccAudit.score === 100 ? '100% Compliant' : `${acccAudit.violations.length} Clash`
+              badge: acccAudit.score === 100 ? 'Clear' : `${acccAudit.violations.length} Clash`
             },
             { 
               step: 4, 
@@ -798,8 +798,8 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
               </div>
               <div className="text-xs font-semibold">
                 {acccAudit.score === 100 
-                  ? '✓ 100% Compliant with Retail Standards' 
-                  : `⚠️ ${acccAudit.violations.length} Hiatus Conflicts Detected`}
+                  ? '✓ Clear under your configured rules' 
+                  : `⚠️ ${acccAudit.violations.length} Spacing Conflicts Detected`}
               </div>
             </div>
 
@@ -808,7 +808,7 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
             }`}>
               <h3 className={`text-sm font-bold flex items-center gap-2 ${isLight ? 'text-slate-900' : 'text-white'}`}>
                 <FileCheck className="w-4 h-4 text-blue-500" />
-                <span>Compliance Audit Checklist</span>
+                <span>Custom Scheduling Rules Check</span>
               </h3>
               <div className="space-y-2 text-xs">
                 {acccAudit.recommendations.map((rec, i) => (
@@ -954,9 +954,11 @@ export const TradeStrategyFunnelView: React.FC<TradeStrategyFunnelViewProps> = (
               <div className={`p-3.5 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'}`}>
                 <span className={`text-[10px] uppercase font-bold ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Custom Rules Status</span>
                 <div className="text-lg sm:text-xl font-mono font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
-                  {acccAudit.score}% Certified
+                  {acccAudit.score}% Clear
                 </div>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400">4-Week Hiatus Passed</span>
+                <span className={`text-[10px] ${acccAudit.violations.length === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {acccAudit.violations.length === 0 ? 'No spacing conflicts' : `${acccAudit.violations.length} conflict(s) to review`}
+                </span>
               </div>
             </div>
           </div>

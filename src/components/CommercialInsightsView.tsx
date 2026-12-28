@@ -71,7 +71,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
       if (!hero) return;
 
       if ((promo.projectedMarginPercent || 0) < 28) {
-        const recovery = Math.round(((promo.projectedRevenueAud || 12000) * (28 - (promo.projectedMarginPercent || 20))) / 100);
+        const recovery = Math.max(0, Math.round(((promo.projectedRevenueAud || 0) * (28 - (promo.projectedMarginPercent || 0))) / 100));
         const suggestedDiscount = Math.max(10, (promo.mechanic?.discountValue || 25) - 5);
         items.push({
           id: `margin-risk-w${promo.weekNumber}`,
@@ -102,7 +102,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
           badge: 'Rule Spacing Conflict',
           title: `Week ${promo.weekNumber} triggers a Custom Scheduling Rule alert`,
           explanation: promo.clashWarnings[0]?.message || 'Adjacent promotional spacing requires reslotting.',
-          impactAud: Math.round(promo.projectedMarginAud || 2500),
+          impactAud: Math.round(promo.projectedMarginAud || 0),
           impactText: `${promo.clashWarnings.length} clash flag${promo.clashWarnings.length > 1 ? 's' : ''}`,
           actionText: 'Reslot in Promo Builder',
           onAction: () => onOpenPromotionBuilderWithConfig({
@@ -120,7 +120,7 @@ export const CommercialInsightsView: React.FC<CommercialInsightsViewProps> = ({
       );
       if (!scheduled && prod.marginPercent >= 40) {
         const targetWeek = findNextClashFreeWeek(prod, promotions, products);
-        const upside = Math.round((prod.weeklyUnitsBaseline || 100) * prod.rrp * (prod.marginPercent / 100) * 1.35);
+        const upside = Math.round(Math.max(0, prod.weeklyUnitsBaseline || 0) * Math.max(0, prod.rrp || 0) * (prod.marginPercent / 100) * 1.35);
         items.push({
           id: `upside-${prod.sku}`,
           category: 'recovery',

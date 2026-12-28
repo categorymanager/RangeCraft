@@ -233,7 +233,10 @@ export interface MarketIntelligenceReport {
 }
 
 export type AppTab = 
-  | 'overview' 
+  | 'overview'
+  | 'who-its-for'
+  | 'about'
+  | 'sitemap'
   | 'dashboard'
   | 'promotion-builder'
   | 'commercial-insights'
@@ -314,6 +317,50 @@ export type CheckoutPlanType =
   | 'enterprise_subscription'
   | 'ai_topup'
   | 'one_off_service';
+
+export interface CheckoutLineItem {
+  id: string;
+  name: string;
+  shortName: string;
+  category: 'subscription' | 'credits' | 'service' | 'export';
+  planType: CheckoutPlanType;
+  billingCycle: 'monthly' | 'one_off';
+  priceAud: number;
+  quantity: number;
+  maxQuantity: number;
+  description: string;
+  badge?: string;
+}
+
+export interface OrderReceiptLineItem {
+  id: string;
+  name: string;
+  category: 'subscription' | 'credits' | 'service' | 'export';
+  billingCycle: 'monthly' | 'one_off';
+  unitPriceAud: number;
+  quantity: number;
+  lineTotalAud: number;
+}
+
+export interface OrderReceipt {
+  id: string;
+  paypalOrderId: string;
+  paypalCaptureId?: string;
+  env: 'sandbox' | 'live';
+  status: 'COMPLETED';
+  createdAt: string;
+  currency: 'AUD';
+  totalIncGstAud: number;
+  subtotalExGstAud: number;
+  gstAud: number;
+  payerName: string;
+  payerEmail: string;
+  billingCompany?: string;
+  billingAbn?: string;
+  billingAddress?: string;
+  billingCountry?: string;
+  items: OrderReceiptLineItem[];
+}
 
 export interface CheckoutContext {
   isOpen: boolean;

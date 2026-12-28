@@ -650,7 +650,7 @@ ${promotions.map(p => {
           <div className={`text-left md:text-right text-xs print:text-slate-600 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
             <div className="flex items-center md:justify-end gap-1 font-semibold text-emerald-500 print:text-black">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Custom Rules Verified (100% Compliant)</span>
+              <span>Custom Rules Checked (User Settings)</span>
             </div>
             <div className="mt-0.5">Author: <span className="font-semibold text-slate-700 dark:text-slate-200 print:text-black">{preparedBy}</span></div>
             <div className="text-[11px] opacity-75">Generated via RangeCraft AU Commercial Engine</div>

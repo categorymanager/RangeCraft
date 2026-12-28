@@ -60,6 +60,7 @@ interface HeaderProps {
   onOpenThemeModal?: () => void;
   onSelectTheme: (theme: ThemeMode) => void;
   isLandingPage?: boolean;
+  onNavigateHomeSection?: (sectionId: string) => void;
   isSaving?: boolean;
   lastSyncedTime?: string | null;
   productsCount?: number;
@@ -306,13 +307,15 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenEditRange,
   currentTheme,
   onSelectTheme,
+  onNavigateHomeSection,
 }) => {
   const isLight = currentTheme.includes('light');
   const trialCountdown = getTrialCountdown(user);
   const { currency, setCurrency } = useActiveCurrency();
 
   const isAuthenticated = Boolean(user && user.uid !== 'guest-local');
-  const isMinimalLandingHeader = !isAuthenticated && activeTab === 'overview';
+  const isPublicPage = activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap';
+  const isMinimalLandingHeader = isPublicPage;
   const [isSuitesDropdownOpen, setIsSuitesDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
@@ -367,6 +370,15 @@ export const Header: React.FC<HeaderProps> = ({
 
   const scrollToLandingSection = (sectionId: string) => {
     setIsMobileDrawerOpen(false);
+    setIsSuitesDropdownOpen(false);
+    if (isAuthenticated && sectionId === 'pricing') {
+      onOpenPricingModal();
+      return;
+    }
+    if (onNavigateHomeSection) {
+      onNavigateHomeSection(sectionId);
+      return;
+    }
     if (activeTab !== 'overview') {
       setActiveTab('overview');
       setTimeout(() => {
@@ -376,6 +388,17 @@ export const Header: React.FC<HeaderProps> = ({
       document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+
+  const publicNavItems: Array<
+    | { label: string; kind: 'section'; sectionId: string; href: string }
+    | { label: string; kind: 'tab'; tab: AppTab; href: string }
+  > = [
+    { label: 'Solutions', kind: 'section', sectionId: 'solutions', href: '/#solutions' },
+    { label: "Who it's for", kind: 'tab', tab: 'who-its-for', href: '/who-its-for' },
+    { label: 'How it works', kind: 'section', sectionId: 'steps', href: '/#steps' },
+    { label: 'About', kind: 'tab', tab: 'about', href: '/about' },
+    { label: 'Pricing', kind: 'section', sectionId: 'pricing', href: '/#pricing' },
+  ];
 
   const primaryLinks: { label: string; tab: AppTab }[] = [
     { label: 'Dashboard', tab: 'dashboard' },
@@ -417,18 +440,90 @@ export const Header: React.FC<HeaderProps> = ({
                   className="fixed top-0 right-0 bottom-0 z-[70] w-full max-w-sm h-[100dvh] flex flex-col border-l border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl overflow-hidden overscroll-contain"
                 >
                   {/* Drawer Header */}
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--rc-border-subtle)] shrink-0">
-                    <RangeCraftLogo size="sm" showSubtitle={false} />
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--rc-border)] bg-[var(--rc-canvas)] shrink-0">
+                    <RangeCraftLogo
+                      size="sm"
+                      variant={isMinimalLandingHeader ? 'spoke' : 'full'}
+                      showSubtitle={false}
+                    />
                     <button
                       type="button"
                       onClick={() => setIsMobileDrawerOpen(false)}
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--rc-ink-muted)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
-                      aria-label="Close Navigation Drawer"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-[var(--rc-ink-primary)] hover:bg-[var(--rc-border)]/50 transition-colors cursor-pointer"
+                      aria-label="Close navigation menu"
                     >
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
+                  {isMinimalLandingHeader ? (
+                    <div className="flex-1 flex flex-col justify-between bg-[var(--rc-canvas)] p-5 overflow-y-auto overscroll-contain">
+                      <nav aria-label="Mobile main navigation" className="space-y-2">
+                        {publicNavItems.map((item) => {
+                          const isCurrent = item.kind === 'tab' && activeTab === item.tab;
+                          return (
+                            <a
+                              key={item.label}
+                              href={item.href}
+                              aria-current={isCurrent ? 'page' : undefined}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (item.kind === 'tab') {
+                                  navigateTo(item.tab);
+                                } else {
+                                  scrollToLandingSection(item.sectionId);
+                                }
+                              }}
+                              className={`w-full min-h-[48px] flex items-center justify-between px-4 py-3 rounded-2xl text-base font-bold transition-colors ${
+                                isCurrent
+                                  ? 'bg-[var(--rc-surface)] text-[var(--rc-accent-primary)] border border-[var(--rc-border)]'
+                                  : 'text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)]/80'
+                              }`}
+                            >
+                              <span>{item.label}</span>
+                              <ArrowRight className="w-4 h-4 text-[var(--rc-ink-muted)] shrink-0" />
+                            </a>
+                          );
+                        })}
+                      </nav>
+
+                      <div className="pt-6 mt-6 border-t border-[var(--rc-border)] space-y-3">
+                        {!isAuthenticated ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsMobileDrawerOpen(false);
+                                onOpenAuthModal();
+                              }}
+                              className="rc-btn-pill w-full bg-[var(--rc-surface)] border border-[var(--rc-border)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-hover)]"
+                            >
+                              Sign in
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsMobileDrawerOpen(false);
+                                onOpenAuthModal();
+                              }}
+                              className="rc-btn-pill rc-btn-primary-lg w-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white"
+                            >
+                              Start free
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => navigateTo('dashboard')}
+                            className="rc-btn-pill rc-btn-primary-lg w-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white"
+                          >
+                            Open app
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                  <>
                   {/* Scrollable Drawer Content */}
                   <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5">
                     {/* Mobile Display Preferences & Auto-Formulate Shortcut */}
@@ -501,52 +596,21 @@ export const Header: React.FC<HeaderProps> = ({
 
                     {!isAuthenticated ? (
                       <div className="space-y-1.5">
-                        <button
-                          type="button"
-                          onClick={() => scrollToLandingSection('how-it-works')}
-                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
-                        >
-                          <span>Margin Waterfall</span>
-                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => scrollToLandingSection('why-rangecraft')}
-                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
-                        >
-                          <span>Why Not Excel</span>
-                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => scrollToLandingSection('roi-demonstrator-section')}
-                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
-                        >
-                          <span>Profit Recovery &amp; Checker</span>
-                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => scrollToLandingSection('pricing-section')}
-                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
-                        >
-                          <span>
-                            {hasActivePaidSubscription(user)
-                              ? 'Plans & Billing'
-                              : canClaimFreeTrial(user)
-                              ? 'Pricing & 14-Day Trial'
-                              : 'Commercial Plans'}
-                          </span>
-                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => scrollToLandingSection('faq-section')}
-                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
-                        >
-                          <span>Commercial FAQs</span>
-                          <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
-                        </button>
+                        {publicNavItems.map((item) => (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() =>
+                              item.kind === 'tab'
+                                ? navigateTo(item.tab)
+                                : scrollToLandingSection(item.sectionId)
+                            }
+                            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-left text-sm font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface-subtle)] transition-colors cursor-pointer"
+                          >
+                            <span>{item.label}</span>
+                            <ArrowRight className="w-4 h-4 text-[var(--rc-ink-dim)] shrink-0" />
+                          </button>
+                        ))}
 
                         <div className="pt-3 border-t border-[var(--rc-border-subtle)] space-y-1.5">
                           <button
@@ -688,6 +752,8 @@ export const Header: React.FC<HeaderProps> = ({
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                  </>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>,
@@ -702,8 +768,8 @@ export const Header: React.FC<HeaderProps> = ({
         id="main-app-header"
         className={
           isMinimalLandingHeader
-            ? 'relative z-40 bg-[var(--rc-canvas)] text-[var(--rc-ink-primary)] transition-colors duration-200'
-            : 'sticky top-0 z-40 border-b border-[var(--rc-border)] text-[var(--rc-ink-primary)] transition-colors duration-200'
+            ? 'sticky top-0 z-40 bg-[var(--rc-canvas)] border-b border-[var(--rc-border)] text-[var(--rc-ink-primary)] transition-colors duration-200 print:hidden'
+            : 'sticky top-0 z-40 border-b border-[var(--rc-border)] text-[var(--rc-ink-primary)] transition-colors duration-200 print:hidden'
         }
       >
         {!isMinimalLandingHeader && (
@@ -714,132 +780,117 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className={`flex items-center justify-between gap-3 ${isMinimalLandingHeader ? 'h-16 sm:h-20' : 'h-14 sm:h-16'}`}>
-            {/* LEFT: Clean Wordmark on Minimal Landing Header; Full Logo in Workspace */}
+          <div className={`flex items-center justify-between gap-2 sm:gap-4 ${isMinimalLandingHeader ? 'h-16 md:h-[76px]' : 'h-14 sm:h-16'}`}>
+            {/* LEFT: Six-spoke mark + RangeCraft on Public Pages; Full Logo in Workspace */}
             <div className="flex items-center min-w-0 shrink-0">
-              <button
-                id="header-brand-logo"
-                type="button"
-                onClick={() => navigateTo(isAuthenticated ? 'dashboard' : 'overview')}
-                className="cursor-pointer text-left focus:outline-none whitespace-nowrap shrink-0 min-h-[44px] flex items-center"
-                aria-label={isAuthenticated ? 'RangeCraft Dashboard' : 'RangeCraft Home'}
-              >
-                {isMinimalLandingHeader ? (
-                  <RangeCraftLogo size="md" variant="wordmark" showSubtitle={false} />
-                ) : (
-                  <>
-                    <span className="inline-flex items-center sm:hidden">
-                      <RangeCraftLogo size="sm" showSubtitle={false} />
-                    </span>
-                    <span className="hidden sm:inline-flex items-center">
-                      <RangeCraftLogo size="md" showSubtitle={false} />
-                    </span>
-                  </>
-                )}
-              </button>
+              {isMinimalLandingHeader ? (
+                <a
+                  id="header-brand-logo"
+                  href={isAuthenticated ? '/dashboard' : '/'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo(isAuthenticated ? 'dashboard' : 'overview');
+                  }}
+                  className="text-left whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center rounded-lg"
+                  aria-label={isAuthenticated ? 'RangeCraft Dashboard' : 'RangeCraft Home'}
+                >
+                  <RangeCraftLogo size="md" variant="spoke" showSubtitle={false} />
+                </a>
+              ) : (
+                <button
+                  id="header-brand-logo"
+                  type="button"
+                  onClick={() => navigateTo(isAuthenticated ? 'dashboard' : 'overview')}
+                  className="cursor-pointer text-left whitespace-nowrap shrink-0 min-h-[44px] flex items-center rounded-lg"
+                  aria-label={isAuthenticated ? 'RangeCraft Dashboard' : 'RangeCraft Home'}
+                >
+                  <span className="inline-flex items-center sm:hidden">
+                    <RangeCraftLogo size="sm" showSubtitle={false} />
+                  </span>
+                  <span className="hidden sm:inline-flex items-center">
+                    <RangeCraftLogo size="md" showSubtitle={false} />
+                  </span>
+                </button>
+              )}
             </div>
 
             {isMinimalLandingHeader ? (
-              /* SIGNED-OUT MINIMAL TOP BAR (Mockup G & H style: Pricing + Sign in + subtle theme/currency controls) */
-              <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => scrollToLandingSection('pricing-section')}
-                  className="text-sm font-semibold text-[var(--rc-ink-primary)] underline underline-offset-4 decoration-[var(--rc-border)] hover:decoration-[var(--rc-accent-primary)] hover:text-[var(--rc-accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+              <>
+                <nav
+                  className="hidden md:flex items-center gap-4 lg:gap-7"
+                  aria-label="Main navigation"
                 >
-                  Pricing
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenAuthModal}
-                  className="text-sm font-semibold text-[var(--rc-ink-primary)] underline underline-offset-4 decoration-[var(--rc-border)] hover:decoration-[var(--rc-accent-primary)] hover:text-[var(--rc-accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Sign in
-                </button>
-
-                {/* Currency Switcher (compact, desktop/tablet) */}
-                <div className="relative hidden md:block">
-                  <button
-                    id="header-currency-dropdown-btn"
-                    type="button"
-                    onClick={() => {
-                      setIsSuitesDropdownOpen(false);
-                      setIsCurrencyDropdownOpen(prev => !prev);
-                    }}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)]/80 hover:bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    title="Switch Display Currency"
-                    aria-label={`Current Currency: ${currency}`}
-                  >
-                    <span className="text-sm">{CURRENCY_CONFIGS[currency]?.flag || '🇦🇺'}</span>
-                    <span className="font-mono text-xs">{currency}</span>
-                    <ChevronDown className="w-3 h-3 text-[var(--rc-ink-dim)]" />
-                  </button>
-
-                  <AnimatePresence>
-                    {isCurrencyDropdownOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                        transition={{ duration: 0.12 }}
-                        className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-24px)] max-h-[70dvh] overflow-y-auto rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl p-2 z-50"
+                  {publicNavItems.map((item) => {
+                    const isCurrent = item.kind === 'tab' && activeTab === item.tab;
+                    return (
+                      <a
+                        key={item.label}
+                        href={item.href}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (item.kind === 'tab') {
+                            navigateTo(item.tab);
+                          } else {
+                            scrollToLandingSection(item.sectionId);
+                          }
+                        }}
+                        className={`text-[15px] lg:text-base font-bold transition-colors whitespace-nowrap py-1 rounded-md ${
+                          isCurrent
+                            ? 'text-[var(--rc-accent-primary)] underline decoration-2 underline-offset-8'
+                            : 'text-[var(--rc-ink-primary)] hover:text-[var(--rc-accent-primary)]'
+                        }`}
                       >
-                        <div className="px-2.5 py-1 mb-1 border-b border-[var(--rc-border-subtle)] text-[10px] font-bold text-[var(--rc-ink-dim)] uppercase tracking-wider">
-                          Currency
-                        </div>
-                        <div className="space-y-0.5">
-                          {currencyOptions.map((opt) => (
-                            <button
-                              key={opt.code}
-                              type="button"
-                              onClick={() => {
-                                setCurrency(opt.code);
-                                setIsCurrencyDropdownOpen(false);
-                              }}
-                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                                currency === opt.code
-                                  ? 'bg-[var(--rc-surface-subtle)] text-[var(--rc-accent-primary)] font-bold'
-                                  : 'hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-muted)]'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <span>{opt.flag}</span>
-                                <span>
-                                  {opt.code} ({opt.symbol})
-                                </span>
-                              </div>
-                              {currency === opt.code && <Check className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        {item.label}
+                      </a>
+                    );
+                  })}
+                </nav>
+
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  {!isAuthenticated ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={onOpenAuthModal}
+                        className="hidden md:inline-flex items-center justify-center min-h-[48px] px-3 text-[15px] lg:text-base font-bold text-[var(--rc-ink-primary)] hover:text-[var(--rc-accent-primary)] transition-colors cursor-pointer whitespace-nowrap rounded-full"
+                      >
+                        Sign in
+                      </button>
+
+                      <button
+                        id="header-landing-trial-cta"
+                        type="button"
+                        onClick={onOpenAuthModal}
+                        className="inline-flex items-center justify-center min-h-[44px] md:min-h-[48px] px-4 md:px-6 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-sm md:text-[15px] font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Start free
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      id="header-landing-trial-cta"
+                      type="button"
+                      onClick={() => navigateTo('dashboard')}
+                      className="inline-flex items-center justify-center min-h-[44px] md:min-h-[48px] px-4 md:px-6 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-sm md:text-[15px] font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Open app
+                    </button>
+                  )}
+
+                  {/* Mobile Drawer Trigger */}
+                  <button
+                    id="header-mobile-menu-toggle-btn"
+                    type="button"
+                    onClick={() => setIsMobileDrawerOpen(true)}
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] md:hidden transition-colors cursor-pointer shrink-0"
+                    aria-label="Open navigation menu"
+                    aria-expanded={isMobileDrawerOpen}
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
                 </div>
-
-                {/* Theme Toggle */}
-                <button
-                  id="header-theme-toggle-btn"
-                  type="button"
-                  onClick={() => onSelectTheme(currentTheme.includes('light') ? 'dark' : 'light')}
-                  className="p-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)]/80 hover:bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
-                  title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-                  aria-label="Toggle Theme"
-                >
-                  {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-400" />}
-                </button>
-
-                {/* Mobile Drawer Trigger */}
-                <button
-                  id="header-mobile-menu-toggle-btn"
-                  type="button"
-                  onClick={() => setIsMobileDrawerOpen(true)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)]/80 text-[var(--rc-ink-primary)] lg:hidden transition-colors cursor-pointer shrink-0"
-                  aria-label="Open Navigation Drawer"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-              </div>
+              </>
             ) : (
               <>
                 {/* CENTER: Workspace Primary Navigation */}
@@ -847,10 +898,9 @@ export const Header: React.FC<HeaderProps> = ({
                   {!isAuthenticated ? (
                     <>
                       {[
-                        { label: 'Margin Waterfall', id: 'how-it-works' },
-                        { label: 'Why Not Excel', id: 'why-rangecraft' },
-                        { label: 'Profit Checker', id: 'roi-demonstrator-section' },
-                        { label: 'Pricing', id: 'pricing-section' },
+                        { label: 'Solutions', id: 'solutions' },
+                        { label: 'How it works', id: 'steps' },
+                        { label: 'Pricing', id: 'pricing' },
                       ].map((item) => (
                         <button
                           key={item.id}

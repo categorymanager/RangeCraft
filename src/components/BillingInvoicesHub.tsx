@@ -24,9 +24,10 @@ import {
   FileCheck,
   Zap
 } from 'lucide-react';
-import { UserProfile, CrmAccount, CrmDeal, WeekPromotion, ThemeMode, CheckoutPlanType } from '../types';
+import { UserProfile, CrmAccount, CrmDeal, WeekPromotion, ThemeMode, CheckoutPlanType, OrderReceipt } from '../types';
 import { formatAud } from '../utils/formatters';
-import { trackSubscriptionUpgrade } from '../utils/analytics';
+import { getOrderReceipts } from '../lib/billing';
+import { SubscriptionPanel } from './SubscriptionPanel';
 
 interface BillingInvoicesHubProps {
   user: UserProfile | null;
@@ -74,8 +75,6 @@ interface TradeInvoice {
   dateCreated: string;
 }
 
-import { SubscriptionPanel } from './SubscriptionPanel';
-
 export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
   user,
   accounts,
@@ -101,7 +100,9 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
   const [tradeAccountNum, setTradeAccountNum] = useState('');
   
   const [viewingTradeInvoice, setViewingTradeInvoice] = useState<TradeInvoice | null>(null);
+  const [viewingOrderReceipt, setViewingOrderReceipt] = useState<OrderReceipt | null>(null);
   const [tradeInvoices, setTradeInvoices] = useState<TradeInvoice[]>([]);
+  const orderReceipts = useMemo(() => getOrderReceipts(user?.uid), [user?.uid, user?.subscriptionTier, user?.aiTopUpCredits]);
 
   // Sync SKU / Week details if Deal is selected
   const handleDealSelect = (dealId: string) => {
@@ -203,13 +204,80 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
           TAB 1: MY SUBSCRIPTIONS & PLATFORM INVOICING
       ============================================================== */}
       {activeTab === 'my_billing' && (
-        <SubscriptionPanel
-          user={user}
-          onStartCheckout={onStartCheckout}
-          onRequireAuth={onRequireAuth}
-          onChanged={onUpgradeSuccess}
-          showToast={showToast}
-        />
+        <div className="space-y-6">
+          <SubscriptionPanel
+            user={user}
+            onStartCheckout={onStartCheckout}
+            onRequireAuth={onRequireAuth}
+            onChanged={onUpgradeSuccess}
+            showToast={showToast}
+          />
+
+          <div className="rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 space-y-4 shadow-xs text-[var(--rc-ink-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-extrabold">
+                  Australian Tax Invoices &amp; PayPal Receipts
+                </h3>
+                <p className="text-xs text-[var(--rc-ink-muted)] mt-0.5">
+                  Verified PayPal AUD payments and downloadable GST tax invoices for your RangeCraft account.
+                </p>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-[var(--rc-surface-subtle)] border border-[var(--rc-border)] text-xs font-mono font-bold tabular-nums">
+                {orderReceipts.length} {orderReceipts.length === 1 ? 'Receipt' : 'Receipts'}
+              </span>
+            </div>
+
+            {orderReceipts.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] p-6 text-center text-xs text-[var(--rc-ink-muted)]">
+                No completed PayPal purchases recorded on this device yet. Verified checkouts issue an instant ATO GST Tax Invoice here.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {orderReceipts.map((receipt) => (
+                  <div
+                    key={receipt.id}
+                    className="rounded-2xl border border-[var(--rc-border-subtle)] bg-[var(--rc-surface-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-extrabold text-[var(--rc-ink-primary)]">{receipt.id}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] text-[10px] font-bold uppercase">
+                          Paid · PayPal
+                        </span>
+                      </div>
+                      <div className="font-semibold text-[var(--rc-ink-primary)]">
+                        {receipt.items.map((i) => `${i.name}${i.quantity > 1 ? ` × ${i.quantity}` : ''}`).join(', ')}
+                      </div>
+                      <div className="text-[11px] font-mono text-[var(--rc-ink-muted)]">
+                        {new Date(receipt.createdAt).toLocaleString('en-AU')} · PayPal Order {receipt.paypalOrderId}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                      <div className="text-left sm:text-right font-mono">
+                        <div className="font-extrabold text-sm tabular-nums">
+                          A${receipt.totalIncGstAud.toFixed(2)}
+                        </div>
+                        <div className="text-[10px] text-[var(--rc-ink-dim)]">
+                          incl. A${receipt.gstAud.toFixed(2)} GST
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setViewingOrderReceipt(receipt)}
+                        className="px-4 py-2 rounded-full bg-[var(--rc-surface)] hover:bg-[var(--rc-accent-primary)] hover:text-white border border-[var(--rc-border)] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Tax Invoice</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ==============================================================
@@ -595,6 +663,112 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
                 <p>This claim form is raised under the Joint Trading Terms agreement signed for FY26. Rebates are calculated scan-funding or off-invoice based on actual supermarket checkout transactions. Please route remittance slips to the supplier address above.</p>
               </div>
 
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ==============================================================
+          PLATFORM PAYPAL TAX INVOICE VIEWER
+      ============================================================== */}
+      <AnimatePresence>
+        {viewingOrderReceipt && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto print:absolute print:inset-0 print:bg-white print:p-0">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative w-full max-w-3xl bg-white text-slate-900 rounded-3xl overflow-hidden shadow-2xl p-8 sm:p-10 space-y-6 print:shadow-none print:rounded-none print:w-full print:max-w-none print:p-0"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200 print:hidden text-xs">
+                <span className="font-bold text-slate-600 flex items-center gap-1.5">
+                  <FileCheck className="w-4 h-4 text-emerald-600" />
+                  <span>RangeCraft AU Tax Invoice</span>
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3.5 py-2 rounded-full bg-[#38239C] hover:bg-[#2F1E84] text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print / Save PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewingOrderReceipt(null)}
+                    className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-2xl font-black text-[#38239C]">RangeCraft AU</div>
+                  <div className="text-xs text-slate-500">RangeCraft Commercial Planning Pty Ltd</div>
+                  <div className="text-xs text-slate-500">commercial@rangecraft.com.au</div>
+                </div>
+                <div className="sm:text-right space-y-1">
+                  <div className="text-xl font-black">TAX INVOICE</div>
+                  <div className="font-mono text-xs font-bold">{viewingOrderReceipt.id}</div>
+                  <div className="font-mono text-xs text-slate-500">PayPal: {viewingOrderReceipt.paypalOrderId}</div>
+                  <div className="text-xs text-slate-500">{new Date(viewingOrderReceipt.createdAt).toLocaleString('en-AU')}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Billed To</div>
+                  <div className="font-bold mt-0.5">{viewingOrderReceipt.billingCompany || viewingOrderReceipt.payerName}</div>
+                  <div className="text-slate-600">{viewingOrderReceipt.payerEmail}</div>
+                  {viewingOrderReceipt.billingAbn && <div className="font-mono text-slate-600">ABN: {viewingOrderReceipt.billingAbn}</div>}
+                </div>
+                <div className="sm:text-right">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Settlement</div>
+                  <div className="font-bold text-emerald-700 mt-0.5">PAID VIA PAYPAL</div>
+                  {viewingOrderReceipt.paypalCaptureId && (
+                    <div className="font-mono text-slate-500">Capture: {viewingOrderReceipt.paypalCaptureId}</div>
+                  )}
+                </div>
+              </div>
+
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b-2 border-slate-200 text-slate-500 uppercase text-[10px] font-bold">
+                    <th className="py-2.5">Description</th>
+                    <th className="py-2.5 text-right">Qty</th>
+                    <th className="py-2.5 text-right">Total (AUD inc. GST)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {viewingOrderReceipt.items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="py-3 font-bold">{item.name}</td>
+                      <td className="py-3 text-right font-mono">{item.quantity}</td>
+                      <td className="py-3 text-right font-mono font-bold">A${item.lineTotalAud.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="flex justify-end pt-3 border-t border-slate-200 text-xs">
+                <div className="w-64 space-y-1.5">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal (ex. GST)</span>
+                    <span className="font-mono">A${viewingOrderReceipt.subtotalExGstAud.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>GST (10%)</span>
+                    <span className="font-mono">A${viewingOrderReceipt.gstAud.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-black pt-1.5 border-t border-slate-200">
+                    <span>Total Paid (AUD)</span>
+                    <span className="font-mono">A${viewingOrderReceipt.totalIncGstAud.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
             </motion.div>
           </div>
         )}

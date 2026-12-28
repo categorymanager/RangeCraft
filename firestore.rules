@@ -77,7 +77,15 @@ service cloud.firestore {
       && (!('unlockedExports' in data) || (
         data.unlockedExports is list
         && data.unlockedExports.size() <= 100
-        && (data.unlockedExports.size() == 0 || data.unlockedExports[0] is string)
+        && (
+          data.unlockedExports.size() == 0
+          || (
+            data.unlockedExports[0] is string
+            && data.unlockedExports[0].size() >= 2
+            && data.unlockedExports[0].size() <= 64
+            && data.unlockedExports[0].matches('^[a-zA-Z0-9_\\-]+$')
+          )
+        )
       ));
     }
 
@@ -223,6 +231,7 @@ service cloud.firestore {
             incoming().subscriptionStatus == 'active'
             && incoming().canExportPdf == true
             && incoming().canAutoReslot == true
+            && (!('unlimitedAi' in incoming()) || incoming().unlimitedAi == false)
             && (
               (
                 incoming().subscriptionTier == 'starter_plan'
@@ -248,20 +257,25 @@ service cloud.firestore {
             ])
           )
           ||
-          // Action 7: One-off purchase / unlock exports
+          // Action 7: One-off purchase / unlock exports (strictly validated IDs, max 100)
           (
             'unlockedExports' in incoming()
             && incoming().unlockedExports is list
+            && incoming().unlockedExports.size() >= 1
             && incoming().unlockedExports.size() <= 100
+            && incoming().unlockedExports[incoming().unlockedExports.size() - 1] is string
+            && incoming().unlockedExports[incoming().unlockedExports.size() - 1].size() >= 2
+            && incoming().unlockedExports[incoming().unlockedExports.size() - 1].size() <= 64
+            && incoming().unlockedExports[incoming().unlockedExports.size() - 1].matches('^[a-zA-Z0-9_\\-]+$')
             && incoming().diff(existing()).affectedKeys().hasOnly(['unlockedExports'])
           )
           ||
           // Action 8: Purchase AI top-up credits (+50 per pack, capped at 100000)
           (
             incoming().aiTopUpCredits is number
-            && incoming().aiTopUpCredits >= 0
+            && incoming().aiTopUpCredits >= 50
             && incoming().aiTopUpCredits <= 100000
-            && incoming().aiTopUpCredits == (('aiTopUpCredits' in existing() ? existing().aiTopUpCredits : 0) + 50)
+            && incoming().aiTopUpCredits == (('aiTopUpCredits' in existing() && existing().aiTopUpCredits is number ? existing().aiTopUpCredits : 0) + 50)
             && incoming().diff(existing()).affectedKeys().hasOnly(['aiTopUpCredits'])
           )
         );

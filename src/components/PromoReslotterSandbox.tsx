@@ -183,7 +183,7 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
                           ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400' 
                           : 'bg-rose-500/20 border-rose-500/30 text-rose-300'
                       }`}>
-                        {isOptimized ? '100% Compliant & Harmonized' : '2 Critical Red Flags'}
+                        {isOptimized ? 'Spacing Clashes Cleared' : '2 Spacing Conflicts Flagged'}
                       </span>
                     </h3>
                     <p className="text-[11px] text-slate-400">
@@ -437,7 +437,7 @@ export const PromoReslotterSandbox: React.FC<PromoReslotterSandboxProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 font-bold text-white">
                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                        <span className="text-sm font-black text-emerald-400">Result: 100% Compliant & Harmonized Swimlanes</span>
+                        <span className="text-sm font-black text-emerald-400">Result: Spacing Clashes Cleared Under Custom Rules</span>
                       </div>
                       
                       {/* Green Flipped Margin Badge */}

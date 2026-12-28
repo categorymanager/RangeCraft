@@ -1,11 +1,10 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import {
-  AUD_COMMERCIAL_OFFERS,
   OG_IMAGE_PATH,
-  ROUTE_SEO_REGISTRY,
   buildCanonicalPath,
   buildLlmsTxt,
   buildStructuredDataGraph,
+  getSitemapRoutes,
   resolveRouteFromLocation,
   resolveServerOrigin,
 } from '../src/shared/seoRoutes';
@@ -89,6 +88,7 @@ export function injectRouteSeoIntoHtml(html: string, req: Request): string {
     <meta name="description" content="${escapeHtmlAttr(description)}" />
     <meta name="keywords" content="${escapeHtmlAttr(route.keywords.join(', '))}" />
     <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="${escapeHtmlAttr(`${origin}/sitemap.xml`)}" />
     <link rel="alternate" type="text/plain" title="LLM Context" href="${escapeHtmlAttr(`${origin}/llms.txt`)}" />
     <meta name="robots" content="${escapeHtmlAttr(robotsContent)}" />
     <meta property="og:site_name" content="RangeCraft AU" />
@@ -117,7 +117,7 @@ export function injectRouteSeoIntoHtml(html: string, req: Request): string {
     .replace(/<title>[\s\S]*?<\/title>/i, '')
     .replace(/<meta[^>]+name=["'](?:description|keywords|robots|geo\.[^"']+|ICBM|twitter:[^"']+)["'][^>]*>\s*/gi, '')
     .replace(/<meta[^>]+property=["']og:[^"']+["'][^>]*>\s*/gi, '')
-    .replace(/<link[^>]+rel=["']canonical["'][^>]*>\s*/gi, '')
+    .replace(/<link[^>]+rel=["'](?:canonical|sitemap)["'][^>]*>\s*/gi, '')
     .replace(/<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi, '');
 
   if (cleaned.includes('<!-- Google tag (gtag.js) -->')) {
@@ -147,35 +147,29 @@ export function registerDiscoveryAndRedirectRoutes(app: Express): void {
       `# Extended AI Context: ${origin}/llms-full.txt`,
     ].join('\n');
 
+    res.setHeader('Cache-Control', 'public, max-age=3600');
     res.type('text/plain; charset=utf-8').send(body + '\n');
   });
 
-  // 2. Dynamic XML sitemap reflecting all clean path routes & checkout offers
+  // 2. Dynamic XML sitemap reflecting curated public, pricing, and key tool canonical routes
   app.get('/sitemap.xml', (req: Request, res: Response) => {
     const origin = getOriginFromRequest(req);
     const today = new Date().toISOString().slice(0, 10);
 
-    const routeUrls = ROUTE_SEO_REGISTRY.filter((r) => r.indexable).map((r) => ({
+    const routeUrls = getSitemapRoutes().map((r) => ({
       loc: `${origin}${r.path}`,
       lastmod: today,
       changefreq: r.changefreq,
       priority: r.sitemapPriority,
     }));
 
-    const offerUrls = AUD_COMMERCIAL_OFFERS.slice(0, 5).map((offer) => ({
-      loc: `${origin}/checkout${offer.checkoutQuery}`.replace(/&/g, '&amp;'),
-      lastmod: today,
-      changefreq: 'weekly',
-      priority: '0.7',
-    }));
-
-    const urlNodes = [...routeUrls, ...offerUrls]
+    const urlNodes = routeUrls
       .map(
         (u) => `  <url>
     <loc>${escapeHtmlAttr(u.loc)}</loc>
-    <lastmod>${u.lastmod}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
+    <lastmod>${escapeHtmlAttr(u.lastmod)}</lastmod>
+    <changefreq>${escapeHtmlAttr(u.changefreq)}</changefreq>
+    <priority>${escapeHtmlAttr(u.priority)}</priority>
   </url>`
       )
       .join('\n');
@@ -185,6 +179,7 @@ export function registerDiscoveryAndRedirectRoutes(app: Express): void {
 ${urlNodes}
 </urlset>
 `;
+    res.setHeader('Cache-Control', 'public, max-age=3600');
     res.type('application/xml; charset=utf-8').send(xml);
   });
 
@@ -216,7 +211,7 @@ ${urlNodes}
       reqPath === '/sitemap.xml' ||
       reqPath === '/llms.txt' ||
       reqPath === '/llms-full.txt' ||
-      /\.[a-z0-9]{1,8}$/i.test(reqPath)
+      (/\.[a-z0-9]{1,8}$/i.test(reqPath) && reqPath.toLowerCase() !== '/sitemap.html')
     ) {
       return next();
     }

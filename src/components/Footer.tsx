@@ -1,11 +1,14 @@
 import React from 'react';
 import { AppTab, ThemeMode } from '../types';
-import { ArrowRight, Palette } from 'lucide-react';
+import { Palette } from 'lucide-react';
 import { RangeCraftLogo } from './RangeCraftLogo';
 
 interface FooterProps {
   currentTheme: ThemeMode;
+  activeTab?: AppTab;
+  isAuthenticated?: boolean;
   onNavigateTab: (tab: AppTab) => void;
+  onNavigateHomeSection?: (sectionId: string) => void;
   onOpenPricingModal: () => void;
   onOpenUploadModal?: () => void;
   onOpenAboutModal?: () => void;
@@ -15,95 +18,162 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({
-  currentTheme,
+  activeTab,
+  isAuthenticated = false,
   onNavigateTab,
+  onNavigateHomeSection,
   onOpenPricingModal,
-  onOpenAboutModal,
   onOpenThemeModal,
   onOpenAuthModal,
 }) => {
-  const navLinks: { label: string; action: () => void }[] = [
-    { label: 'Executive Dashboard', action: () => onNavigateTab('dashboard') },
-    { label: 'Products & Margin', action: () => onNavigateTab('catalog') },
-    { label: '52-Week Calendar', action: () => onNavigateTab('calendar') },
-    { label: 'Custom Rules Guard', action: () => onNavigateTab('clashes') },
-    { label: 'Commercial Insights', action: () => onNavigateTab('commercial-insights') },
-    { label: 'Trade Waterfall', action: () => onNavigateTab('analytics') },
-    { label: 'Wholesale Orders', action: () => onNavigateTab('wholesale') },
-    { label: 'Partner CRM', action: () => onNavigateTab('crm') },
-    { label: 'Billing & Invoices', action: () => onNavigateTab('billing') },
+  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap';
+
+  const handleSectionLink = (sectionId: string) => {
+    if (isAuthenticated && sectionId === 'pricing') {
+      onOpenPricingModal();
+      return;
+    }
+    if (onNavigateHomeSection) {
+      onNavigateHomeSection(sectionId);
+      return;
+    }
+    onNavigateTab('overview');
+    setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+  };
+
+  const publicLinks: Array<
+    | { label: string; kind: 'section'; sectionId: string; href: string }
+    | { label: string; kind: 'tab'; tab: AppTab; href: string }
+  > = [
+    { label: 'Home', kind: 'tab', tab: 'overview', href: '/' },
+    { label: 'Solutions', kind: 'section', sectionId: 'solutions', href: '/#solutions' },
+    { label: "Who it's for", kind: 'tab', tab: 'who-its-for', href: '/who-its-for' },
+    { label: 'How it works', kind: 'section', sectionId: 'steps', href: '/#steps' },
+    { label: 'About', kind: 'tab', tab: 'about', href: '/about' },
+    { label: 'Pricing', kind: 'section', sectionId: 'pricing', href: '/#pricing' },
+    { label: 'Sitemap', kind: 'tab', tab: 'sitemap', href: '/sitemap' },
+  ];
+
+  const workspaceLinks: { label: string; tab: AppTab }[] = [
+    { label: 'Dashboard', tab: 'dashboard' },
+    { label: 'Products', tab: 'catalog' },
+    { label: 'Calendar', tab: 'calendar' },
+    { label: 'Rules', tab: 'clashes' },
+    { label: 'Insights', tab: 'commercial-insights' },
+    { label: 'Waterfall', tab: 'analytics' },
+    { label: 'Wholesale', tab: 'wholesale' },
+    { label: 'CRM', tab: 'crm' },
+    { label: 'Billing', tab: 'billing' },
   ];
 
   return (
     <footer
       id="global-website-footer"
-      className="border-t border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-muted)] transition-colors print:hidden pb-20 md:pb-8"
+      className={`rc-dark-surface bg-[var(--rc-dark-band)] text-white border-t border-white/10 print:hidden ${
+        isAuthenticated && !isPublicPage ? 'pb-24 md:pb-12' : 'pb-12'
+      }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <RangeCraftLogo size="sm" showSubtitle={false} />
-            <p className="text-xs text-[var(--rc-ink-dim)] max-w-md">
-              Enterprise FMCG promotional planning, margin protection, and Custom Rules compliance workspace.
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 space-y-8">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-xl">
+            <a
+              href={isAuthenticated ? '/dashboard' : '/'}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateTab(isAuthenticated ? 'dashboard' : 'overview');
+              }}
+              className="inline-flex items-center rounded-lg"
+              aria-label="RangeCraft Home"
+            >
+              <RangeCraftLogo variant="spoke" size="md" themeVariant="white" showSubtitle={false} />
+            </a>
+            <p className="text-base text-[#d9ccff] leading-relaxed">
+              Promotion calendar and per-unit margin planner for Australian brands, wholesalers and online sellers.
             </p>
           </div>
 
-          <div className="flex items-center flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               id="footer-cta-get-started"
-              onClick={() => onNavigateTab('catalog')}
-              className="px-5 py-2.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              type="button"
+              onClick={() => (isAuthenticated ? onNavigateTab('dashboard') : onOpenAuthModal())}
+              className="rc-btn-pill bg-white text-[#1d1440] hover:bg-[#efe9ff]"
             >
-              <span>Get Started Free</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={onOpenPricingModal}
-              className="px-5 py-2.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              View Plans & Pricing
+              {isAuthenticated ? 'Open app' : 'Start free'}
             </button>
           </div>
         </div>
 
-        {/* Clean Link Strip */}
-        <div className="pt-6 border-t border-[var(--rc-border-subtle)] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold">
-          {navLinks.map((link) => (
-            <button
+        <nav
+          aria-label="Footer navigation"
+          className="pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-3 text-base font-bold"
+        >
+          {publicLinks.map((link) => (
+            <a
               key={link.label}
-              onClick={link.action}
-              className="cursor-pointer transition-colors text-[var(--rc-ink-muted)] hover:text-[var(--rc-accent-primary)]"
+              href={link.href}
+              onClick={(e) => {
+                e.preventDefault();
+                if (link.kind === 'tab') {
+                  onNavigateTab(link.tab);
+                } else {
+                  handleSectionLink(link.sectionId);
+                }
+              }}
+              className="text-white/90 hover:text-[#ffe58a] transition-colors py-1 rounded-md"
             >
               {link.label}
-            </button>
+            </a>
           ))}
-          {onOpenAboutModal && (
-            <button
-              onClick={onOpenAboutModal}
-              className="cursor-pointer transition-colors text-[var(--rc-ink-muted)] hover:text-[var(--rc-accent-primary)]"
-            >
-              About RangeCraft AU
-            </button>
-          )}
+
           <button
-            onClick={onOpenAuthModal}
-            className="cursor-pointer transition-colors text-[var(--rc-ink-muted)] hover:text-[var(--rc-accent-primary)]"
+            type="button"
+            onClick={() => (isAuthenticated ? onNavigateTab('dashboard') : onOpenAuthModal())}
+            className="text-white/90 hover:text-[#ffe58a] transition-colors cursor-pointer py-1 rounded-md"
           >
-            Account Login
+            {isAuthenticated ? 'Open app' : 'Sign in'}
           </button>
+
           <button
+            type="button"
             onClick={onOpenThemeModal}
-            className="cursor-pointer transition-colors inline-flex items-center gap-1 text-[var(--rc-ink-muted)] hover:text-[var(--rc-accent-primary)]"
+            className="text-white/85 hover:text-[#ffe58a] transition-colors inline-flex items-center gap-1.5 cursor-pointer py-1 rounded-md"
           >
-            <Palette className="w-3.5 h-3.5 text-[var(--rc-bar-rebate)]" />
+            <Palette className="w-4 h-4 text-[#ffe58a]" />
             <span>Theme</span>
           </button>
-        </div>
+        </nav>
 
-        {/* Bottom Copyright */}
-        <div className="pt-4 border-t border-[var(--rc-border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[var(--rc-ink-dim)]">
-          <div>© 2026 RangeCraft AU Pty Ltd · Melbourne, Australia</div>
-          <div>commercial@rangecraft.com.au</div>
+        {isAuthenticated && (
+          <nav
+            aria-label="Workspace shortcuts"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-white/75"
+          >
+            {workspaceLinks.map((link) => (
+              <button
+                key={link.tab}
+                type="button"
+                onClick={() => onNavigateTab(link.tab)}
+                className="hover:text-white transition-colors cursor-pointer py-0.5 rounded"
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
+        )}
+
+        <div className="pt-6 border-t border-white/15 space-y-3 text-sm text-[#d9ccff]/90">
+          <p className="max-w-3xl leading-relaxed">
+            RangeCraft cannot promise sales results. It helps you plan using real retail buyer know-how. Built in Australia. Prices include GST.
+          </p>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-white/70">
+            <div>© 2026 RangeCraft AU Pty Ltd · Melbourne, Australia</div>
+            <a href="mailto:commercial@rangecraft.com.au" className="hover:text-white transition-colors rounded">
+              commercial@rangecraft.com.au
+            </a>
+          </div>
         </div>
       </div>
     </footer>

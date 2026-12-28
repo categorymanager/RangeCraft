@@ -479,15 +479,14 @@ export function sanitizeProducts(products: Product[]): Product[] {
       cleanSubcategory = 'General Range';
     }
 
-    const rrp = Math.max(0.01, typeof p.rrp === 'number' && !isNaN(p.rrp) ? p.rrp : 29.99);
-    const cost = Math.max(0.01, typeof p.cost === 'number' && !isNaN(p.cost) ? p.cost : Number((rrp * 0.5).toFixed(2)));
+    const rrp = Math.max(0, typeof p.rrp === 'number' && Number.isFinite(p.rrp) ? p.rrp : 0);
+    const cost = Math.max(0, typeof p.cost === 'number' && Number.isFinite(p.cost) ? p.cost : 0);
     
-    let marginPercent = typeof p.marginPercent === 'number' && !isNaN(p.marginPercent) ? p.marginPercent : 0;
-    if (marginPercent <= 0 && rrp > 0) {
-      marginPercent = Number((((rrp - cost) / rrp) * 100).toFixed(1));
-    }
+    const marginPercent = rrp > 0
+      ? Number((((rrp - cost) / rrp) * 100).toFixed(1))
+      : 0;
 
-    const weeklyUnitsBaseline = Math.max(1, typeof p.weeklyUnitsBaseline === 'number' && !isNaN(p.weeklyUnitsBaseline) ? Math.round(p.weeklyUnitsBaseline) : 50);
+    const weeklyUnitsBaseline = Math.max(0, typeof p.weeklyUnitsBaseline === 'number' && Number.isFinite(p.weeklyUnitsBaseline) ? Math.round(p.weeklyUnitsBaseline) : 0);
 
     const tags = Array.isArray(p.tags) 
       ? p.tags.map(t => stripHtml(t)).filter(t => t.length > 0 && t.length < 40).slice(0, 8)
@@ -496,8 +495,8 @@ export function sanitizeProducts(products: Product[]): Product[] {
     const normalizedStock = normalizeOptionalStock(p.stockLevel);
     const validDealTypes: CaseDealType[] = ['none', 'dollar_off_unit', 'dollar_off_case', 'percent_off_cost'];
     const dealType = p.defaultCaseDealType && validDealTypes.includes(p.defaultCaseDealType) ? p.defaultCaseDealType : 'none';
-    const dealValue = typeof p.defaultCaseDealValue === 'number' && !isNaN(p.defaultCaseDealValue) ? Math.max(0, p.defaultCaseDealValue) : 0;
-    const unitsPerCarton = typeof p.unitsPerCarton === 'number' && !isNaN(p.unitsPerCarton) && p.unitsPerCarton >= 1 ? Math.round(p.unitsPerCarton) : 12;
+    const dealValue = typeof p.defaultCaseDealValue === 'number' && Number.isFinite(p.defaultCaseDealValue) ? Math.max(0, p.defaultCaseDealValue) : 0;
+    const unitsPerCarton = typeof p.unitsPerCarton === 'number' && Number.isFinite(p.unitsPerCarton) && p.unitsPerCarton >= 1 ? Math.round(p.unitsPerCarton) : 0;
 
     const cleaned: Product = {
       ...p,
@@ -515,9 +514,9 @@ export function sanitizeProducts(products: Product[]): Product[] {
       marginPercent,
       weeklyUnitsBaseline,
       tags: tags.length > 0 ? tags : [cleanCategory],
-      minPromoGapWeeks: typeof p.minPromoGapWeeks === 'number' && !isNaN(p.minPromoGapWeeks) ? Math.max(2, Math.min(12, p.minPromoGapWeeks)) : 4,
+      minPromoGapWeeks: typeof p.minPromoGapWeeks === 'number' && Number.isFinite(p.minPromoGapWeeks) ? Math.max(0, Math.min(12, p.minPromoGapWeeks)) : 4,
       seasonalPeak: p.seasonalPeak ? stripHtml(p.seasonalPeak).slice(0, 50) : 'All Year Trade',
-      targetWeeks: Array.isArray(p.targetWeeks) && p.targetWeeks.length > 0 ? p.targetWeeks.filter(w => typeof w === 'number' && w >= 1 && w <= 52) : [4, 18, 34, 47],
+      targetWeeks: Array.isArray(p.targetWeeks) && p.targetWeeks.length > 0 ? p.targetWeeks.filter(w => typeof w === 'number' && w >= 1 && w <= 52) : [],
     };
 
     if (!cleaned.supplierBrand) delete cleaned.supplierBrand;
@@ -615,15 +614,15 @@ export function parseProductsCsv(csvText: string): Product[] {
       cleanSubcategory = 'General Range';
     }
 
-    const rrp = cleanNum(rrpIdx !== -1 ? tokens[rrpIdx] : tokens[4], 29.99);
-    const cost = cleanNum(costIdx !== -1 ? tokens[costIdx] : tokens[5], Number((rrp * 0.5).toFixed(2)));
+    const rrp = Math.max(0, cleanNum(rrpIdx !== -1 ? tokens[rrpIdx] : tokens[4], 0));
+    const cost = Math.max(0, cleanNum(costIdx !== -1 ? tokens[costIdx] : tokens[5], 0));
 
     let marginPercent = cleanNum(marginIdx !== -1 ? tokens[marginIdx] : tokens[6], 0);
     if (marginPercent <= 0 && rrp > 0) {
       marginPercent = Number((((rrp - cost) / rrp) * 100).toFixed(1));
     }
 
-    const weeklyUnitsBaseline = Math.max(1, Math.round(cleanNum(baselineIdx !== -1 ? tokens[baselineIdx] : tokens[7], 50)));
+    const weeklyUnitsBaseline = Math.max(0, Math.round(cleanNum(baselineIdx !== -1 ? tokens[baselineIdx] : tokens[7], 0)));
 
     // Tier parsing
     const rawTier = (tierIdx !== -1 && tokens[tierIdx] ? tokens[tierIdx] : tokens[8] || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
@@ -638,8 +637,8 @@ export function parseProductsCsv(csvText: string): Product[] {
       performanceTier = 'tier2_margin';
     }
 
-    // Target weeks
-    let targetWeeks: number[] = [4, 18, 34, 47];
+    // Target weeks (blank unless provided)
+    let targetWeeks: number[] = [];
     const rawWeeks = promoWeeksIdx !== -1 ? tokens[promoWeeksIdx] : tokens[10];
     if (rawWeeks) {
       const parsedWeeks = rawWeeks.replace(/^"|"$/g, '').split(/[;,-]/)
@@ -665,7 +664,7 @@ export function parseProductsCsv(csvText: string): Product[] {
     const parsedStock = stockIdx !== -1 ? normalizeOptionalStock(tokens[stockIdx]) : undefined;
     const rawBrand = brandIdx !== -1 ? stripHtml(tokens[brandIdx]) : '';
     const rawVariant = variantIdx !== -1 ? stripHtml(tokens[variantIdx]) : '';
-    const unitsPerCarton = cartonIdx !== -1 ? Math.max(1, Math.round(cleanNum(tokens[cartonIdx], 12))) : 12;
+    const unitsPerCarton = cartonIdx !== -1 ? Math.max(0, Math.round(cleanNum(tokens[cartonIdx], 0))) : 0;
     const rawDealType = (caseDealTypeIdx !== -1 ? tokens[caseDealTypeIdx] || '' : '').toLowerCase().trim();
     let defaultCaseDealType: CaseDealType = 'none';
     if (rawDealType.includes('percent') || rawDealType.includes('%')) defaultCaseDealType = 'percent_off_cost';
@@ -683,8 +682,8 @@ export function parseProductsCsv(csvText: string): Product[] {
       unitsPerCarton,
       defaultCaseDealType,
       defaultCaseDealValue,
-      rrp: Math.max(0.01, rrp),
-      cost: Math.max(0.01, cost),
+      rrp: Math.max(0, rrp),
+      cost: Math.max(0, cost),
       marginPercent,
       weeklyUnitsBaseline,
       performanceTier,
@@ -774,7 +773,10 @@ export function analyzeProductRangePortfolio(products: Product[]): RangePortfoli
     const catAvgCost = items.reduce((acc, i) => acc + i.cost, 0) / skuCount;
     const catAvgMargin = items.reduce((acc, i) => acc + i.marginPercent, 0) / skuCount;
     const catTotalWeeklyUnits = items.reduce((acc, i) => acc + i.weeklyUnitsBaseline, 0);
-    const estAnnualRevenue = catTotalWeeklyUnits * 52 * catAvgRrp;
+    const estAnnualRevenue = items.reduce(
+      (acc, i) => acc + Math.max(0, i.weeklyUnitsBaseline) * 52 * Math.max(0, i.rrp),
+      0
+    );
 
     return {
       category,

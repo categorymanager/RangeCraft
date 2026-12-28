@@ -47,11 +47,18 @@ import {
 import {
   handlePayPalReturn,
   fetchEntitlements,
-  consumeClientAiRun,
   clearGuestSession,
   isGuestUser,
   startFreeTrial,
 } from './lib/billing';
+import {
+  buildOverLimitHeadline,
+  getMaxProductsForUser,
+  getRecommendedPlanForCount,
+  PENDING_IMPORT_STORAGE_KEY_PREFIX,
+  type PendingImportMode,
+  type PendingProductImportInfo,
+} from './shared/planLimits';
 import {
   initAnalytics,
   setUserAnalyticsContext,
@@ -92,6 +99,10 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { LandingPageView } from './components/LandingPageView';
+import { WhoItsForPageView } from './components/WhoItsForPageView';
+import { AboutPageView } from './components/AboutPageView';
+import { SitemapPageView } from './components/SitemapPageView';
+import type { AudienceId } from './components/PublicContentData';
 import { WeekDetailDrawer } from './components/WeekDetailDrawer';
 import { AIStrategistModal } from './components/AIStrategistModal';
 import { ThemeSelectorModal } from './components/ThemeSelectorModal';
@@ -159,6 +170,10 @@ export default function App() {
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [paywallFeatureTriggered, setPaywallFeatureTriggered] = useState<string>('Premium Feature');
+  const [paywallRecommendedTier, setPaywallRecommendedTier] = useState<SubscriptionTier | undefined>(undefined);
+  const [paywallPendingImportCount, setPaywallPendingImportCount] = useState<number | undefined>(undefined);
+  const [pendingImportInfo, setPendingImportInfo] = useState<PendingProductImportInfo | null>(null);
+  const pendingImportProductsRef = React.useRef<Product[] | null>(null);
   const [authIntendedMessage, setAuthIntendedMessage] = useState<string | undefined>(undefined);
   const [pendingTabAfterAuth, setPendingTabAfterAuth] = useState<AppTab | null>(null);
   const [pendingTrialAfterAuth, setPendingTrialAfterAuth] = useState(false);
@@ -244,6 +259,7 @@ export default function App() {
   const [selectedWeekNum, setSelectedWeekNum] = useState<number>(() => {
     return initialRouteMatch.weekNumber || 4;
   });
+  const pendingSectionScrollRef = React.useRef<string | null>(null);
 
   // Sync activeTab, selectedWeekNum & checkoutContext to clean URL path and track page views
   useEffect(() => {
@@ -272,14 +288,30 @@ export default function App() {
 
     // Preserve PayPal redirect query tokens if present on load
     const currentParams = new URLSearchParams(window.location.search);
-    const hasPaypalReturn = currentParams.has('subscription_id') || currentParams.has('token') || currentParams.has('ba_token');
-    const targetSearch = checkoutContext.isOpen
-      ? buildCheckoutSearch()
-      : hasPaypalReturn
+    const hasPaypalReturn =
+      currentParams.has('subscription_id') ||
+      currentParams.has('token') ||
+      currentParams.has('ba_token') ||
+      currentParams.has('paypal_return') ||
+      currentParams.has('paypal_cancel');
+    const targetSearch = hasPaypalReturn
       ? window.location.search
+      : checkoutContext.isOpen
+      ? buildCheckoutSearch()
       : '';
 
-    const targetUrl = `${targetPath}${targetSearch}`;
+    const rawHash = window.location.hash || '';
+    const isSectionHash = rawHash.startsWith('#') && !rawHash.startsWith('#/');
+    const pendingHash = pendingSectionScrollRef.current ? `#${pendingSectionScrollRef.current}` : '';
+    const shouldKeepExistingHash =
+      !checkoutContext.isOpen &&
+      isSectionHash &&
+      (isInitialRouteSyncRef.current || isPopStateNavigationRef.current || window.location.pathname === targetPath);
+    const targetHash = !checkoutContext.isOpen
+      ? pendingHash || (shouldKeepExistingHash ? rawHash : '')
+      : '';
+
+    const targetUrl = `${targetPath}${targetSearch}${targetHash}`;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
     if (currentUrl !== targetUrl) {
@@ -372,6 +404,26 @@ export default function App() {
   const [wholesaleOrders, setWholesaleOrders] = useState<WholesaleOrder[]>([]);
 
   const isAuthenticated = Boolean(authReady && user && !isGuestUser(user) && auth.currentUser && auth.currentUser.uid === user.uid);
+  const isPublicMarketingPage =
+    activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap';
+
+  // Smoothly scroll to pending section or URL hash on public pages
+  useEffect(() => {
+    if (typeof window === 'undefined' || checkoutContext.isOpen || !isPublicMarketingPage) return;
+    const rawHash = window.location.hash || '';
+    const hashId = rawHash.startsWith('#') && !rawHash.startsWith('#/') ? rawHash.slice(1) : '';
+    const targetId = pendingSectionScrollRef.current || hashId;
+    pendingSectionScrollRef.current = null;
+
+    if (targetId) {
+      const frame = window.requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeTab, checkoutContext.isOpen, isPublicMarketingPage]);
   const sessionVersionRef = React.useRef<number>(0);
   const hydratedUidRef = React.useRef<string | null>(null);
   const lastSyncedUidRef = React.useRef<string | null>(null);
@@ -786,6 +838,10 @@ export default function App() {
       showToast(result.message, result.kind);
       const fields = await fetchEntitlements();
       setUser(prev => (prev ? { ...prev, ...fields } : prev));
+      if (result.kind === 'success') {
+        setCheckoutContext(prev => ({ ...prev, isOpen: false }));
+        setActiveTab('billing');
+      }
     }).catch((err) => console.warn('PayPal return handling failed:', err));
   }, [isAuthenticated, user?.uid]);
 
@@ -914,11 +970,32 @@ export default function App() {
     return true;
   };
 
+  const clearPendingProductImport = (targetUid?: string) => {
+    pendingImportProductsRef.current = null;
+    setPendingImportInfo(null);
+    if (typeof window !== 'undefined') {
+      try {
+        if (targetUid) {
+          window.sessionStorage.removeItem(`${PENDING_IMPORT_STORAGE_KEY_PREFIX}${targetUid}`);
+        } else {
+          Object.keys(window.sessionStorage).forEach((k) => {
+            if (k.startsWith(PENDING_IMPORT_STORAGE_KEY_PREFIX)) {
+              window.sessionStorage.removeItem(k);
+            }
+          });
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  };
+
   const handleSignOut = async () => {
     sessionVersionRef.current += 1;
     lastSyncedUidRef.current = null;
     hydratedUidRef.current = null;
     paypalReturnHandled.current = false;
+    clearPendingProductImport(user?.uid);
     clearGuestSession();
     purgeWorkspaceLocalStorage();
     resetAllWorkspaceState({ closeCheckout: true });
@@ -949,6 +1026,32 @@ export default function App() {
 
     setActiveTab(tab);
     logActivity('System', 'Tab Navigation', `Navigated to view: ${tab}`);
+  };
+
+  const handleNavigateHomeSection = (sectionId: string) => {
+    if (isAuthenticated && sectionId === 'pricing') {
+      setPaywallFeatureTriggered('Commercial Plans & Top-Ups');
+      setIsPricingModalOpen(true);
+      return;
+    }
+    if (isAuthenticated) {
+      setActiveTab('dashboard');
+      return;
+    }
+    if (activeTab === 'overview') {
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(null, '', `/#${sectionId}`);
+      }
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    pendingSectionScrollRef.current = sectionId;
+    setActiveTab('overview');
+  };
+
+  const handleNavigateWhoItsFor = (audienceId: AudienceId) => {
+    pendingSectionScrollRef.current = audienceId;
+    setActiveTab('who-its-for');
   };
 
   const triggerOpenAddSku = () => {
@@ -1135,12 +1238,80 @@ export default function App() {
     showToast(`Cleared all SKUs from active catalogue.`, 'info');
   };
 
+  const openOverLimitPaywall = (opts: {
+    detectedCount: number;
+    currentLimit: number;
+    context: 'import' | 'add';
+    products?: Product[];
+    fileName?: string;
+    mode?: PendingImportMode;
+  }) => {
+    const recommended = getRecommendedPlanForCount(opts.detectedCount);
+    const headline = buildOverLimitHeadline({
+      detectedCount: opts.detectedCount,
+      currentLimit: opts.currentLimit,
+      context: opts.context,
+    });
+    setPaywallFeatureTriggered(headline);
+    setPaywallRecommendedTier(recommended.tier);
+    setPaywallPendingImportCount(opts.context === 'import' ? opts.detectedCount : undefined);
+
+    if (opts.context === 'import' && opts.products && opts.products.length > 0 && user?.uid) {
+      const info: PendingProductImportInfo = {
+        uid: user.uid,
+        fileName: opts.fileName || 'products.csv',
+        productCount: opts.products.length,
+        mode: opts.mode || 'import_and_build',
+        recommendedTier: recommended.tier,
+        createdAt: new Date().toISOString(),
+      };
+      pendingImportProductsRef.current = opts.products;
+      setPendingImportInfo(info);
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(
+            `${PENDING_IMPORT_STORAGE_KEY_PREFIX}${user.uid}`,
+            JSON.stringify({ info, products: opts.products })
+          );
+        } catch {
+          // In-memory ref still keeps the file ready for this tab session
+        }
+      }
+    }
+
+    setIsPricingModalOpen(true);
+  };
+
+  // Restore saved pending CSV import after PayPal redirects back in the same tab
+  useEffect(() => {
+    if (!isAuthenticated || !user?.uid || pendingImportInfo) return;
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.sessionStorage.getItem(`${PENDING_IMPORT_STORAGE_KEY_PREFIX}${user.uid}`);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed?.info?.uid === user.uid &&
+        Array.isArray(parsed?.products) &&
+        parsed.products.length > 0
+      ) {
+        pendingImportProductsRef.current = parsed.products;
+        setPendingImportInfo(parsed.info);
+      }
+    } catch {
+      // Ignore corrupt sessionStorage entries
+    }
+  }, [isAuthenticated, user?.uid, pendingImportInfo]);
+
   const handleAddProduct = (newProduct: Product) => {
     if (isAuthenticated && user) {
-      const limit = user.maxSkusAllowed ?? 1;
+      const limit = getMaxProductsForUser(user);
       if (!user.unlimitedAi && user.subscriptionTier !== 'enterprise_tier' && products.length >= limit) {
-        setPaywallFeatureTriggered(`SKU Range Limit (${limit} SKUs on your current plan)`);
-        setIsPricingModalOpen(true);
+        openOverLimitPaywall({
+          detectedCount: products.length + 1,
+          currentLimit: limit,
+          context: 'add',
+        });
         return;
       }
     }
@@ -1152,11 +1323,11 @@ export default function App() {
         ? auditClashes(generateDefault52WeekPlan(updatedProducts), updatedProducts, customRules)
         : auditClashes(prev, updatedProducts, customRules)
     );
-    logActivity('Catalog', 'Added SKU', `Added new custom SKU ${newProduct.sku} (${newProduct.name}, RRP $${newProduct.rrp}) to catalog.`);
-    showToast(`Added SKU ${newProduct.sku} to range catalog.`);
+    logActivity('Catalog', 'Added Product', `Added new product ${newProduct.sku} (${newProduct.name}, RRP $${newProduct.rrp}) to catalog.`);
+    showToast(`Added product ${newProduct.name} (${newProduct.sku}) to your range.`);
   };
 
-  const handleImportOnly = (importedProducts: Product[]) => {
+  const applyImportedProductsOnly = (importedProducts: Product[], sourceLabel?: string) => {
     setProducts(importedProducts);
     upsertActiveCatalogProducts(importedProducts);
     if (importedProducts.length === 0) {
@@ -1168,11 +1339,14 @@ export default function App() {
           : auditClashes(prev, importedProducts, customRules)
       );
     }
-    logActivity('Catalog', 'Imported CSV Catalog', `Successfully imported ${importedProducts.length} SKUs via CSV range upload.`);
-    showToast(`Successfully imported ${importedProducts.length} SKUs into catalog.`, 'info');
+    logActivity('Catalog', 'Imported CSV Catalog', `Successfully imported ${importedProducts.length} products via CSV upload.`);
+    showToast(
+      sourceLabel || `Imported all ${importedProducts.length.toLocaleString()} products into your range.`,
+      'success'
+    );
   };
 
-  const handleImportAndGeneratePlan = (importedProducts: Product[]) => {
+  const applyImportedProductsAndBuildPlan = (importedProducts: Product[], sourceLabel?: string) => {
     setProducts(importedProducts);
     upsertActiveCatalogProducts(importedProducts);
     if (importedProducts.length === 0) {
@@ -1181,10 +1355,87 @@ export default function App() {
       const newPlan = generateDefault52WeekPlan(importedProducts);
       setPromotions(auditClashes(newPlan, importedProducts, customRules));
     }
-    setActiveTab('calendar');
-    logActivity('Promotion', 'Imported Range & Generated Plan', `Imported ${importedProducts.length} SKUs and auto-generated 52-week promotional plan.`);
-    showToast(`Imported ${importedProducts.length} SKUs & auto-generated compliant 52-week promotional plan!`, 'success');
+    setActiveTab('promotion-builder');
+    if (importedProducts.length > 0) {
+      setIsAiModalOpen(true);
+    }
+    logActivity('Promotion', 'Imported Range & Opened AI Builder', `Imported ${importedProducts.length} products and routed to AI Promo Plan Builder.`);
+    showToast(
+      sourceLabel || `Imported all ${importedProducts.length.toLocaleString()} products — ready in AI Promo Plan Builder!`,
+      'success'
+    );
   };
+
+  const handleImportOnly = (importedProducts: Product[]) => {
+    if (isAuthenticated && user) {
+      const limit = getMaxProductsForUser(user);
+      if (importedProducts.length > limit) {
+        openOverLimitPaywall({
+          detectedCount: importedProducts.length,
+          currentLimit: limit,
+          context: 'import',
+          products: importedProducts,
+          mode: 'import_only',
+        });
+        return;
+      }
+    }
+    applyImportedProductsOnly(importedProducts);
+  };
+
+  const handleImportAndGeneratePlan = (importedProducts: Product[]) => {
+    if (isAuthenticated && user) {
+      const limit = getMaxProductsForUser(user);
+      if (importedProducts.length > limit) {
+        openOverLimitPaywall({
+          detectedCount: importedProducts.length,
+          currentLimit: limit,
+          context: 'import',
+          products: importedProducts,
+          mode: 'import_and_build',
+        });
+        return;
+      }
+    }
+    applyImportedProductsAndBuildPlan(importedProducts);
+  };
+
+  // Auto-resume queued CSV import once user's upgraded plan supports the full product count
+  useEffect(() => {
+    if (!isAuthenticated || !user || !pendingImportInfo) return;
+    if (pendingImportInfo.uid !== user.uid) return;
+    const queuedProducts = pendingImportProductsRef.current;
+    const currentLimit = getMaxProductsForUser(user);
+    if ((!queuedProducts || queuedProducts.length === 0) && currentLimit >= pendingImportInfo.productCount) {
+      clearPendingProductImport(user.uid);
+      setPaywallRecommendedTier(undefined);
+      setPaywallPendingImportCount(undefined);
+      showToast('Your plan is upgraded! Browser storage was cleared, so please re-select your CSV to import all rows.', 'info');
+      setIsUploadModalOpen(true);
+      return;
+    }
+    if (!queuedProducts || queuedProducts.length === 0) return;
+
+    if (currentLimit >= pendingImportInfo.productCount) {
+      const count = queuedProducts.length;
+      const mode = pendingImportInfo.mode;
+      const fName = pendingImportInfo.fileName;
+      clearPendingProductImport(user.uid);
+      setPaywallRecommendedTier(undefined);
+      setPaywallPendingImportCount(undefined);
+      if (mode === 'import_and_build') {
+        applyImportedProductsAndBuildPlan(
+          queuedProducts,
+          `Imported all ${count.toLocaleString()} products from ${fName} and built your 52-week plan!`
+        );
+      } else {
+        applyImportedProductsOnly(
+          queuedProducts,
+          `Imported all ${count.toLocaleString()} products from ${fName}!`
+        );
+      }
+    }
+  }, [isAuthenticated, user, pendingImportInfo]);
 
   const handleAutoGeneratePlanFromRange = () => {
     if (products.length === 0) {
@@ -1286,7 +1537,7 @@ export default function App() {
     setPromotions(audited);
     if (isAuthenticated && user) {
       try {
-        await consumeClientAiRun();
+        // Server already reserves and commits/refunds the AI credit during /api/generate-strategy
         const fields = await fetchEntitlements();
         setUser(prev => (prev ? { ...prev, ...fields } : prev));
       } catch (err) {
@@ -1340,7 +1591,7 @@ export default function App() {
   return (
     <div
       data-theme={currentTheme}
-      className={`min-h-screen flex flex-col font-sans overflow-x-hidden transition-colors duration-200 bg-[var(--rc-canvas)] text-[var(--rc-ink-primary)] selection:bg-[var(--rc-accent-primary)] selection:text-white ${
+      className={`min-h-screen flex flex-col font-sans overflow-x-clip transition-colors duration-200 bg-[var(--rc-canvas)] text-[var(--rc-ink-primary)] selection:bg-[var(--rc-accent-primary)] selection:text-white ${
         isLight ? '' : 'dark'
       }`}
     >
@@ -1355,6 +1606,47 @@ export default function App() {
         <div className="no-print fixed bottom-20 md:bottom-6 inset-x-3 md:inset-x-auto md:right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[var(--rc-accent-primary)] text-white border border-white/15 shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 max-w-md md:max-w-sm">
           <div className={`w-2 h-2 rounded-full shrink-0 ${statusToast.type === 'success' ? 'bg-[#9FF7C9]' : 'bg-[#D2E46E]'}`} />
           <span className="leading-snug">{statusToast.message}</span>
+        </div>
+      )}
+
+      {/* Pending CSV Import Ready Banner */}
+      {isAuthenticated && pendingImportInfo && !checkoutContext.isOpen && (
+        <div className="no-print bg-[#ffe58a] text-[#1d1440] border-b border-[#e5c85c] px-4 py-2.5 text-xs font-bold">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Saved file ready: <strong>{pendingImportInfo.fileName}</strong> ({pendingImportInfo.productCount.toLocaleString()}{' '}
+              {pendingImportInfo.productCount === 1 ? 'product' : 'products'}). Upgrade to{' '}
+              {getRecommendedPlanForCount(pendingImportInfo.productCount).shortLabel} and it will import automatically.
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const rec = getRecommendedPlanForCount(pendingImportInfo.productCount);
+                  setPaywallFeatureTriggered(
+                    buildOverLimitHeadline({
+                      detectedCount: pendingImportInfo.productCount,
+                      currentLimit: getMaxProductsForUser(user),
+                      context: 'import',
+                    })
+                  );
+                  setPaywallRecommendedTier(rec.tier);
+                  setPaywallPendingImportCount(pendingImportInfo.productCount);
+                  setIsPricingModalOpen(true);
+                }}
+                className="px-3 py-1 rounded-full bg-[#3b1d8f] text-white hover:bg-[#1f0d55] cursor-pointer"
+              >
+                View plan
+              </button>
+              <button
+                type="button"
+                onClick={() => clearPendingProductImport(user?.uid)}
+                className="px-2 py-1 rounded-full hover:bg-black/10 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1382,6 +1674,7 @@ export default function App() {
             initialPlanType={checkoutContext.planType}
             returnTab={checkoutContext.returnTab}
             user={isAuthenticated ? user : null}
+            pendingImportInfo={pendingImportInfo}
             onBack={() => {
               const target =
                 checkoutContext.returnTab && checkoutContext.returnTab !== 'overview'
@@ -1397,27 +1690,38 @@ export default function App() {
               setAuthIntendedMessage('Sign in or create an account to continue to PayPal.');
               setIsAuthModalOpen(true);
             }}
-            onPaymentSuccess={(updatedFields) => {
-              const txnId = `rc_${Date.now()}`;
+            onPaymentCaptured={(updatedFields, purchaseLabel, receipt) => {
               trackPurchaseSuccess(
                 checkoutContext.exportId,
-                checkoutContext.itemName,
-                checkoutContext.priceAud,
-                txnId,
+                purchaseLabel,
+                receipt.totalIncGstAud,
+                receipt.paypalCaptureId || receipt.paypalOrderId,
                 'paypal'
               );
               setUser(prev => {
                 if (prev) return { ...prev, ...updatedFields };
                 return updatedFields as UserProfile;
               });
+              logActivity(
+                'Finance',
+                'PayPal Order Captured',
+                `Verified PayPal Order ${receipt.paypalOrderId} for ${purchaseLabel} (A$${receipt.totalIncGstAud.toFixed(2)} AUD inc. GST). Invoice ${receipt.id} issued.`
+              );
+              showToast(`PayPal payment verified! Tax Invoice ${receipt.id} generated.`, 'success');
+            }}
+            onPaymentSuccess={(updatedFields, purchaseLabel) => {
+              setUser(prev => {
+                if (prev) return { ...prev, ...updatedFields };
+                return updatedFields as UserProfile;
+              });
               const target =
-                checkoutContext.returnTab && checkoutContext.returnTab !== 'overview'
+                checkoutContext.returnTab &&
+                checkoutContext.returnTab !== 'overview'
                   ? checkoutContext.returnTab
                   : 'dashboard';
               setCheckoutContext(prev => ({ ...prev, isOpen: false }));
               setActiveTab(target);
-              logActivity('Finance', 'Checkout Completed', `Completed checkout for ${checkoutContext.itemName}. Entitlements updated.`);
-              showToast(`${checkoutContext.itemName} activated!`, 'success');
+              showToast(`${purchaseLabel || checkoutContext.itemName} activated!`, 'success');
             }}
             onTrialStarted={async () => {
               trackTrialStarted('pro_planner', false);
@@ -1457,6 +1761,7 @@ export default function App() {
         currentTheme={currentTheme}
         onOpenThemeModal={() => setIsThemeModalOpen(true)}
         onSelectTheme={handleSelectTheme}
+        onNavigateHomeSection={handleNavigateHomeSection}
         isSaving={isSaving}
         lastSyncedTime={lastSyncedTime}
         productsCount={isAuthenticated ? products.length : 0}
@@ -1470,6 +1775,7 @@ export default function App() {
             currentTheme={currentTheme}
             user={isAuthenticated ? user : null}
             onNavigateTab={handleTabNavigation}
+            onNavigateWhoItsFor={handleNavigateWhoItsFor}
             onOpenAiOptimizer={handleOpenAiStrategist}
             onOpenUploadModal={() => handlePaidFeatureAction(() => setIsUploadModalOpen(true), 'Custom CSV SKU Range Import')}
             onAutoFixClashes={handleAutoFixClashes}
@@ -1484,6 +1790,52 @@ export default function App() {
             onOpenEnterpriseQuote={() => setIsEnterpriseQuoteOpen(true)}
             onStartCheckout={(opts) => handleOpenCheckoutPage(opts)}
             onOpenAboutModal={() => setIsAboutModalOpen(true)}
+          />
+        </main>
+      ) : activeTab === 'who-its-for' ? (
+        <main className="flex-1 w-full">
+          <WhoItsForPageView
+            isAuthenticated={isAuthenticated}
+            onOpenAuthModal={() => {
+              setAuthIntendedMessage(undefined);
+              setIsAuthModalOpen(true);
+            }}
+            onNavigateTab={handleTabNavigation}
+            onNavigateHomeSection={handleNavigateHomeSection}
+          />
+        </main>
+      ) : activeTab === 'about' ? (
+        <main className="flex-1 w-full">
+          <AboutPageView
+            isAuthenticated={isAuthenticated}
+            onOpenAuthModal={() => {
+              setAuthIntendedMessage(undefined);
+              setIsAuthModalOpen(true);
+            }}
+            onNavigateTab={handleTabNavigation}
+          />
+        </main>
+      ) : activeTab === 'sitemap' ? (
+        <main className="flex-1 w-full">
+          <SitemapPageView
+            isAuthenticated={isAuthenticated}
+            onOpenAuthModal={() => {
+              setAuthIntendedMessage(undefined);
+              setIsAuthModalOpen(true);
+            }}
+            onNavigateTab={handleTabNavigation}
+            onNavigateHomeSection={handleNavigateHomeSection}
+            onNavigateWhoItsFor={handleNavigateWhoItsFor}
+            onOpenCheckout={() =>
+              handleOpenCheckoutPage({
+                exportId: 'pro_planner',
+                itemName: 'Growth Plan',
+                priceAud: 149,
+                planType: 'pro_subscription',
+                billingCycle: 'monthly',
+                excludesGst: false,
+              })
+            }
           />
         </main>
       ) : !authReady ? (
@@ -1984,7 +2336,8 @@ export default function App() {
               currentTheme={currentTheme}
               onUpgradeSuccess={setUser}
               onStartCheckout={(opts) => handleOpenCheckoutPage(opts)}
-              onRequireAuth={(isTrialIntent) => {
+              onRequireAuth={(opts) => {
+                const isTrialIntent = typeof opts === 'object' ? opts?.isTrialIntent : Boolean(opts);
                 setAuthIntendedMessage(isTrialIntent ? 'Start your 14-day free trial or sign in to your account.' : 'Sign in to access billing and invoices.');
                 setIsAuthModalOpen(true);
               }}
@@ -2011,7 +2364,10 @@ export default function App() {
       {/* Global Responsive Website Footer */}
       <Footer
         currentTheme={currentTheme}
+        activeTab={activeTab}
+        isAuthenticated={isAuthenticated}
         onNavigateTab={handleTabNavigation}
+        onNavigateHomeSection={handleNavigateHomeSection}
         onOpenPricingModal={() => {
           setPaywallFeatureTriggered('Growth Plan Features');
           setIsPricingModalOpen(true);
@@ -2026,7 +2382,7 @@ export default function App() {
         onOpenAiOptimizer={handleOpenAiStrategist}
       />
 
-      {/* SKU Range Upload & Portfolio Analysis Modal */}
+      {/* Product Range Upload & Portfolio Analysis Modal */}
       {isAuthenticated && (
         <SkuRangeUploadModal
           isOpen={isUploadModalOpen}
@@ -2038,6 +2394,18 @@ export default function App() {
             setIsImportTutorialOpen(true);
           }}
           currentTheme={currentTheme}
+          maxProductsAllowed={getMaxProductsForUser(user)}
+          currentTier={user?.subscriptionTier}
+          onOverLimitUpgrade={({ products: fileProducts, fileName, mode }) => {
+            openOverLimitPaywall({
+              detectedCount: fileProducts.length,
+              currentLimit: getMaxProductsForUser(user),
+              context: 'import',
+              products: fileProducts,
+              fileName,
+              mode,
+            });
+          }}
         />
       )}
 
@@ -2091,7 +2459,11 @@ export default function App() {
       {/* Subscription Paywall & One-Off Services Modal */}
       <PricingPaywallModal
         isOpen={isPricingModalOpen}
-        onClose={() => setIsPricingModalOpen(false)}
+        onClose={() => {
+          setIsPricingModalOpen(false);
+          setPaywallRecommendedTier(undefined);
+          setPaywallPendingImportCount(undefined);
+        }}
         user={isAuthenticated ? user : null}
         onUpgradeSuccess={(updatedProfile) => {
           setUser(updatedProfile);
@@ -2111,6 +2483,8 @@ export default function App() {
         }}
         currentTheme={currentTheme}
         featureTriggered={paywallFeatureTriggered}
+        recommendedTier={paywallRecommendedTier}
+        pendingImportCount={paywallPendingImportCount}
       />
 
       {/* Enterprise Custom Quote Modal */}
@@ -2171,7 +2545,7 @@ export default function App() {
       />
 
       {/* Persistent Left & Right Floating Step Navigation Paddles (Authenticated workspace step views only) */}
-      {isAuthenticated && activeTab !== 'overview' && (
+      {isAuthenticated && !isPublicMarketingPage && (
         <FloatingStepNavPaddles
           currentTab={activeTab}
           onSelectTab={handleTabNavigation}
@@ -2215,7 +2589,7 @@ export default function App() {
       )}
 
       {/* Single Mobile Workspace Navigation Bar (Authenticated users only) */}
-      {isAuthenticated && activeTab !== 'overview' && (
+      {isAuthenticated && !isPublicMarketingPage && (
         <nav
           aria-label="Workspace Mobile Navigation"
           className="no-print fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--rc-border)] bg-[var(--rc-surface)]/95 text-[var(--rc-ink-muted)] h-16 px-1.5 grid grid-cols-5 items-center backdrop-blur-md"

@@ -13,7 +13,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Layers,
-  FileText
+  FileText,
 } from 'lucide-react';
 
 interface PricingPaywallModalProps {
@@ -40,6 +40,8 @@ interface PricingPaywallModalProps {
     billingCycle?: 'monthly' | 'annual';
     excludesGst?: boolean;
   }) => void;
+  recommendedTier?: SubscriptionTier;
+  pendingImportCount?: number;
 }
 
 export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
@@ -52,12 +54,13 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
   featureTriggered = 'Commercial Tools',
   onOpenEnterpriseQuote,
   onStartCheckout,
+  recommendedTier,
+  pendingImportCount,
 }) => {
   const isLight = currentTheme.includes('light');
   const [modalMode, setModalMode] = useState<'subscriptions' | 'comparison' | 'one_off_services'>('subscriptions');
   const billingCycle = 'monthly' as 'monthly' | 'annual'; // annual billing is not offered yet
-  const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [loading] = useState(false);
 
   if (!isOpen) return null;
 
@@ -152,27 +155,41 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
           <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#4F46E5] dark:text-indigo-400 truncate">
             {featureTriggered ? `UNLOCK · ${featureTriggered.toUpperCase()}` : 'COMMERCIAL PRICING & PLANS'}
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close pricing modal"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close pricing modal"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-8 space-y-7">
           {/* Header */}
           <div className="text-center max-w-2xl mx-auto space-y-2.5">
             <h2 className={`text-2xl sm:text-3xl font-black tracking-tight ${headingText}`}>
-              Plans Built for Every Stage of Retail Growth
+              Plans Built for Buyers, Promo Planners, Marketers &amp; Account Managers
             </h2>
             <p className={`text-xs sm:text-sm ${subText}`}>
               {trialEligible
-                ? 'Start with 14-day Growth access or pick the commercial tier and one-off package your team needs. All prices include GST (inc. GST).'
-                : 'Choose or upgrade your commercial tier, add scenario top-up credits, or book advisory support. All prices include GST (inc. GST).'}
+                ? 'Start with 14-day Growth access or pick the tier your team needs. All prices include GST (inc. GST).'
+                : 'Choose or upgrade your plan, add AI scenario credits, or book setup support. All prices include GST (inc. GST).'}
             </p>
+
+            {pendingImportCount && pendingImportCount > 0 && (
+              <div className="mt-3 p-4 rounded-2xl bg-[#ffe58a] text-[#1d1440] border border-[#e5c85c] text-xs sm:text-sm text-left sm:text-center space-y-1">
+                <p className="font-bold">
+                  {featureTriggered} — we&apos;ve saved your file and will import all{' '}
+                  {pendingImportCount.toLocaleString()} {pendingImportCount === 1 ? 'product' : 'products'} straight into the AI Promo Plan Builder right after checkout.
+                </p>
+                <p className="text-[11px] sm:text-xs font-medium text-[#3f2d00]">
+                  Starter is $59/mo (under $14/week). Most businesses overlook a structured promotional schedule — yet planned sales are a major profit opportunity with minimal extra work or risk, while saving hours of spreadsheet admin.
+                </p>
+              </div>
+            )}
 
             {/* Mode Switcher */}
             <div className="pt-2 flex justify-center">
@@ -220,13 +237,6 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
               </div>
             </div>
           </div>
-
-          {successMessage && (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{successMessage}</span>
-            </div>
-          )}
 
           {/* TAB 1: PLANS & AI TOP-UP */}
           {modalMode === 'subscriptions' && (
@@ -289,32 +299,40 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                           </ul>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPlan(plan.id)}
-                          disabled={loading || isCurrent}
-                          className={`w-full py-3 px-4 rounded-xl font-bold text-xs transition-colors ${
-                            isCurrent
-                              ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 cursor-default'
-                              : 'bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] cursor-pointer'
-                          }`}
-                        >
-                          {isCurrent
-                            ? 'Current Active Plan'
-                            : trialEligible
-                            ? plan.ctaText
-                            : 'Upgrade to Growth Plan'}
-                        </button>
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectPlan(plan.id)}
+                            disabled={loading || isCurrent}
+                            className={`w-full py-3 px-4 rounded-xl font-bold text-xs transition-colors ${
+                              isCurrent
+                                ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 cursor-default'
+                                : 'bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] cursor-pointer'
+                            }`}
+                          >
+                            {isCurrent
+                              ? 'Current Active Plan'
+                              : trialEligible
+                              ? plan.ctaText
+                              : 'Upgrade to Growth Plan'}
+                          </button>
+                        </div>
                       </div>
                     );
                   }
 
+                  const isRecommendedForFile = recommendedTier === plan.id;
                   return (
-                    <div key={plan.id} className={`rounded-2xl border p-6 flex flex-col justify-between ${cardBg}`}>
+                    <div
+                      key={plan.id}
+                      className={`rounded-2xl border p-6 flex flex-col justify-between ${cardBg} ${
+                        isRecommendedForFile ? 'ring-2 ring-[#3b1d8f] border-[#3b1d8f]' : ''
+                      }`}
+                    >
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                            {plan.badgeLabel}
+                            {isRecommendedForFile ? 'RECOMMENDED FOR YOUR FILE' : plan.badgeLabel}
                           </p>
                           {isCurrent && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
@@ -355,25 +373,27 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                         </ul>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleSelectPlan(plan.id)}
-                        disabled={loading || isCurrent}
-                        className={`w-full py-3 px-4 rounded-xl font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5 ${
-                          isCurrent
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 cursor-default'
-                            : isEnterprise
-                            ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-[#FFFFFF] cursor-pointer'
-                            : isStarter
-                            ? 'bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] cursor-pointer'
-                            : isLight
-                            ? 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100 cursor-pointer'
-                            : 'bg-slate-800 border border-slate-700 text-slate-100 hover:bg-slate-700 cursor-pointer'
-                        }`}
-                      >
-                        <span>{isCurrent ? 'Current Active Plan' : plan.ctaText}</span>
-                        {!isCurrent && (isFree || isStarter) && <ArrowRight className="w-3.5 h-3.5" />}
-                      </button>
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectPlan(plan.id)}
+                          disabled={loading || isCurrent}
+                          className={`w-full py-3 px-4 rounded-xl font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5 ${
+                            isCurrent
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 cursor-default'
+                              : isEnterprise
+                              ? 'bg-[#2563EB] hover:bg-[#1D4ED8] text-[#FFFFFF] cursor-pointer'
+                              : isStarter
+                              ? 'bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] cursor-pointer'
+                              : isLight
+                              ? 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100 cursor-pointer'
+                              : 'bg-slate-800 border border-slate-700 text-slate-100 hover:bg-slate-700 cursor-pointer'
+                          }`}
+                        >
+                          <span>{isCurrent ? 'Current Active Plan' : plan.ctaText}</span>
+                          {!isCurrent && (isFree || isStarter) && <ArrowRight className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -390,13 +410,15 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                     <p className={`text-xs mt-0.5 ${subText}`}>{AI_TOPUP_PACK.description}</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleBuyTopUp}
-                  className="px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
-                >
-                  Buy +50 Runs (A${AI_TOPUP_PACK.priceAud} inc. GST)
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleBuyTopUp}
+                    className="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold whitespace-nowrap cursor-pointer"
+                  >
+                    Buy Now (A${AI_TOPUP_PACK.priceAud} inc. GST)
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -419,9 +441,9 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                     <tr>
                       <td className="p-4 font-semibold">Active Product Capacity</td>
                       <td className="p-4 text-center">1 Product</td>
-                      <td className="p-4 text-center font-bold">Up to 150 SKUs</td>
-                      <td className="p-4 text-center font-bold text-emerald-600">Up to 1,000 SKUs</td>
-                      <td className="p-4 text-center font-bold text-blue-600">Up to 5,000 SKUs</td>
+                      <td className="p-4 text-center font-bold">Up to 150 products</td>
+                      <td className="p-4 text-center font-bold text-emerald-600">Up to 1,000 products</td>
+                      <td className="p-4 text-center font-bold text-blue-600">Up to 5,000 products</td>
                     </tr>
                     <tr>
                       <td className="p-4 font-semibold">Promotional Calendar</td>
@@ -497,15 +519,17 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
                       </ul>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleBuyOneOffService(srv)}
-                      disabled={loading}
-                      className="w-full py-3 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Book Step {idx + 1} (${srv.priceAud} inc. GST)</span>
-                    </button>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => handleBuyOneOffService(srv)}
+                        disabled={loading}
+                        className="w-full py-3 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Book Step {idx + 1} (${srv.priceAud} inc. GST)</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -514,6 +538,17 @@ export const PricingPaywallModal: React.FC<PricingPaywallModalProps> = ({
               </p>
             </div>
           )}
+
+          {/* Honest Illustrative Payback Example */}
+          <div className={`p-4 sm:p-5 rounded-2xl border ${cardBg} space-y-1.5`}>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#3b1d8f] dark:text-indigo-300">
+              Illustrative example · not a guarantee
+            </p>
+            <p className={`text-xs leading-relaxed ${subText}`}>
+              For a small business earning even <strong>$300/week</strong> (~$1,300/month), Starter at{' '}
+              <strong>$59/month inc. GST</strong> works out to under <strong>$14/week</strong> — less than 5% of weekly sales. Avoiding even one unprofitable discount or saving a couple of hours on spreadsheets helps offset the cost. RangeCraft cannot guarantee sales results.
+            </p>
+          </div>
 
           {/* Reassurance Footer */}
           <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${cardBg}`}>

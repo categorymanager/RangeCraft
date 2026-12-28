@@ -137,7 +137,7 @@ export function AustralianLegalFooter() {
           <div className="flex items-center gap-4 text-xs font-semibold">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 text-emerald-400 border border-slate-700 text-[10px]">
               <CheckCircle2 className="w-3 h-3" />
-              Custom Rules Verified
+              Custom User Rules Engine
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 text-blue-400 border border-slate-700 text-[10px]">
               <ShieldCheck className="w-3 h-3" />

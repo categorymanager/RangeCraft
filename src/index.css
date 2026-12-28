@@ -2,13 +2,13 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 /* ============================================================================
-   RANGECRAFT CENTRAL DESIGN SYSTEM (STEP 1)
+   RANGECRAFT CENTRAL DESIGN SYSTEM
    Single source of truth for palette, surface elevation, typography & radii.
    ============================================================================ */
 
 @theme {
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-rc-canvas: var(--rc-canvas);
@@ -25,6 +25,9 @@
   --color-rc-indigo-hover: var(--rc-accent-primary-hover);
   --color-rc-charcoal: var(--rc-accent-secondary);
 
+  --color-rc-dark-band: var(--rc-dark-band);
+  --color-rc-cta-band: var(--rc-cta-band);
+
   --color-rc-lime: var(--rc-band-lime);
   --color-rc-lime-ink: var(--rc-band-lime-ink);
   --color-rc-pink: var(--rc-band-pink);
@@ -40,58 +43,82 @@
   --color-rc-peach-ink: var(--rc-tile-peach-ink);
   --color-rc-sky: var(--rc-tile-sky);
   --color-rc-sky-ink: var(--rc-tile-sky-ink);
+  --color-rc-lavender: var(--rc-tile-lavender);
+  --color-rc-lavender-ink: var(--rc-tile-lavender-ink);
+  --color-rc-lilac: var(--rc-soft-lilac);
+
+  --color-rc-clash-outline: var(--rc-clash-outline);
+  --color-rc-clash-fill: var(--rc-clash-fill);
+  --color-rc-clash-ink: var(--rc-clash-ink);
 
   --color-rc-bar-cogs: var(--rc-bar-cogs);
   --color-rc-bar-rebate: var(--rc-bar-rebate);
   --color-rc-bar-net: var(--rc-bar-net);
   --color-rc-bar-discount: var(--rc-bar-discount);
+
+  --radius-rc-card: var(--rc-radius-card);
+  --radius-rc-media: var(--rc-radius-media);
 }
 
 :root,
 [data-theme="light"] {
-  /* Core Canvas & Surfaces (Mockup G Lavender Base) */
-  --rc-canvas: #F4EEFF;
-  --rc-surface: #FFFFFF;
-  --rc-surface-subtle: #EFE9FC;
-  --rc-surface-hover: #F9F6FF;
-  --rc-border: #DFD5F5;
-  --rc-border-subtle: #EAE2FA;
+  /* Core Canvas & Surfaces */
+  --rc-canvas: #efe9ff;
+  --rc-soft-lilac: #efe9ff;
+  --rc-surface: #ffffff;
+  --rc-surface-subtle: #efe9ff;
+  --rc-surface-hover: #f7f4ff;
+  --rc-border: #d9ccff;
+  --rc-border-subtle: #e5dcff;
 
   /* Ink Hierarchy */
-  --rc-ink-primary: #1E1348;
-  --rc-ink-muted: #52487A;
-  --rc-ink-dim: #736A99;
+  --rc-ink-primary: #1d1440;
+  --rc-ink-muted: #463a70;
+  --rc-ink-dim: #61558c;
 
-  /* Brand Actions */
-  --rc-accent-primary: #2B1B72;
-  --rc-accent-primary-hover: #1E1145;
-  --rc-accent-secondary: #1C1F17;
+  /* Brand Actions & Dark Bands */
+  --rc-accent-primary: #3b1d8f;
+  --rc-accent-primary-hover: #1f0d55;
+  --rc-accent-secondary: #1d1440;
+  --rc-dark-band: #1d1440;
+  --rc-cta-band: #3b1d8f;
 
-  /* Section & Feature Bands (Mockup G + H) */
-  --rc-band-lime: #D2E46E;
-  --rc-band-lime-ink: #1F2414;
-  --rc-band-pink: #FF9EC7;
-  --rc-band-pink-ink: #1E1348;
+  /* Pastels & Feature Bands */
+  --rc-band-lime: #d2e46e;
+  --rc-band-lime-ink: #1d1440;
+  --rc-band-pink: #ff9ec4;
+  --rc-band-pink-ink: #1d1440;
 
-  /* Color-Blocked Pastel Tiles (Mockup G + Status Semantics) */
-  --rc-tile-mint: #9FF7C9;
-  --rc-tile-mint-ink: #0B3D27;
-  --rc-tile-yellow: #FDE68A;
-  --rc-tile-yellow-ink: #4A3408;
-  --rc-tile-coral: #FF8A8A;
-  --rc-tile-coral-ink: #450A0A;
-  --rc-tile-peach: #FFB884;
-  --rc-tile-peach-ink: #4A1D06;
-  --rc-tile-sky: #93D5FA;
-  --rc-tile-sky-ink: #0C3654;
+  /* Pastel Card & Tile Tokens */
+  --rc-tile-mint: #9df0d3;
+  --rc-tile-mint-ink: #0f3b2e;
+  --rc-tile-yellow: #ffe58a;
+  --rc-tile-yellow-ink: #3f2d00;
+  --rc-tile-coral: #ff8a8e;
+  --rc-tile-coral-ink: #470a10;
+  --rc-tile-peach: #ffb884;
+  --rc-tile-peach-ink: #441b05;
+  --rc-tile-sky: #b8e0ff;
+  --rc-tile-sky-ink: #0e3252;
+  --rc-tile-lavender: #d9ccff;
+  --rc-tile-lavender-ink: #1d1440;
 
-  /* Stacked Waterfall Palette (Mockup H) */
-  --rc-bar-cogs: #373A47;
-  --rc-bar-rebate: #F16341;
-  --rc-bar-net: #149B63;
-  --rc-bar-discount: #E14949;
+  /* Clash / Warning Semantics */
+  --rc-clash-outline: #ff3b4a;
+  --rc-clash-fill: #ff8a8e;
+  --rc-clash-ink: #470a10;
 
-  /* Legacy Theme Variable Bridges (keeps secondary modals & charts aligned) */
+  /* Radii & Shapes */
+  --rc-radius-card: 26px;
+  --rc-radius-media: 24px;
+
+  /* Stacked Waterfall Palette */
+  --rc-bar-cogs: #373a47;
+  --rc-bar-rebate: #f16341;
+  --rc-bar-net: #149b63;
+  --rc-bar-discount: #ff3b4a;
+
+  /* Legacy Theme Variable Bridges (keeps signed-in screens & charts synced) */
   --bg-main: var(--rc-canvas);
   --bg-landing: var(--rc-canvas);
   --bg-header: var(--rc-canvas);
@@ -115,46 +142,60 @@
 [data-theme="dark"],
 .dark {
   /* Core Canvas & Surfaces (Harmonized Midnight Indigo Dark Mode) */
-  --rc-canvas: #0D0B1A;
-  --rc-surface: #161329;
-  --rc-surface-subtle: #1F1B38;
-  --rc-surface-hover: #272245;
-  --rc-border: #2E2852;
-  --rc-border-subtle: #231E40;
+  --rc-canvas: #110c24;
+  --rc-soft-lilac: #1b1436;
+  --rc-surface: #1a1333;
+  --rc-surface-subtle: #241b45;
+  --rc-surface-hover: #2d2254;
+  --rc-border: #3a2d6b;
+  --rc-border-subtle: #2a2050;
 
-  /* Ink Hierarchy (Light optical compensation for dark surfaces) */
-  --rc-ink-primary: #F5F2FF;
-  --rc-ink-muted: #B9B0DC;
-  --rc-ink-dim: #8D83B8;
+  /* Ink Hierarchy */
+  --rc-ink-primary: #f5f2ff;
+  --rc-ink-muted: #c8beeb;
+  --rc-ink-dim: #9c90c9;
 
-  /* Brand Actions */
-  --rc-accent-primary: #6D5DF6;
-  --rc-accent-primary-hover: #5846EC;
-  --rc-accent-secondary: #D2E46E;
+  /* Brand Actions & Dark Bands */
+  --rc-accent-primary: #7c5dfa;
+  --rc-accent-primary-hover: #6445e6;
+  --rc-accent-secondary: #d9ccff;
+  --rc-dark-band: #0b0718;
+  --rc-cta-band: #2d1670;
 
-  /* Section & Feature Bands (Dark Mode Equivalents) */
-  --rc-band-lime: #252E14;
-  --rc-band-lime-ink: #ECF7A8;
-  --rc-band-pink: #4A1931;
-  --rc-band-pink-ink: #FFD6E8;
+  /* Section & Feature Bands */
+  --rc-band-lime: #283315;
+  --rc-band-lime-ink: #ecf7a8;
+  --rc-band-pink: #521d36;
+  --rc-band-pink-ink: #ffd6e8;
 
   /* Color-Blocked Pastel Tiles (Dark Mode WCAG AA Contrast) */
-  --rc-tile-mint: #124532;
-  --rc-tile-mint-ink: #A7F3D0;
-  --rc-tile-yellow: #45320B;
-  --rc-tile-yellow-ink: #FDE68A;
-  --rc-tile-coral: #5B191E;
-  --rc-tile-coral-ink: #FECACA;
-  --rc-tile-peach: #54250C;
-  --rc-tile-peach-ink: #FED7AA;
+  --rc-tile-mint: #124536;
+  --rc-tile-mint-ink: #b6f7df;
+  --rc-tile-yellow: #47360b;
+  --rc-tile-yellow-ink: #ffeba3;
+  --rc-tile-coral: #5c1920;
+  --rc-tile-coral-ink: #ffd0d3;
+  --rc-tile-peach: #54250c;
+  --rc-tile-peach-ink: #fed7aa;
   --rc-tile-sky: #133955;
-  --rc-tile-sky-ink: #BAE6FD;
+  --rc-tile-sky-ink: #cce9ff;
+  --rc-tile-lavender: #322366;
+  --rc-tile-lavender-ink: #efe9ff;
+
+  /* Clash / Warning Semantics */
+  --rc-clash-outline: #ff5c69;
+  --rc-clash-fill: #6e1a23;
+  --rc-clash-ink: #ffe0e3;
+
+  /* Radii & Shapes */
+  --rc-radius-card: 26px;
+  --rc-radius-media: 24px;
 
   /* Stacked Waterfall Palette */
-  --rc-bar-cogs: #64748B;
-  --rc-bar-rebate: #FB714E;
-  --rc-bar-net: #18B776;
-  --rc-bar-discount: #F87171;
+  --rc-bar-cogs: #64748b;
+  --rc-bar-rebate: #fb714e;
+  --rc-bar-net: #18b776;
+  --rc-bar-discount: #ff5c69;
 
   /* Legacy Bridges */
   --bg-main: var(--rc-canvas);
@@ -178,18 +219,18 @@
 }
 
 /* ----------------------------------------------------
-   Typography & Global Smoothing
+   Typography, Focus & Global Smoothing
    ---------------------------------------------------- */
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-family: var(--font-sans);
-  letter-spacing: -0.01em;
+  overflow-x: clip;
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   font-family: var(--font-sans);
   background-color: var(--rc-canvas);
   color: var(--rc-ink-primary);
@@ -197,7 +238,7 @@ body {
 
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.028em;
+  letter-spacing: -0.02em;
 }
 
 code, kbd, samp, pre, .font-mono {
@@ -209,7 +250,98 @@ code, kbd, samp, pre, .font-mono {
   font-variant-numeric: tabular-nums;
 }
 
-/* Reusable Design System Slider Thumb (Mockup H crisp coral/red thumb) */
+/* Visible keyboard focus ring across light and dark surfaces */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--rc-accent-primary);
+  outline-offset: 2px;
+}
+
+.rc-dark-surface :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #ffe58a;
+  outline-offset: 2px;
+}
+
+/* Scoped Public Marketing Scale & Surfaces (preserves compact signed-in tables) */
+.rc-public-page {
+  background-color: var(--rc-canvas);
+  color: var(--rc-ink-primary);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+@media (min-width: 640px) {
+  .rc-public-page {
+    font-size: 18px;
+  }
+}
+
+.rc-public-hero-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.25rem, 5.2vw, 4.125rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.rc-public-section-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.rc-public-lead {
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.58;
+}
+
+.rc-btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1.5rem;
+  border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.rc-btn-primary-lg {
+  min-height: 56px;
+  padding: 0.75rem 1.875rem;
+  font-size: 1.0625rem;
+}
+
+.rc-card-surface {
+  border-radius: var(--rc-radius-card);
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reusable Design System Slider Thumb */
 input[type="range"].rc-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -227,7 +359,7 @@ input[type="range"].rc-slider::-webkit-slider-thumb {
   border-radius: 9999px;
   background: var(--rc-bar-rebate);
   border: 2px solid var(--rc-surface);
-  box-shadow: 0 2px 6px rgba(30, 19, 72, 0.25);
+  box-shadow: 0 2px 6px rgba(29, 20, 64, 0.25);
   cursor: pointer;
   transition: transform 0.15s ease;
 }
@@ -255,14 +387,13 @@ input[type="range"].rc-slider::-webkit-slider-thumb:hover {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(82, 72, 122, 0.28);
+  background: rgba(59, 29, 143, 0.28);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(82, 72, 122, 0.48);
+  background: rgba(59, 29, 143, 0.48);
 }
 
-/* Moving Marquee Ticker Keyframes */
 @keyframes marquee {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -289,20 +420,20 @@ input[type="range"].rc-slider::-webkit-slider-thumb:hover {
 .checkout-light-canvas input,
 .checkout-light-canvas select,
 .checkout-light-canvas textarea {
-  color: #1e1348;
+  color: #1d1440;
   background-color: #ffffff;
-  border-color: #dfd5f5;
+  border-color: #d9ccff;
 }
 
 .checkout-light-canvas input:focus,
 .checkout-light-canvas select:focus,
 .checkout-light-canvas textarea:focus {
-  border-color: #2b1b72;
+  border-color: #3b1d8f;
 }
 
 .checkout-light-canvas select option {
   background-color: #ffffff;
-  color: #1e1348;
+  color: #1d1440;
 }
 
 /* ----------------------------------------------------

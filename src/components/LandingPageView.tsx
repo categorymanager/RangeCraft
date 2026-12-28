@@ -1,28 +1,26 @@
-import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  ShieldCheck,
-  Sparkles,
-  X,
-  Zap,
-} from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Check, ChevronDown } from 'lucide-react';
 import { AppTab, CheckoutPlanType, StrategyKPIs, ThemeMode, UserProfile } from '../types';
-import { PromoReslotterSandbox } from './PromoReslotterSandbox';
 import { AI_TOPUP_PACK } from '../lib/firebase';
 import { ONE_OFF_SERVICES } from '../data/services';
 import { canClaimFreeTrial, hasActivePaidSubscription } from '../utils/entitlements';
-
-import supermarketProduceImg from '../assets/images/supermarket_produce_aisle_1795331011651.jpg';
-import heroRetailShowcaseImg from '../assets/images/hero_retail_showcase_1795833146177.jpg';
-import buyerMeetingImg from '../assets/images/buyer_meeting_charts_1795331012756.jpg';
+import {
+  AUDIENCE_PROFILES,
+  AudienceId,
+  CREDIBILITY_LINE,
+  PUBLIC_FAQS,
+  SHARED_VALUES,
+} from './PublicContentData';
+import { AudienceMedia, PUBLIC_PHOTOS, PublicPhotoFrame } from './PublicMediaSlot';
+import { DemoPlannerWidget } from './DemoPlannerWidget';
+import { TestSkuFreeCalculator } from './TestSkuFreeCalculator';
 
 interface LandingPageViewProps {
   kpis: StrategyKPIs;
   currentTheme: ThemeMode;
   user: UserProfile | null;
   onNavigateTab: (tab: AppTab) => void;
+  onNavigateWhoItsFor?: (audienceId: AudienceId) => void;
   onOpenAiOptimizer: () => void;
   onOpenUploadModal: () => void;
   onAutoFixClashes: () => void;
@@ -40,183 +38,70 @@ interface LandingPageViewProps {
   }) => void;
 }
 
-const EXCEL_COMPARISON = [
-  {
-    capability: 'Margin & Rebate Math',
-    excel: 'Manual formulas prone to silent breaks',
-    rangecraft: 'Live dead-net waterfall & scan rebate guardrails',
-  },
-  {
-    capability: '52-Week Calendar',
-    excel: 'Static tabs with copy-paste errors',
-    rangecraft: 'Auto-formulated 52-week plan & 1-click reslotter',
-  },
-  {
-    capability: 'Custom Scheduling Rules',
-    excel: 'Checked manually after buyer feedback',
-    rangecraft: 'Automatic hiatus spacing & conflict alerts',
-  },
-  {
-    capability: 'Trade Spend Visibility',
-    excel: 'Co-op & over-and-above spend fragmented',
-    rangecraft: 'Unified rebate, O&A & invoice deduction view',
-  },
-  {
-    capability: 'Scenario Modelling',
-    excel: 'Duplicate workbooks for each what-if',
-    rangecraft: 'Instant discount depth & volume uplift testing',
-  },
-  {
-    capability: 'Buyer Review Packs',
-    excel: 'Hours rebuilding charts into slides',
-    rangecraft: 'PDF & Excel executive reports',
-  },
+const HERO_CAPABILITIES = [
+  '52-week calendar',
+  'Clash warnings',
+  'Per-unit margin',
+  'PDF and Excel export',
 ];
 
-interface QuarterLineConfig {
-  name: string;
-  activeTileClass: string;
-  initialWeeks: number[];
-}
-
-const QUARTER_LINES: QuarterLineConfig[] = [
+const THREE_STEPS = [
   {
-    name: 'Olive oil',
-    activeTileClass: 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]',
-    initialWeeks: [2, 6, 11],
+    number: '1',
+    title: 'Add your products',
+    description:
+      'Enter your cost, wholesale price and shelf price, or import your product list from a CSV file.',
+    badgeClass: 'bg-[#9df0d3] text-[#0f3b2e]',
   },
   {
-    name: 'Coffee',
-    activeTileClass: 'bg-[var(--rc-tile-peach)] text-[var(--rc-tile-peach-ink)]',
-    initialWeeks: [4, 9],
+    number: '2',
+    title: 'Plan the weeks',
+    description:
+      'Tap the weeks you want a sale. RangeCraft flags spacing clashes and thin margins as you go.',
+    badgeClass: 'bg-[#ffe58a] text-[#3f2d00]',
   },
   {
-    name: 'Soda',
-    activeTileClass: 'bg-[var(--rc-band-pink)] text-[var(--rc-band-pink-ink)]',
-    initialWeeks: [3, 5],
-  },
-  {
-    name: 'Tonic',
-    activeTileClass: 'bg-[var(--rc-tile-sky)] text-[var(--rc-tile-sky-ink)]',
-    initialWeeks: [7, 12],
+    number: '3',
+    title: 'Take it to the buyer',
+    description:
+      'Download the plan as a PDF or an Excel file ready for a buyer review or your own team.',
+    badgeClass: 'bg-[#d9ccff] text-[#1d1440]',
   },
 ];
-
-const WATERFALL_PRODUCTS = {
-  'Olive oil': { sellPrice: 9.0, costToMake: 5.4, defaultRebate: 1.5 },
-  Coffee: { sellPrice: 14.5, costToMake: 7.2, defaultRebate: 2.3 },
-  'Canned soda': { sellPrice: 6.0, costToMake: 2.8, defaultRebate: 1.1 },
-} as const;
-
-type WaterfallProductKey = keyof typeof WATERFALL_PRODUCTS;
 
 export const LandingPageView: React.FC<LandingPageViewProps> = ({
-  currentTheme,
   user,
   onNavigateTab,
+  onNavigateWhoItsFor,
+  onOpenAuthModal,
   onOpenPricingModal,
+  onOpenUploadModal,
   onOpenEnterpriseQuote,
   onStartCheckout,
 }) => {
+  const isAuthenticated = Boolean(user && user.uid !== 'guest-local');
   const trialEligible = canClaimFreeTrial(user);
   const isPaidActive = hasActivePaidSubscription(user);
 
-  // Interactive Conversion Tools state
-  const [demoMode, setDemoMode] = useState<'recovery_calc' | 'margin_audit' | 'reslotter'>('recovery_calc');
-
-  // Profit Recovery Calculator state
-  const [annualPromoRev, setAnnualPromoRev] = useState<number>(1500000);
-  const [annualPromoCount, setAnnualPromoCount] = useState<number>(28);
-  const [activeSkuCount, setActiveSkuCount] = useState<number>(18);
-
-  const estimatedLeakPct = Math.min(8.5, 2.4 + annualPromoCount * 0.08 + activeSkuCount * 0.05);
-  const estimatedMarginLeakageAud = Math.round(annualPromoRev * (estimatedLeakPct / 100));
-  const recoverableProfitAud = Math.round(estimatedMarginLeakageAud * 0.68);
-  const protectedMarginLiftPts = Number((estimatedLeakPct * 0.68).toFixed(1));
-
-  // Promotion Profit Checker state
-  const [auditDiscount, setAuditDiscount] = useState<number>(30);
-  const [auditScanRebate, setAuditScanRebate] = useState<number>(1.85);
-  const [auditRrp] = useState<number>(8.5);
-  const [auditCogs] = useState<number>(3.1);
-
-  const promoShelfPrice = auditRrp * (1 - auditDiscount / 100);
-  const retailExGst = promoShelfPrice / 1.1;
-  const retailerTargetCost = retailExGst * 0.68;
-  const netSupplierInvoice = Math.max(0, retailerTargetCost - auditScanRebate);
-  const supplierUnitProfit = netSupplierInvoice - auditCogs;
-  const supplierNetMarginPct =
-    netSupplierInvoice > 0 ? (supplierUnitProfit / netSupplierInvoice) * 100 : 0;
-  const isMarginHealthy = supplierNetMarginPct >= 25;
-
-  const billingCycle = 'monthly' as 'monthly' | 'annual';
+  const [activeAudienceId, setActiveAudienceId] = useState<AudienceId>('brands');
+  const [isAddOnsOpen, setIsAddOnsOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Mockup H Waterfall state
-  const [selectedWaterfallProduct, setSelectedWaterfallProduct] = useState<WaterfallProductKey>('Olive oil');
-  const [interactiveRebate, setInteractiveRebate] = useState<number>(1.5);
+  const activeAudience =
+    AUDIENCE_PROFILES.find((item) => item.id === activeAudienceId) || AUDIENCE_PROFILES[0];
 
-  const activeWaterfall = WATERFALL_PRODUCTS[selectedWaterfallProduct];
-  const basePrice = activeWaterfall.sellPrice;
-  const costToMake = activeWaterfall.costToMake;
-  const maxRebateForProduct = Number(Math.max(0.5, basePrice - costToMake - 0.2).toFixed(2));
-  const clampedRebate = Math.min(interactiveRebate, maxRebateForProduct);
-  const youKeep = Number(Math.max(0.2, basePrice - costToMake - clampedRebate).toFixed(2));
-
-  const cogsPct = (costToMake / basePrice) * 100;
-  const rebatePct = (clampedRebate / basePrice) * 100;
-  const keepPct = Math.max(0, 100 - cogsPct - rebatePct);
-
-  const handleSelectWaterfallProduct = (prod: WaterfallProductKey) => {
-    setSelectedWaterfallProduct(prod);
-    setInteractiveRebate(WATERFALL_PRODUCTS[prod].defaultRebate);
+  const handlePrimaryCta = () => {
+    if (isAuthenticated) {
+      onNavigateTab('dashboard');
+      return;
+    }
+    onOpenAuthModal();
   };
 
-  // Mockup G Interactive Quarter Grid ("Go on, plan a quarter")
-  const [activeWeeksByLine, setActiveWeeksByLine] = useState<Record<string, number[]>>(() =>
-    QUARTER_LINES.reduce<Record<string, number[]>>((acc, line) => {
-      acc[line.name] = [...line.initialWeeks];
-      return acc;
-    }, {})
-  );
-
-  const handleToggleWeek = (productName: string, weekNum: number) => {
-    setActiveWeeksByLine((prev) => {
-      const current = prev[productName] || [];
-      const exists = current.includes(weekNum);
-      const next = exists
-        ? current.filter((w) => w !== weekNum)
-        : [...current, weekNum].sort((a, b) => a - b);
-      return { ...prev, [productName]: next };
-    });
+  const scrollToSection = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-
-  // Dynamically compute Promotions count, Clashes count (< 2 empty weeks between promos), and colliding week sets
-  const quarterStats = useMemo(() => {
-    let totalPromos = 0;
-    let totalClashes = 0;
-    const clashingWeeksByLine: Record<string, Set<number>> = {};
-
-    QUARTER_LINES.forEach((line) => {
-      const sortedWeeks = [...(activeWeeksByLine[line.name] || [])].sort((a, b) => a - b);
-      totalPromos += sortedWeeks.length;
-      const clashes = new Set<number>();
-      for (let i = 1; i < sortedWeeks.length; i++) {
-        // Leaving at least 2 empty weeks between week A and week B requires weekB - weekA >= 3
-        if (sortedWeeks[i] - sortedWeeks[i - 1] <= 2) {
-          clashes.add(sortedWeeks[i]);
-          totalClashes += 1;
-        }
-      }
-      clashingWeeksByLine[line.name] = clashes;
-    });
-
-    return {
-      totalPromos,
-      totalClashes,
-      clashingWeeksByLine,
-    };
-  }, [activeWeeksByLine]);
 
   const triggerCheckoutOrPricing = (opts: {
     exportId: string;
@@ -233,893 +118,721 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
     }
   };
 
-  const FAQS = [
-    {
-      q: 'How is GST shown across RangeCraft plans and packages?',
-      a: 'Every price displayed across subscriptions, top-up packs, and one-off advisory packages is a single GST-inclusive AUD price (inc. GST) with no hidden add-ons at checkout.',
-    },
-    {
-      q: 'What does the 52-week auto-formulation engine do?',
-      a: 'Once you add your SKUs, RangeCraft formulates an optimal 52-week promotional calendar that respects your custom hiatus spacing rules, avoids intra-brand cannibalisation, and protects your target net margin floor.',
-    },
-    {
-      q: 'Are Custom Scheduling Rules configurable for our business?',
-      a: 'Yes. You can configure hiatus week gaps, discount depth ceilings, and category spacing thresholds inside Custom Rules. RangeCraft flags potential scheduling conflicts and margin risks automatically.',
-    },
-    {
-      q: 'How does billing work?',
-      a: 'Plans are billed monthly in Australian dollars through PayPal. There is no lock-in: cancel any time and keep access until the end of the period you paid for.',
-    },
-    {
-      q: 'Are Done-For-You Setup & Advisory packages separate from software plans?',
-      a: 'Yes. Range Setup ($299 inc. GST), Schedule & Rule Audits ($450 inc. GST), and JBP Pitch Reviews ($899 inc. GST) are optional one-off services you can book individually.',
-    },
-  ];
+  const handleAudienceKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = AUDIENCE_PROFILES.length;
+    let nextIndex = index;
+
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % total;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + total) % total;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = total - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    setActiveAudienceId(AUDIENCE_PROFILES[nextIndex].id);
+    tabButtonRefs.current[nextIndex]?.focus();
+  };
+
+  const openAudienceGuide = (audienceId: AudienceId) => {
+    if (onNavigateWhoItsFor) {
+      onNavigateWhoItsFor(audienceId);
+      return;
+    }
+    onNavigateTab('who-its-for');
+    setTimeout(() => {
+      document.getElementById(audienceId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+  };
 
   return (
-    <div className="min-h-screen w-full transition-colors duration-200 pb-20 md:pb-0 bg-[var(--rc-canvas)] text-[var(--rc-ink-primary)]">
-      {/* ===================================================================== */}
-      {/* 1. HERO SECTION: Mockup G ("Go on, plan a quarter")                    */}
-      {/* ===================================================================== */}
-      <section className="pt-6 sm:pt-10 pb-14 sm:pb-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-10 sm:space-y-12">
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-          <h1
-            className="font-display text-4xl sm:text-5xl lg:text-[4rem] font-extrabold tracking-tight leading-[1.05] text-[var(--rc-ink-primary)]"
-            style={{ textWrap: 'balance' }}
-          >
-            Go on, plan a quarter
-          </h1>
-          <p className="text-sm sm:text-base font-medium max-w-xl mx-auto text-[var(--rc-ink-muted)]">
-            Tap a week to add or remove a promotion. Leave at least 2 weeks between them.
+    <div className="rc-public-page w-full min-h-screen transition-colors duration-200">
+      {/* 1. HERO */}
+      <section className="pt-8 sm:pt-12 lg:pt-16 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <p className="text-sm sm:text-[15px] font-extrabold text-[var(--rc-accent-primary)] leading-snug">
+              Promotion planning for brands, wholesalers, online sellers, promo planners, marketers &amp; account managers
+            </p>
+
+            <h1 className="rc-public-hero-title text-[var(--rc-ink-primary)]">
+              Your whole year of sales, planned on one page.
+            </h1>
+
+            <p className="rc-public-lead text-[var(--rc-ink-muted)] max-w-xl">
+              Work out what each sale costs you, line up every promotion week by week, and send one clear plan to your buyers and your team.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <button
+                id="landing-hero-primary-cta"
+                type="button"
+                onClick={handlePrimaryCta}
+                className="rc-btn-pill rc-btn-primary-lg bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white"
+              >
+                <span>{isAuthenticated ? 'Open app' : 'Start free'}</span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => scrollToSection('planner')}
+                className="rc-btn-pill rc-btn-primary-lg bg-[var(--rc-surface)] border-2 border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)]"
+              >
+                Try the live demo
+              </button>
+            </div>
+
+            <ul
+              aria-label="Key capabilities"
+              className="flex flex-wrap gap-2 pt-1"
+            >
+              {HERO_CAPABILITIES.map((chip) => (
+                <li
+                  key={chip}
+                  className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[var(--rc-surface)] border border-[var(--rc-border)] text-sm font-bold text-[var(--rc-ink-primary)]"
+                >
+                  {chip}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-6">
+            <TestSkuFreeCalculator
+              isAuthenticated={isAuthenticated}
+              onStartFree={handlePrimaryCta}
+              onImportCsv={onOpenUploadModal}
+            />
+          </div>
+        </div>
+
+        {/* Honest credibility line */}
+        <div className="mt-10 sm:mt-14 pt-6 border-t border-[var(--rc-border)]">
+          <p className="text-center text-sm sm:text-base font-bold text-[var(--rc-ink-muted)] max-w-3xl mx-auto">
+            {CREDIBILITY_LINE}
+          </p>
+        </div>
+      </section>
+
+      {/* 2. INTERACTIVE DEMO PLANNER (#planner) */}
+      <section
+        id="planner"
+        className="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8"
+      >
+        <div className="max-w-3xl space-y-3">
+          <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+            Tap weeks to plan a sale
+          </h2>
+          <p className="rc-public-lead text-[var(--rc-ink-muted)]">
+            A live, functional slice of the planner loaded with <strong>Sample Data</strong>. Tap any week to schedule or remove a sale, watch blended margin and gap clashes update live, or hit Auto-fix spacing.
           </p>
         </div>
 
-        {/* Big White Rounded Interactive Grid Card (Mockup G exact geometry) */}
-        <div className="bg-[var(--rc-surface)] rounded-[2rem] border border-[var(--rc-border)] shadow-[0_24px_60px_-24px_rgba(30,19,72,0.14)] p-5 sm:p-8 space-y-6">
-          {/* Dynamic Status Counters */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 sm:gap-4">
-            <div className="sm:col-span-1 bg-[var(--rc-accent-primary)] text-white rounded-2xl p-5 flex flex-col justify-between">
-              <span className="text-xs font-semibold text-white/80">Promotions</span>
-              <span className="font-display text-3xl sm:text-4xl font-extrabold mt-2 tabular-nums">
-                {quarterStats.totalPromos}
-              </span>
-            </div>
+        <DemoPlannerWidget
+          onStartFree={handlePrimaryCta}
+          primaryCtaLabel={isAuthenticated ? 'Open my promo calendar' : 'Build my free promo plan'}
+        />
+      </section>
 
-            <div className="sm:col-span-1 bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)] rounded-2xl p-5 flex flex-col justify-between">
-              <span className="text-xs font-semibold opacity-85">Clashes</span>
-              <span className="font-display text-3xl sm:text-4xl font-extrabold mt-2 tabular-nums">
-                {quarterStats.totalClashes}
-              </span>
-            </div>
+      {/* 3. HOW IT WORKS (#steps) */}
+      <section
+        id="steps"
+        className="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[var(--rc-surface)] border-y border-[var(--rc-border)]"
+      >
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-8">
+            <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+              Three steps. That&apos;s it.
+            </h2>
 
-            <div
-              className={`sm:col-span-2 rounded-2xl p-5 flex items-center transition-colors ${
-                quarterStats.totalClashes > 0
-                  ? 'bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)]'
-                  : 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
-              }`}
-            >
-              <span className="font-display text-sm sm:text-base font-bold leading-snug">
-                {quarterStats.totalClashes > 0
-                  ? 'Too close. Move the red ones.'
-                  : 'Clean spacing. Every run has 2+ weeks clear.'}
-              </span>
-            </div>
-          </div>
-
-          {/* 13-Week Interactive Matrix */}
-          <div className="overflow-x-auto pt-1">
-            <div className="min-w-[660px] space-y-3">
-              {QUARTER_LINES.map((line) => {
-                const activeSet = new Set(activeWeeksByLine[line.name] || []);
-                const clashingSet = quarterStats.clashingWeeksByLine[line.name] || new Set<number>();
-
-                return (
-                  <div key={line.name} className="grid grid-cols-14 items-center gap-2">
-                    <div className="col-span-2 text-xs sm:text-sm font-bold truncate text-[var(--rc-ink-primary)] pr-2">
-                      {line.name}
-                    </div>
-                    <div className="col-span-12 grid grid-cols-13 gap-1.5 sm:gap-2">
-                      {Array.from({ length: 13 }, (_, idx) => idx + 1).map((weekNum) => {
-                        const isActive = activeSet.has(weekNum);
-                        const isClash = clashingSet.has(weekNum);
-
-                        let cellStyle =
-                          'bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] hover:bg-[var(--rc-border-subtle)]';
-                        let label = String(weekNum);
-
-                        if (isClash) {
-                          cellStyle = 'bg-[#EF4444] text-white font-extrabold shadow-xs';
-                          label = '!';
-                        } else if (isActive) {
-                          cellStyle = `${line.activeTileClass} font-bold`;
-                          label = '%';
-                        }
-
-                        return (
-                          <button
-                            key={weekNum}
-                            type="button"
-                            onClick={() => handleToggleWeek(line.name, weekNum)}
-                            className={`h-10 sm:h-11 rounded-xl text-xs font-bold tabular-nums flex items-center justify-center transition-colors cursor-pointer ${cellStyle}`}
-                            title={`Week ${weekNum} (${line.name}): Tap to toggle promotion`}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
+            <ol className="space-y-6">
+              {THREE_STEPS.map((step) => (
+                <li key={step.number} className="flex items-start gap-4">
+                  <span
+                    aria-hidden="true"
+                    className={`w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-display text-xl font-semibold ${step.badgeClass}`}
+                  >
+                    {step.number}
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--rc-ink-primary)] leading-snug">
+                      {step.title}
+                    </h3>
+                    <p className="text-[var(--rc-ink-muted)] leading-relaxed">
+                      {step.description}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
 
-        {/* Centered Pill CTA */}
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              if (isPaidActive) {
-                onNavigateTab('calendar');
-              } else {
-                triggerCheckoutOrPricing({
-                  exportId: 'pro_planner',
-                  itemName: 'Growth Plan',
-                  priceAud: 149,
-                  planType: 'pro_subscription',
-                  billingCycle,
-                  excludesGst: false,
-                });
-              }
-            }}
-            className="px-8 py-3.5 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-sm shadow-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
-          >
-            <span>Plan all 52 weeks</span>
-          </button>
-        </div>
-
-        {/* Grocery Brand Split Card Row (Mockup G) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch pt-2">
-          <div className="lg:col-span-6 rounded-[2rem] overflow-hidden border border-[var(--rc-border)] bg-[var(--rc-surface)] min-h-[260px]">
-            <img
-              src={supermarketProduceImg}
-              alt="FMCG food and beverage product range"
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
+          <div className="lg:col-span-6">
+            <PublicPhotoFrame
+              src={PUBLIC_PHOTOS.buyerMeeting.src}
+              alt={PUBLIC_PHOTOS.buyerMeeting.alt}
+              aspectClass="aspect-[4/3]"
             />
           </div>
-
-          <div className="lg:col-span-6 rounded-[2rem] bg-[var(--rc-band-pink)] text-[var(--rc-band-pink-ink)] p-8 sm:p-11 flex flex-col justify-center space-y-4">
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              For food and grocery brands
-            </h2>
-            <p className="text-sm sm:text-base font-medium leading-relaxed opacity-90">
-              RangeCraft keeps your promotion calendar and margins together, then exports them for your supermarket buyer.
-            </p>
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigateTab('catalog')}
-                className="px-6 py-3 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-xs inline-flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                <span>Explore Range Workspace</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* ===================================================================== */}
-      {/* 2. LIME WATERFALL BAND: Mockup H ("See where every dollar goes")      */}
-      {/* ===================================================================== */}
+      {/* 4. SOLUTIONS (#solutions) */}
       <section
-        id="how-it-works"
-        className="w-full bg-[var(--rc-band-lime)] text-[var(--rc-band-lime-ink)] pt-16 sm:pt-20 pb-0"
+        id="solutions"
+        className="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10"
       >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 pb-16 sm:pb-20">
-          <div className="max-w-3xl space-y-5">
-            <h2
-              className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08]"
-              style={{ textWrap: 'balance' }}
-            >
-              See where every dollar of a promotion goes
-            </h2>
+        <div className="max-w-2xl space-y-3">
+          <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+            Everything for one plan, in one place
+          </h2>
+        </div>
 
-            <div className="flex flex-wrap gap-2.5">
-              {(Object.keys(WATERFALL_PRODUCTS) as WaterfallProductKey[]).map((prod) => {
-                const isSelected = selectedWaterfallProduct === prod;
-                return (
-                  <button
-                    key={prod}
-                    type="button"
-                    onClick={() => handleSelectWaterfallProduct(prod)}
-                    className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                      isSelected
-                        ? 'bg-[#1C1F17] text-white dark:bg-[#ECF7A8] dark:text-[#1C1F17]'
-                        : 'border border-[var(--rc-band-lime-ink)]/40 text-[var(--rc-band-lime-ink)] hover:bg-black/5'
-                    }`}
-                  >
-                    {prod}
-                  </button>
-                );
-              })}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
+          <article className="lg:col-span-2 rounded-[26px] bg-[var(--rc-tile-lavender)] text-[var(--rc-tile-lavender-ink)] p-7 sm:p-8 flex flex-col justify-between gap-4 border border-[var(--rc-border)]">
+            <h3 className="font-display text-2xl font-semibold leading-snug">
+              Promotion calendar
+            </h3>
+            <p className="leading-relaxed opacity-90">
+              A 52-week view of every sale. Add, move or remove weeks, and set your own spacing rules.
+            </p>
+          </article>
+
+          <article className="lg:col-span-2 rounded-[26px] bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] p-7 sm:p-8 flex flex-col justify-between gap-4">
+            <h3 className="font-display text-2xl font-semibold leading-snug">
+              Margin per unit
+            </h3>
+            <p className="leading-relaxed opacity-95">
+              See the shelf price, cost, rebate and what you keep for each product. Optional freight and fixed fees default to $0 unless entered; estimates exclude unlisted commissions or overhead.
+            </p>
+          </article>
+
+          <article className="lg:col-span-2 rounded-[26px] bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] p-7 sm:p-8 flex flex-col justify-between gap-4">
+            <h3 className="font-display text-2xl font-semibold leading-snug">
+              Buyer-ready exports
+            </h3>
+            <p className="leading-relaxed opacity-95">
+              Download the plan as a PDF or an Excel file to take into a buyer review.
+            </p>
+          </article>
+
+          <article className="lg:col-span-3 rounded-[26px] bg-[var(--rc-band-pink)] text-[var(--rc-band-pink-ink)] p-7 sm:p-8 flex flex-col justify-between gap-4">
+            <h3 className="font-display text-2xl font-semibold leading-snug">
+              Shared with your team
+            </h3>
+            <p className="leading-relaxed opacity-95 max-w-xl">
+              Give your team one set of dates to work from, rather than several versions of the same plan.
+            </p>
+          </article>
+
+          <article className="md:col-span-2 lg:col-span-3 rounded-[26px] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] p-7 sm:p-8 flex flex-col justify-between gap-4 border-2 border-dashed border-[var(--rc-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-display text-2xl font-semibold leading-snug">
+                Sell sheets and order forms
+              </h3>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[var(--rc-canvas)] border border-[var(--rc-border)] text-xs font-extrabold text-[var(--rc-ink-muted)] uppercase tracking-[0.06em]">
+                Coming soon
+              </span>
             </div>
-          </div>
+            <p className="text-[var(--rc-ink-muted)] leading-relaxed max-w-xl">
+              Drafts for new or seasonal products. Planned, not yet live.
+            </p>
+          </article>
+        </div>
+      </section>
 
-          {/* White Waterfall Card (Mockup H exact layout) */}
-          <div className="bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] rounded-[2rem] p-6 sm:p-9 shadow-sm space-y-7">
-            <h3 className="font-display text-lg sm:text-xl font-bold tabular-nums">
-              {selectedWaterfallProduct}: you sell it to the retailer for ${basePrice.toFixed(2)}
+      {/* 5. WHO IT'S FOR TABS (#who) */}
+      <section
+        id="who"
+        className="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8"
+      >
+        <div className="max-w-2xl">
+          <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+            Pick the one that sounds like you
+          </h2>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Who RangeCraft is for"
+          className="flex flex-wrap gap-2.5"
+        >
+          {AUDIENCE_PROFILES.map((profile, idx) => {
+            const isSelected = profile.id === activeAudience.id;
+            return (
+              <button
+                key={profile.id}
+                ref={(el) => {
+                  tabButtonRefs.current[idx] = el;
+                }}
+                id={`who-tab-${profile.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`who-panel-${profile.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setActiveAudienceId(profile.id)}
+                onKeyDown={(e) => handleAudienceKeyDown(e, idx)}
+                className={`min-h-[48px] px-5 rounded-full text-base font-extrabold transition-colors cursor-pointer whitespace-nowrap border ${
+                  isSelected
+                    ? 'bg-[var(--rc-accent-primary)] text-white border-[var(--rc-accent-primary)]'
+                    : 'bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] border-[var(--rc-border)] hover:bg-[var(--rc-tile-lavender)]'
+                }`}
+              >
+                {profile.tabLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          id={`who-panel-${activeAudience.id}`}
+          role="tabpanel"
+          aria-labelledby={`who-tab-${activeAudience.id}`}
+          className="rounded-[28px] bg-[var(--rc-surface)] border border-[var(--rc-border)] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
+        >
+          <div className="lg:col-span-6 space-y-5">
+            <span className={`inline-flex items-center px-3.5 py-1 rounded-full text-sm font-extrabold ${activeAudience.badgeClass}`}>
+              {activeAudience.eyebrow}
+            </span>
+
+            <h3 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--rc-ink-primary)] leading-tight">
+              {activeAudience.heading}
             </h3>
 
-            {/* Proportional 3-Segment Horizontal Stacked Bar */}
-            <div className="h-14 w-full rounded-2xl overflow-hidden flex bg-[var(--rc-surface-subtle)]">
-              <div
-                style={{ width: `${cogsPct}%` }}
-                className="h-full bg-[var(--rc-bar-cogs)] transition-all duration-150"
-                title={`Cost to make: $${costToMake.toFixed(2)}`}
-              />
-              <div
-                style={{ width: `${rebatePct}%` }}
-                className="h-full bg-[var(--rc-bar-rebate)] transition-all duration-150"
-                title={`Scan rebate: $${clampedRebate.toFixed(2)}`}
-              />
-              <div
-                style={{ width: `${keepPct}%` }}
-                className="h-full bg-[var(--rc-bar-net)] transition-all duration-150"
-                title={`You keep: $${youKeep.toFixed(2)}`}
-              />
-            </div>
-
-            {/* 3 Color-Coded Breakdown Columns */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
-              <div>
-                <div className="h-1 w-full rounded-full bg-[var(--rc-bar-cogs)] mb-2.5" />
-                <span className="text-xs font-medium text-[var(--rc-ink-muted)] block">Cost to make</span>
-                <span className="font-display text-2xl sm:text-3xl font-extrabold mt-0.5 block tabular-nums">
-                  ${costToMake.toFixed(2)}
-                </span>
-              </div>
-
-              <div>
-                <div className="h-1 w-full rounded-full bg-[var(--rc-bar-rebate)] mb-2.5" />
-                <span className="text-xs font-medium text-[var(--rc-ink-muted)] block">Scan rebate</span>
-                <span className="font-display text-2xl sm:text-3xl font-extrabold mt-0.5 block tabular-nums">
-                  ${clampedRebate.toFixed(2)}
-                </span>
-              </div>
-
-              <div>
-                <div className="h-1 w-full rounded-full bg-[var(--rc-bar-net)] mb-2.5" />
-                <span className="text-xs font-medium text-[var(--rc-ink-muted)] block">You keep</span>
-                <span className="font-display text-2xl sm:text-3xl font-extrabold mt-0.5 block tabular-nums">
-                  ${youKeep.toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Slider Control */}
-            <div className="space-y-2.5 pt-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span>Slide to change the rebate</span>
-                <span className="font-mono text-[var(--rc-bar-rebate)] tabular-nums">
-                  A${clampedRebate.toFixed(2)} / unit
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0.5}
-                max={maxRebateForProduct}
-                step={0.1}
-                value={clampedRebate}
-                onChange={(e) => setInteractiveRebate(Number(e.target.value))}
-                className="w-full rc-slider cursor-pointer"
-              />
-              <p className="text-[11px] text-[var(--rc-ink-dim)] pt-1">
-                Example figures per unit. Leaves out freight and fixed fees.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Full-Bleed Product Photography Strip (Mockup H) */}
-        <div className="w-full h-56 sm:h-72 overflow-hidden bg-[var(--rc-surface-subtle)]">
-          <img
-            src={heroRetailShowcaseImg}
-            alt="Retail shelf range and grocery buyer presentation"
-            className="w-full h-full object-cover"
-            referrerPolicy="no-referrer"
-          />
-        </div>
-      </section>
-
-      {/* ===================================================================== */}
-      {/* 3. LINE UP THE WHOLE YEAR SPLIT SECTION (Mockup H)                    */}
-      {/* ===================================================================== */}
-      <section className="w-full bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] py-16 sm:py-20 border-b border-[var(--rc-border-subtle)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-4">
-            <h2
-              className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight"
-              style={{ textWrap: 'balance' }}
-            >
-              Then line up the whole year
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--rc-ink-muted)] leading-relaxed max-w-md">
-              Put each promotion on a 52-week calendar, catch clashes, and export a PDF or Excel pack for your buyer.
+            <p className="text-[var(--rc-ink-muted)] leading-relaxed">
+              {activeAudience.summary}
             </p>
+
+            <ul className="space-y-3 pt-1">
+              {activeAudience.homeBullets.map((bullet) => (
+                <li key={bullet} className="flex items-start gap-3 text-[var(--rc-ink-primary)]">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 rounded-full bg-[#9df0d3] text-[#0f3b2e] flex items-center justify-center shrink-0 mt-0.5"
+                  >
+                    <Check className="w-4 h-4 stroke-[2.75]" />
+                  </span>
+                  <span className="leading-snug">{bullet}</span>
+                </li>
+              ))}
+            </ul>
+
             <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigateTab(user ? 'calendar' : 'catalog')}
-                className="px-7 py-3 rounded-full bg-[#1C1F17] hover:bg-black dark:bg-[var(--rc-accent-primary)] dark:hover:bg-[var(--rc-accent-primary-hover)] text-white font-bold text-sm transition-colors cursor-pointer"
+              <a
+                href={`/who-its-for#${activeAudience.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openAudienceGuide(activeAudience.id);
+                }}
+                className="rc-btn-pill bg-[var(--rc-canvas)] border border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)]"
               >
-                Start free
-              </button>
+                <span>Read the full guide</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-3xl overflow-hidden border border-[var(--rc-border)] shadow-sm">
-              <img
-                src={buyerMeetingImg}
-                alt="Category buyer reviewing promotional calendar and margin pack"
-                className="w-full h-64 sm:h-72 object-cover"
-                referrerPolicy="no-referrer"
-              />
-            </div>
+            <AudienceMedia kind={activeAudience.id} />
           </div>
         </div>
       </section>
 
-      {/* ===================================================================== */}
-      {/* 4. PASTEL PRICING CARDS SECTION (Mockups G + H)                       */}
-      {/* ===================================================================== */}
-      <section id="pricing-section" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2.5">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--rc-accent-primary)]">
-            Simple, transparent pricing
-          </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--rc-ink-primary)]">
-            Plans built for every stage of growth
-          </h2>
-        </div>
-
-        {/* 4 Core Tiers (Mockup G pastel tiles + Mockup H highlighted Growth card) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-          {/* Free */}
-          <div className="rounded-3xl bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] p-7 flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold block opacity-85">Free</span>
-              <div className="font-display text-4xl font-extrabold mt-2 tabular-nums">$0</div>
-              <p className="text-xs font-semibold mt-1 opacity-90">1 product</p>
-              <p className="text-xs mt-4 opacity-85 leading-relaxed">
-                Explore core calendar preview and single SKU promotional scheduling.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('catalog')}
-              className="mt-6 w-full py-3 rounded-full bg-[var(--rc-tile-mint-ink)] text-white dark:bg-white dark:text-[#0B3D27] font-bold text-xs cursor-pointer transition-opacity hover:opacity-90"
-            >
-              Get Started Free
-            </button>
+      {/* 6. PRICING (#pricing) */}
+      <section
+        id="pricing"
+        className="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[var(--rc-surface)] border-y border-[var(--rc-border)]"
+      >
+        <div className="max-w-7xl mx-auto space-y-10">
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <p className="text-sm sm:text-base font-bold text-[var(--rc-accent-primary)]">
+              {CREDIBILITY_LINE}
+            </p>
+            <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+              Start free. Pay when you need the full year.
+            </h2>
+            <p className="rc-public-lead text-[var(--rc-ink-muted)] font-bold">
+              Prices in AUD (inc. GST). Billed monthly. Cancel any time.
+            </p>
           </div>
 
-          {/* Starter */}
-          <div className="rounded-3xl bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] p-7 flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold block opacity-85">Starter</span>
-              <div className="font-display text-4xl font-extrabold mt-2 tabular-nums">$59</div>
-              <p className="text-xs font-semibold mt-1 opacity-90">A month, 150 products</p>
-              <p className="text-xs mt-4 opacity-85 leading-relaxed">
-                Full 52-week promotional calendar and custom hiatus spacing rules.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                triggerCheckoutOrPricing({
-                  exportId: 'starter_plan',
-                  itemName: 'Starter Plan',
-                  priceAud: 59,
-                  planType: 'starter_subscription',
-                  billingCycle,
-                })
-              }
-              className="mt-6 w-full py-3 rounded-full bg-[var(--rc-tile-yellow-ink)] text-white dark:bg-white dark:text-[#4A3408] font-bold text-xs cursor-pointer transition-opacity hover:opacity-90"
-            >
-              Choose Starter
-            </button>
-          </div>
-
-          {/* Growth (Dark Indigo Focal Card matching Mockup H) */}
-          <div className="rounded-3xl bg-[var(--rc-accent-primary)] text-white p-7 flex flex-col justify-between shadow-md">
-            <div>
-              <span className="text-xs font-bold block text-white/80">Growth</span>
-              <div className="font-display text-4xl font-extrabold mt-2 tabular-nums">$149</div>
-              <p className="text-xs font-semibold mt-1 text-white/85">A month, 1,000 products</p>
-              <p className="text-xs mt-4 text-white/80 leading-relaxed">
-                Unlimited scenario formulation, scan rebate audits, and buyer JBP export decks.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                triggerCheckoutOrPricing({
-                  exportId: 'pro_planner',
-                  itemName: 'Growth Plan',
-                  priceAud: 149,
-                  planType: 'pro_subscription',
-                  billingCycle,
-                })
-              }
-              className="mt-6 w-full py-3 rounded-full bg-white text-[#1E1348] hover:bg-[#F4EEFF] font-bold text-xs cursor-pointer transition-colors"
-            >
-              Choose Growth
-            </button>
-          </div>
-
-          {/* Enterprise */}
-          <div className="rounded-3xl bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] border border-[var(--rc-border)] p-7 flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold block text-[var(--rc-ink-muted)]">Enterprise</span>
-              <div className="font-display text-4xl font-extrabold mt-2">Ask</div>
-              <p className="text-xs font-semibold mt-1 text-[var(--rc-ink-muted)]">5,000 products</p>
-              <p className="text-xs mt-4 text-[var(--rc-ink-muted)] leading-relaxed">
-                Custom retail channel ERP integrations, dedicated account manager, and multi-tenant governance.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenEnterpriseQuote) onOpenEnterpriseQuote();
-                else onOpenPricingModal();
-              }}
-              className="mt-6 w-full py-3 rounded-full bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] border border-[var(--rc-border)] text-[var(--rc-ink-primary)] font-bold text-xs cursor-pointer transition-colors"
-            >
-              Contact Enterprise
-            </button>
-          </div>
-        </div>
-
-        <div className="text-center text-xs font-medium text-[var(--rc-ink-muted)]">
-          All prices include GST. Billed monthly via PayPal.
-        </div>
-
-        {/* Preserved Scenario Credits & Done-For-You Services Strip */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4">
-          <div className="lg:col-span-5 rounded-3xl bg-[var(--rc-surface)] border border-[var(--rc-border)] p-6 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--rc-accent-primary)]">
-                  Scenario Top-Up Pack
-                </span>
-                <span className="font-display text-xl font-extrabold tabular-nums">
-                  ${AI_TOPUP_PACK.priceAud} inc. GST
-                </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+            {/* Free */}
+            <div className="rounded-[26px] bg-[var(--rc-canvas)] border border-[var(--rc-border)] p-7 flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <p className="text-sm font-extrabold uppercase tracking-[0.06em] text-[var(--rc-ink-muted)]">
+                  Free
+                </p>
+                <div className="font-display text-4xl sm:text-5xl font-semibold tabular-nums text-[var(--rc-ink-primary)]">
+                  $0
+                </div>
+                <p className="text-sm font-bold text-[var(--rc-ink-muted)]">
+                  AUD · no card needed
+                </p>
+                <p className="pt-2 text-base text-[var(--rc-ink-primary)] leading-relaxed">
+                  One product, with a preview of the 52-week calendar.
+                </p>
               </div>
-              <h3 className="font-display text-lg font-bold text-[var(--rc-ink-primary)]">
-                {AI_TOPUP_PACK.name}
-              </h3>
-              <p className="text-xs text-[var(--rc-ink-muted)] leading-relaxed">
-                {AI_TOPUP_PACK.description}
-              </p>
+              <button
+                type="button"
+                onClick={() => (isAuthenticated ? onNavigateTab('catalog') : onOpenAuthModal())}
+                className="rc-btn-pill w-full bg-[var(--rc-surface)] border-2 border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)]"
+              >
+                {isAuthenticated ? 'Open app' : 'Start free'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                triggerCheckoutOrPricing({
-                  exportId: AI_TOPUP_PACK.id,
-                  itemName: AI_TOPUP_PACK.name,
-                  priceAud: AI_TOPUP_PACK.priceAud,
-                  planType: 'ai_topup',
-                })
-              }
-              className="w-full py-2.5 px-5 rounded-full bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] border border-[var(--rc-border)] text-[var(--rc-ink-primary)] font-bold text-xs inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
-              <span>Add +50 Scenario Credits</span>
-            </button>
-          </div>
 
-          <div className="lg:col-span-7 rounded-3xl bg-[var(--rc-surface)] border border-[var(--rc-border)] p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--rc-accent-primary)]">
-                  Done-For-You Services
-                </span>
-                <h3 className="font-display text-lg font-bold text-[var(--rc-ink-primary)]">
-                  Commercial Range &amp; JBP Advisory Packages
-                </h3>
+            {/* Starter */}
+            <div className="rounded-[26px] bg-[var(--rc-canvas)] border border-[var(--rc-border)] p-7 flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <p className="text-sm font-extrabold uppercase tracking-[0.06em] text-[var(--rc-ink-muted)]">
+                  Starter
+                </p>
+                <div className="font-display text-4xl sm:text-5xl font-semibold tabular-nums text-[var(--rc-ink-primary)]">
+                  $59
+                </div>
+                <p className="text-sm font-bold text-[var(--rc-ink-muted)]">
+                  AUD / month · inc. GST
+                </p>
+                <p className="pt-2 text-base text-[var(--rc-ink-primary)] leading-relaxed">
+                  Up to 150 products, with the full calendar and margin view.
+                </p>
               </div>
-              <ShieldCheck className="w-5 h-5 text-[var(--rc-bar-net)] shrink-0" />
+              <button
+                type="button"
+                onClick={() =>
+                  triggerCheckoutOrPricing({
+                    exportId: 'starter_plan',
+                    itemName: 'Starter Plan',
+                    priceAud: 59,
+                    planType: 'starter_subscription',
+                    billingCycle: 'monthly',
+                  })
+                }
+                className="rc-btn-pill w-full bg-[var(--rc-surface)] border-2 border-[var(--rc-accent-primary)] text-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary)] hover:text-white"
+              >
+                Choose Starter
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {ONE_OFF_SERVICES.map((svc) => (
-                <div
-                  key={svc.id}
-                  className="p-4 rounded-2xl bg-[var(--rc-surface-subtle)] border border-[var(--rc-border-subtle)] flex flex-col justify-between gap-3"
+            {/* Growth (Highlighted) */}
+            <div className="rc-dark-surface rounded-[26px] bg-[#3b1d8f] text-white border-2 border-[#3b1d8f] p-7 flex flex-col justify-between gap-6 shadow-[0_20px_50px_-28px_rgba(59,29,143,0.55)]">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-extrabold uppercase tracking-[0.06em] text-[#ffe58a]">
+                    Growth
+                  </p>
+                  <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-white">
+                    Most popular
+                  </span>
+                </div>
+                <div className="font-display text-4xl sm:text-5xl font-semibold tabular-nums">
+                  $149
+                </div>
+                <p className="text-sm font-bold text-[#d9ccff]">
+                  AUD / month · inc. GST
+                </p>
+                <p className="pt-2 text-base text-white/95 leading-relaxed">
+                  Up to 1,000 products, with a 14-day trial and no card needed.
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerCheckoutOrPricing({
+                      exportId: 'pro_planner',
+                      itemName: 'Growth Plan',
+                      priceAud: 149,
+                      planType: 'pro_subscription',
+                      billingCycle: 'monthly',
+                    })
+                  }
+                  className="rc-btn-pill w-full bg-white text-[#1d1440] hover:bg-[#efe9ff]"
                 >
-                  <div>
-                    <div className="font-display text-lg font-extrabold tabular-nums text-[var(--rc-ink-primary)]">
-                      ${svc.priceAud}
-                      <span className="text-[11px] font-medium text-[var(--rc-ink-dim)] ml-1">inc. GST</span>
-                    </div>
-                    <div className="text-xs font-bold text-[var(--rc-ink-primary)] mt-1 leading-snug">
-                      {svc.title}
-                    </div>
+                  {isPaidActive ? 'Manage Growth' : 'Choose Growth'}
+                </button>
+                {trialEligible && !isPaidActive && (
+                  <button
+                    type="button"
+                    onClick={() => (isAuthenticated ? onOpenPricingModal() : onOpenAuthModal())}
+                    className="w-full min-h-[40px] text-sm font-bold text-[#ffe58a] hover:text-white underline underline-offset-4 cursor-pointer rounded-lg"
+                  >
+                    Start 14-day trial (no card)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Enterprise */}
+            <div className="rounded-[26px] bg-[var(--rc-canvas)] border border-[var(--rc-border)] p-7 flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <p className="text-sm font-extrabold uppercase tracking-[0.06em] text-[var(--rc-ink-muted)]">
+                  Enterprise
+                </p>
+                <div className="font-display text-4xl sm:text-5xl font-semibold text-[var(--rc-ink-primary)]">
+                  Ask us
+                </div>
+                <p className="text-sm font-bold text-[var(--rc-ink-muted)]">
+                  Custom AUD quote · inc. GST
+                </p>
+                <p className="pt-2 text-base text-[var(--rc-ink-primary)] leading-relaxed">
+                  Up to 5,000 products, for larger ranges and wholesalers.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenEnterpriseQuote) onOpenEnterpriseQuote();
+                  else onOpenPricingModal();
+                }}
+                className="rc-btn-pill w-full bg-[var(--rc-surface)] border-2 border-[var(--rc-border)] hover:border-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)]"
+              >
+                Ask us
+              </button>
+            </div>
+          </div>
+
+          {/* Honest Illustrative Payback Example */}
+          <div className="rounded-[24px] border border-[var(--rc-border)] bg-[var(--rc-canvas)] p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-3xl">
+              <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-[var(--rc-accent-primary)]">
+                Illustrative example · not a guarantee
+              </p>
+              <h3 className="font-display text-xl font-semibold text-[var(--rc-ink-primary)]">
+                What does Starter cost compared to a small weekly margin?
+              </h3>
+              <p className="text-sm sm:text-base text-[var(--rc-ink-muted)] leading-relaxed">
+                Say your business brings in around <strong>$300 a week</strong> (~$1,300/month). Starter at <strong>$59/month inc. GST</strong> works out to under <strong>$14/week</strong> — less than 5% of that weekly revenue. Catching even one discount that would have lost money, or saving a couple of hours fixing spreadsheets, can help offset the subscription cost. Actual results always depend on your products, margins and buyers.
+              </p>
+            </div>
+            <div className="shrink-0 rounded-[20px] bg-[var(--rc-surface)] border border-[var(--rc-border)] px-5 py-4 text-center">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--rc-ink-muted)]">
+                Starter Plan
+              </div>
+              <div className="font-display text-3xl font-semibold text-[var(--rc-accent-primary)] tabular-nums">
+                &lt;$14
+              </div>
+              <div className="text-xs font-bold text-[var(--rc-ink-muted)]">
+                per week ($59/mo inc. GST)
+              </div>
+            </div>
+          </div>
+
+          {/* Collapsed-by-default Optional Add-Ons & Setup Services */}
+          <div className="rounded-[24px] border border-[var(--rc-border)] bg-[var(--rc-canvas)] overflow-hidden">
+            <button
+              type="button"
+              id="pricing-addons-toggle"
+              aria-expanded={isAddOnsOpen}
+              aria-controls="pricing-addons-panel"
+              onClick={() => setIsAddOnsOpen((prev) => !prev)}
+              className="w-full px-6 sm:px-8 py-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[var(--rc-tile-lavender)]/45 transition-colors"
+            >
+              <div className="space-y-0.5">
+                <span className="font-display text-xl font-semibold text-[var(--rc-ink-primary)] block">
+                  Need a hand setting up?
+                </span>
+                <span className="text-sm sm:text-base text-[var(--rc-ink-muted)] block">
+                  Optional one-off setup services and extra AI scenario credits (AUD inc. GST).
+                </span>
+              </div>
+              <ChevronDown
+                aria-hidden="true"
+                className={`w-6 h-6 text-[var(--rc-accent-primary)] shrink-0 transition-transform duration-200 ${
+                  isAddOnsOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isAddOnsOpen && (
+              <div
+                id="pricing-addons-panel"
+                role="region"
+                aria-labelledby="pricing-addons-toggle"
+                className="px-6 sm:px-8 pb-8 pt-4 border-t border-[var(--rc-border)] space-y-6"
+              >
+                {/* AI Top-Up Pack */}
+                <div className="rounded-[22px] border border-[var(--rc-border)] bg-[var(--rc-surface)] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1 max-w-2xl">
+                    <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-[var(--rc-accent-primary)]">
+                      Optional AI credits · One-off
+                    </p>
+                    <h3 className="font-display text-xl font-semibold text-[var(--rc-ink-primary)]">
+                      {AI_TOPUP_PACK.name} — A${AI_TOPUP_PACK.priceAud} inc. GST
+                    </h3>
+                    <p className="text-sm sm:text-base text-[var(--rc-ink-muted)]">
+                      {AI_TOPUP_PACK.description}
+                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       triggerCheckoutOrPricing({
-                        exportId: svc.id,
-                        itemName: svc.title,
-                        priceAud: svc.priceAud,
-                        planType: 'one_off_service',
+                        exportId: AI_TOPUP_PACK.id,
+                        itemName: AI_TOPUP_PACK.name,
+                        priceAud: AI_TOPUP_PACK.priceAud,
+                        planType: 'ai_topup',
                       })
                     }
-                    className="w-full py-2 px-3 rounded-full bg-[var(--rc-surface)] hover:bg-[var(--rc-accent-primary)] hover:text-white border border-[var(--rc-border)] text-[var(--rc-ink-primary)] font-bold text-[11px] transition-colors cursor-pointer"
+                    className="rc-btn-pill bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white shrink-0"
                   >
-                    Book Package
+                    Buy +50 credits · A${AI_TOPUP_PACK.priceAud}
                   </button>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* ===================================================================== */}
-      {/* 5. WHY NOT EXCEL COMPARISON                                           */}
-      {/* ===================================================================== */}
-      <section id="why-rangecraft" className="py-14 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--rc-accent-primary)]">
-            Built for grocery commercial teams
-          </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--rc-ink-primary)]">
-            Why RangeCraft replaces fragile spreadsheets
-          </h2>
-        </div>
-
-        <div className="rounded-[2rem] border border-[var(--rc-border)] bg-[var(--rc-surface)] overflow-hidden shadow-sm">
-          <div className="grid grid-cols-1 md:grid-cols-12 border-b border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-[var(--rc-ink-dim)]">
-            <div className="md:col-span-4">Commercial Workflow</div>
-            <div className="md:col-span-4 hidden md:block">Legacy Excel Workbooks</div>
-            <div className="md:col-span-4 hidden md:block text-[var(--rc-accent-primary)]">RangeCraft OS</div>
-          </div>
-          <div className="divide-y divide-[var(--rc-border-subtle)]">
-            {EXCEL_COMPARISON.map((row) => (
-              <div key={row.capability} className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-6 py-4 items-center text-xs sm:text-sm">
-                <div className="md:col-span-4 font-bold text-[var(--rc-ink-primary)]">{row.capability}</div>
-                <div className="md:col-span-4 flex items-center gap-2 text-[var(--rc-ink-muted)]">
-                  <X className="w-4 h-4 text-[var(--rc-bar-discount)] shrink-0" />
-                  <span>{row.excel}</span>
-                </div>
-                <div className="md:col-span-4 flex items-center gap-2 font-semibold text-[var(--rc-ink-primary)]">
-                  <CheckCircle2 className="w-4 h-4 text-[var(--rc-bar-net)] shrink-0" />
-                  <span>{row.rangecraft}</span>
+                {/* Done-For-You Services */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {ONE_OFF_SERVICES.map((svc) => (
+                    <div
+                      key={svc.id}
+                      className="rounded-[22px] border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 flex flex-col justify-between gap-5"
+                    >
+                      <div className="space-y-2.5">
+                        <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-[var(--rc-ink-muted)]">
+                          {svc.turnaround}
+                        </p>
+                        <div className="font-display text-3xl font-semibold tabular-nums text-[var(--rc-ink-primary)]">
+                          A${svc.priceAud}{' '}
+                          <span className="text-sm font-sans font-bold text-[var(--rc-ink-muted)]">
+                            inc. GST
+                          </span>
+                        </div>
+                        <h3 className="font-display text-lg font-semibold text-[var(--rc-ink-primary)] leading-snug">
+                          {svc.title}
+                        </h3>
+                        <p className="text-sm text-[var(--rc-ink-muted)] leading-relaxed">
+                          {svc.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerCheckoutOrPricing({
+                            exportId: svc.id,
+                            itemName: svc.title,
+                            priceAud: svc.priceAud,
+                            planType: 'one_off_service',
+                          })
+                        }
+                        className="rc-btn-pill w-full bg-[var(--rc-canvas)] border border-[var(--rc-border)] hover:bg-[var(--rc-accent-primary)] hover:text-white hover:border-[var(--rc-accent-primary)] text-[var(--rc-ink-primary)] text-sm"
+                      >
+                        Book service · A${svc.priceAud}
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
+            )}
           </div>
         </div>
       </section>
 
-      {/* ===================================================================== */}
-      {/* 6. INTERACTIVE PROFIT RECOVERY & PROMOTION CHECKER                    */}
-      {/* ===================================================================== */}
-      <section id="roi-demonstrator-section" className="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--rc-accent-primary)]">
-              Commercial Profit Tools
+      {/* 7. MISSION & VALUES (#mission / #values) */}
+      <section className="py-14 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-16 sm:space-y-20">
+        <div
+          id="mission"
+          className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
+        >
+          <div className="lg:col-span-6">
+            <PublicPhotoFrame
+              src={PUBLIC_PHOTOS.oliveOilAndDrinks.src}
+              alt={PUBLIC_PHOTOS.oliveOilAndDrinks.alt}
+              aspectClass="aspect-[4/3]"
+            />
+          </div>
+
+          <div className="lg:col-span-6 space-y-5">
+            <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+              Help Australian brands sell more, and keep more of every sale.
+            </h2>
+            <p className="rc-public-lead text-[var(--rc-ink-muted)]">
+              Promotions should be planned on purpose. RangeCraft puts the calendar and the margin per unit in one place, so you know what a sale really returns before a buyer asks.
             </p>
-            <h2 className="font-display text-3xl font-extrabold tracking-tight text-[var(--rc-ink-primary)]">
-              Find Margin Leaks Before Approval
-            </h2>
-          </div>
-
-          <div className="inline-flex p-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] self-start md:self-auto overflow-x-auto max-w-full">
-            {[
-              { id: 'recovery_calc', label: 'Profit Recovery Calculator' },
-              { id: 'margin_audit', label: 'Promotion Profit Checker' },
-              { id: 'reslotter', label: '1-Click Promo Reslotter' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setDemoMode(tab.id as any)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  demoMode === tab.id
-                    ? 'bg-[var(--rc-accent-primary)] text-white shadow-xs'
-                    : 'text-[var(--rc-ink-muted)] hover:text-[var(--rc-ink-primary)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
           </div>
         </div>
 
-        {demoMode === 'recovery_calc' && (
-          <div className="rounded-[2rem] border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 shadow-sm">
-            <div className="lg:col-span-6 space-y-5">
-              <div>
-                <h3 className="font-display text-xl font-bold text-[var(--rc-ink-primary)]">
-                  How Much Profit Are You Losing Today?
-                </h3>
-                <p className="text-sm mt-1 text-[var(--rc-ink-muted)]">
-                  Adjust your promotional run rate to estimate annual margin leakage from over-discounting and rebate clashes.
-                </p>
-              </div>
+        <div id="values" className="scroll-mt-24 space-y-8">
+          <h2 className="rc-public-section-title text-[var(--rc-ink-primary)]">
+            How we build RangeCraft
+          </h2>
 
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span className="text-[var(--rc-ink-muted)]">Annual Promotional Revenue</span>
-                    <span className="font-mono text-[var(--rc-accent-primary)] tabular-nums font-bold">
-                      A${annualPromoRev.toLocaleString()}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={250000}
-                    max={10000000}
-                    step={250000}
-                    value={annualPromoRev}
-                    onChange={(e) => setAnnualPromoRev(Number(e.target.value))}
-                    className="w-full rc-slider cursor-pointer"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span className="text-[var(--rc-ink-muted)]">Promotions Per Year</span>
-                    <span className="font-mono text-[var(--rc-accent-primary)] tabular-nums font-bold">
-                      {annualPromoCount} slots
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={6}
-                    max={52}
-                    step={2}
-                    value={annualPromoCount}
-                    onChange={(e) => setAnnualPromoCount(Number(e.target.value))}
-                    className="w-full rc-slider cursor-pointer"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span className="text-[var(--rc-ink-muted)]">Active SKUs</span>
-                    <span className="font-mono text-[var(--rc-accent-primary)] tabular-nums font-bold">
-                      {activeSkuCount} SKUs
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={80}
-                    step={1}
-                    value={activeSkuCount}
-                    onChange={(e) => setActiveSkuCount(Number(e.target.value))}
-                    className="w-full rc-slider cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onNavigateTab(user ? 'dashboard' : 'catalog')}
-                className="px-6 py-3 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {SHARED_VALUES.map((val) => (
+              <article
+                key={val.id}
+                className={`rounded-[24px] bg-[var(--rc-surface)] border border-[var(--rc-border)] border-t-4 ${val.topBorderClass} p-6 sm:p-7 space-y-3`}
               >
-                <span>Open Profit Recovery Workspace</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 content-center">
-              <div className="p-5 rounded-2xl bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]">
-                <span className="text-[11px] font-bold uppercase tracking-wider opacity-85">
-                  Estimated Margin Leakage
-                </span>
-                <p className="font-display text-3xl font-extrabold mt-1 tabular-nums">
-                  A${estimatedMarginLeakageAud.toLocaleString()}
-                </p>
-                <p className="text-xs mt-1 opacity-85">
-                  ~{estimatedLeakPct.toFixed(1)}% lost to unvalidated promo depth
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]">
-                <span className="text-[11px] font-bold uppercase tracking-wider opacity-85">
-                  Recoverable Profit / Year
-                </span>
-                <p className="font-display text-3xl font-extrabold mt-1 tabular-nums">
-                  +A${recoverableProfitAud.toLocaleString()}
-                </p>
-                <p className="text-xs mt-1 opacity-85">
-                  +{protectedMarginLiftPts}% net margin improvement
-                </p>
-              </div>
-
-              <div className="sm:col-span-2 p-4 rounded-2xl bg-[var(--rc-surface-subtle)] border border-[var(--rc-border)] flex items-center justify-between gap-4">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)]">
-                    Projected ROI on Growth Plan
-                  </span>
-                  <p className="text-sm font-bold mt-0.5 text-[var(--rc-ink-primary)] tabular-nums">
-                    {Math.round(recoverableProfitAud / (149 * 12))}x annual return on Growth plan
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--rc-tile-yellow)] text-[var(--rc-tile-yellow-ink)] text-xs font-bold">
-                  <Zap className="w-3 h-3" />
-                  <span>inc. GST</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {demoMode === 'margin_audit' && (
-          <div className="rounded-[2rem] border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 shadow-sm">
-            <div className="lg:col-span-6 space-y-5">
-              <div>
-                <h3 className="font-display text-xl font-bold text-[var(--rc-ink-primary)]">
-                  Will This Promotion Make Money?
+                <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--rc-ink-primary)] leading-snug">
+                  {val.title}
                 </h3>
-                <p className="text-sm mt-1 text-[var(--rc-ink-muted)]">
-                  Interactive Margin Calculator (RRP $8.50 · COGS $3.10 baseline). Test discount depth and scan rebate funding live.
+                <p className="text-base text-[var(--rc-ink-muted)] leading-relaxed">
+                  {val.description}
                 </p>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span className="text-[var(--rc-ink-muted)]">Promotional Discount Depth</span>
-                    <span className="font-mono text-[var(--rc-accent-primary)] tabular-nums font-bold">
-                      {auditDiscount}% Off
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={10}
-                    max={50}
-                    step={5}
-                    value={auditDiscount}
-                    onChange={(e) => setAuditDiscount(Number(e.target.value))}
-                    className="w-full rc-slider cursor-pointer"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span className="text-[var(--rc-ink-muted)]">Funded Scan Rebate / Unit</span>
-                    <span className="font-mono text-[var(--rc-bar-net)] tabular-nums font-bold">
-                      A${auditScanRebate.toFixed(2)} / unit
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={3.5}
-                    step={0.15}
-                    value={auditScanRebate}
-                    onChange={(e) => setAuditScanRebate(Number(e.target.value))}
-                    className="w-full rc-slider cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('promotion-builder')}
-                  className="px-6 py-3 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Open Promotion Builder
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-2 gap-4 content-center">
-              <div className="p-4 rounded-2xl bg-[var(--rc-surface-subtle)] border border-[var(--rc-border)]">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)]">
-                  Promo Shelf Price
-                </p>
-                <p className="font-display text-2xl font-extrabold mt-1 tabular-nums text-[var(--rc-ink-primary)]">
-                  A${promoShelfPrice.toFixed(2)}
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[var(--rc-surface-subtle)] border border-[var(--rc-border)]">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--rc-ink-dim)]">
-                  Net Take-Home / Unit
-                </p>
-                <p className="font-display text-2xl font-extrabold mt-1 tabular-nums text-[var(--rc-ink-primary)]">
-                  A${netSupplierInvoice.toFixed(2)}
-                </p>
-              </div>
-
-              <div
-                className={`col-span-2 p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isMarginHealthy
-                    ? 'bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)]'
-                    : 'bg-[var(--rc-tile-coral)] text-[var(--rc-tile-coral-ink)]'
-                }`}
-              >
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider opacity-85">
-                    {isMarginHealthy ? 'PROMOTION APPROVED · MARGIN SAFE' : 'BELOW 25% MARGIN FLOOR'}
-                  </p>
-                  <p className="font-display text-2xl font-extrabold mt-0.5 tabular-nums">
-                    {supplierNetMarginPct.toFixed(1)}% Net Margin ({supplierUnitProfit >= 0 ? '+' : ''}A${supplierUnitProfit.toFixed(2)}/u)
-                  </p>
-                </div>
-              </div>
-            </div>
+              </article>
+            ))}
           </div>
-        )}
-
-        {demoMode === 'reslotter' && (
-          <PromoReslotterSandbox
-            currentTheme={currentTheme}
-            userProfile={user}
-            onOpenPricingModal={onOpenPricingModal}
-            onNavigateTab={onNavigateTab}
-          />
-        )}
+        </div>
       </section>
 
-      {/* ===================================================================== */}
-      {/* 7. FAQ SECTION                                                        */}
-      {/* ===================================================================== */}
-      <section id="faq-section" className="py-16 px-4 sm:px-6 lg:px-8 bg-[var(--rc-canvas)]">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div className="text-center space-y-2">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--rc-accent-primary)]">FAQ</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--rc-ink-primary)]">
-              Frequently Asked Questions
-            </h2>
-          </div>
+      {/* 8. FAQ (#faq) */}
+      <section
+        id="faq"
+        className="scroll-mt-24 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8"
+      >
+        <h2 className="rc-public-section-title text-[var(--rc-ink-primary)] text-center">
+          Straight answers
+        </h2>
 
-          <div className="space-y-3">
-            {FAQS.map((faq, idx) => {
-              const isOpen = openFaqIndex === idx;
-              return (
-                <div
-                  key={faq.q}
-                  className="rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] overflow-hidden"
-                >
+        <div className="space-y-3">
+          {PUBLIC_FAQS.map((faq, idx) => {
+            const isOpen = openFaqIndex === idx;
+            const buttonId = `faq-button-${idx}`;
+            const panelId = `faq-panel-${idx}`;
+            return (
+              <div
+                key={faq.question}
+                className="rounded-[24px] border border-[var(--rc-border)] bg-[var(--rc-surface)] overflow-hidden"
+              >
+                <h3>
                   <button
+                    id={buttonId}
                     type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base cursor-pointer text-[var(--rc-ink-primary)]"
+                    className="w-full min-h-[60px] px-6 py-4 text-left flex items-center justify-between gap-4 font-display text-lg sm:text-xl font-semibold text-[var(--rc-ink-primary)] cursor-pointer hover:bg-[var(--rc-surface-hover)] transition-colors"
                   >
-                    <span>{faq.q}</span>
+                    <span>{faq.question}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-[var(--rc-ink-dim)] shrink-0 transition-transform ${
-                        isOpen ? 'rotate-180 text-[var(--rc-accent-primary)]' : ''
+                      aria-hidden="true"
+                      className={`w-5 h-5 text-[var(--rc-accent-primary)] shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <div className="px-6 pb-5 pt-2 text-sm border-t border-[var(--rc-border-subtle)] text-[var(--rc-ink-muted)]">
-                      {faq.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                </h3>
+                {isOpen && (
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={buttonId}
+                    className="px-6 pb-5 pt-2 border-t border-[var(--rc-border-subtle)] text-[var(--rc-ink-muted)] leading-relaxed"
+                  >
+                    {faq.answer}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>
