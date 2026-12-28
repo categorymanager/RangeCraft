@@ -103,6 +103,7 @@ import { LandingPageView } from './components/LandingPageView';
 import { WhoItsForPageView } from './components/WhoItsForPageView';
 import { AboutPageView } from './components/AboutPageView';
 import { SitemapPageView } from './components/SitemapPageView';
+import { LegalPageView } from './components/LegalPageView';
 import type { AudienceId } from './components/PublicContentData';
 import { WeekDetailDrawer } from './components/WeekDetailDrawer';
 import { AIStrategistModal } from './components/AIStrategistModal';
@@ -430,7 +431,10 @@ export default function App() {
     activeTab === 'who-its-for' ||
     activeTab === 'about' ||
     activeTab === 'sitemap' ||
-    activeTab === 'contact';
+    activeTab === 'contact' ||
+    activeTab === 'terms' ||
+    activeTab === 'privacy' ||
+    activeTab === 'copyright';
 
   const [contactAdminStatus, setContactAdminStatus] = useState<{
     isAdmin: boolean;
@@ -1947,6 +1951,18 @@ export default function App() {
             </React.Suspense>
           </ErrorBoundary>
         </main>
+      ) : activeTab === 'terms' || activeTab === 'privacy' || activeTab === 'copyright' ? (
+        <main className="flex-1 w-full">
+          <LegalPageView
+            activeSection={activeTab}
+            isAuthenticated={isAuthenticated}
+            onNavigateTab={handleTabNavigation}
+            onOpenAuthModal={() => {
+              setAuthIntendedMessage(undefined);
+              setIsAuthModalOpen(true);
+            }}
+          />
+        </main>
       ) : !authReady ? (
         <main className="flex-1 flex items-center justify-center min-h-[60vh] px-4">
           <div role="status" className="text-sm font-medium text-[var(--rc-ink-muted)]">
@@ -2614,6 +2630,12 @@ export default function App() {
         }}
         currentTheme={currentTheme}
         intendedActionMessage={authIntendedMessage}
+        onOpenLegal={(tab) => {
+          setIsAuthModalOpen(false);
+          setAuthIntendedMessage(undefined);
+          setPendingTabAfterAuth(null);
+          handleTabNavigation(tab);
+        }}
       />
 
       {/* Subscription Paywall & One-Off Services Modal */}

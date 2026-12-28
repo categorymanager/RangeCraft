@@ -257,6 +257,9 @@ export type AppTab =
   | 'breakeven-basket'
   | 'scan-order'
   | 'contact'
+  | 'terms'
+  | 'privacy'
+  | 'copyright'
   | 'admin-messages';
 
 export type ContactTopic =

@@ -273,6 +273,78 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     ],
   },
   {
+    key: 'terms',
+    path: '/terms',
+    label: 'Terms & Conditions',
+    title: 'Terms & Conditions & ACL Refund Policy | RangeCraft AU',
+    description:
+      'Australian Terms & Conditions, Australian Consumer Law (ACL) & PayPal AUD refund guarantees, acceptable use, and financial estimate disclaimers for RangeCraft.',
+    keywords: [
+      'RangeCraft terms and conditions',
+      'Australian Consumer Law software refund policy',
+      'Victoria governing law SaaS terms',
+      'commercial promo planner disclaimer Australia',
+    ],
+    aliases: ['/terms-of-service', '/terms-and-conditions', '/tos', '/legal', '/refund-policy', '/acl'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.75',
+    changefreq: 'monthly',
+    audienceTags: [
+      'Australian businesses',
+      'Retail & wholesale subscribers',
+      'Procurement & legal reviewers',
+    ],
+  },
+  {
+    key: 'privacy',
+    path: '/privacy',
+    label: 'Privacy Policy',
+    title: 'Privacy Policy (Privacy Act 1988 & APPs) | RangeCraft AU',
+    description:
+      'How RangeCraft B2B Commercial Trade Platform handles account data, commercial SKU confidentiality, cookies, localStorage, GA4, and Microsoft Clarity under Australian privacy law.',
+    keywords: [
+      'RangeCraft privacy policy',
+      'Privacy Act 1988 Australian Privacy Principles',
+      'commercial SKU confidentiality Australia',
+      'GA4 Microsoft Clarity cookie notice',
+    ],
+    aliases: ['/privacy-policy', '/cookies', '/cookie-policy', '/data-privacy'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.75',
+    changefreq: 'monthly',
+    audienceTags: [
+      'Australian businesses',
+      'Website visitors',
+      'Signed-in workspace users',
+    ],
+  },
+  {
+    key: 'copyright',
+    path: '/copyright',
+    label: 'Copyright Notice',
+    title: 'Australian Copyright & IP Notice | RangeCraft AU',
+    description:
+      'Australian Copyright Act 1968 notice, customer data ownership, permitted commercial export rights, and intellectual property boundaries for RangeCraft.',
+    keywords: [
+      'RangeCraft copyright notice',
+      'Copyright Act 1968 Australia software',
+      'RangeCraft B2B Commercial Trade Platform IP',
+      'permitted export license',
+    ],
+    aliases: ['/copyright-notice', '/ip', '/intellectual-property'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.7',
+    changefreq: 'monthly',
+    audienceTags: [
+      'Australian businesses',
+      'Retail partners',
+      'Intellectual property enquiries',
+    ],
+  },
+  {
     key: 'dashboard',
     path: '/dashboard',
     label: 'Executive Dashboard',
@@ -971,13 +1043,15 @@ export function buildStructuredDataGraph(opts: {
   const isAboutPage = route.key === 'about';
   const isWhoPage = route.key === 'who-its-for';
   const isSitemapPage = route.key === 'sitemap';
+  const isLegalPage = route.key === 'terms' || route.key === 'privacy' || route.key === 'copyright';
   const isHomePage = route.key === 'overview';
 
   const graph: Array<Record<string, any>> = [
     {
       '@type': 'Organization',
       '@id': orgId,
-      name: 'RangeCraft',
+      name: 'RangeCraft B2B Commercial Trade Platform',
+      alternateName: 'RangeCraft',
       url: origin,
       logo: `${origin}${OG_IMAGE_PATH}`,
       contactPoint: {
@@ -1015,13 +1089,13 @@ export function buildStructuredDataGraph(opts: {
       description: route.description,
       inLanguage: 'en-AU',
       isPartOf: { '@id': websiteId },
-      about: { '@id': isAboutPage ? orgId : isSitemapPage ? websiteId : appId },
+      about: { '@id': isAboutPage || isLegalPage ? orgId : isSitemapPage ? websiteId : appId },
       keywords: route.keywords.join(', '),
       primaryImageOfPage: `${origin}${OG_IMAGE_PATH}`,
     },
   ];
 
-  if (!isAboutPage && !isWhoPage && !isSitemapPage) {
+  if (!isAboutPage && !isWhoPage && !isSitemapPage && !isLegalPage) {
     graph.push({
       '@type': 'SoftwareApplication',
       '@id': appId,

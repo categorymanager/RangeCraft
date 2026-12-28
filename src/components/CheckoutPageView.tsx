@@ -881,7 +881,37 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
                   className="mt-0.5 w-4 h-4 accent-[var(--rc-accent-primary)] shrink-0"
                 />
                 <span>
-                  I accept the RangeCraft AU Terms of Service, Privacy Policy, and authorise this{' '}
+                  I accept the RangeCraft{' '}
+                  <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold text-[var(--rc-accent-primary)] underline underline-offset-2 hover:text-[var(--rc-accent-primary-hover)]"
+                  >
+                    Terms &amp; Conditions
+                  </a>
+                  ,{' '}
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold text-[var(--rc-accent-primary)] underline underline-offset-2 hover:text-[var(--rc-accent-primary-hover)]"
+                  >
+                    Privacy Policy
+                  </a>
+                  , and{' '}
+                  <a
+                    href="/terms#terms-acl-refunds"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold text-[var(--rc-accent-primary)] underline underline-offset-2 hover:text-[var(--rc-accent-primary-hover)]"
+                  >
+                    ACL Refund Policy
+                  </a>
+                  , and authorise this{' '}
                   <strong>A${totals.totalIncGstAud.toFixed(2)} AUD (inc. GST)</strong> transaction via PayPal.
                 </span>
               </label>
@@ -1109,6 +1139,34 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
                     </a>
                   )}
                 </span>
+              </div>
+              <div className="pt-2 border-t border-[var(--rc-border-subtle)] flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--rc-accent-primary)] hover:underline"
+                >
+                  Terms &amp; ACL Refunds
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--rc-accent-primary)] hover:underline"
+                >
+                  Privacy Policy
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="/copyright"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--rc-accent-primary)] hover:underline"
+                >
+                  Copyright
+                </a>
               </div>
             </div>
           </aside>

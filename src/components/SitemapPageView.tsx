@@ -30,7 +30,7 @@ interface AudienceShortcut {
 }
 
 interface PublicSitemapItem {
-  key: 'overview' | 'who-its-for' | 'about' | 'contact' | 'sitemap';
+  key: 'overview' | 'who-its-for' | 'about' | 'contact' | 'sitemap' | 'terms' | 'privacy' | 'copyright';
   entry: RouteSeoEntry;
   homeShortcuts?: HomeSectionShortcut[];
   audienceShortcuts?: AudienceShortcut[];
@@ -134,6 +134,18 @@ export const SitemapPageView: React.FC<SitemapPageViewProps> = ({
       {
         key: 'contact',
         entry: getRouteSeoEntry('contact'),
+      },
+      {
+        key: 'terms',
+        entry: getRouteSeoEntry('terms'),
+      },
+      {
+        key: 'privacy',
+        entry: getRouteSeoEntry('privacy'),
+      },
+      {
+        key: 'copyright',
+        entry: getRouteSeoEntry('copyright'),
       },
       {
         key: 'sitemap',

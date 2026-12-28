@@ -26,7 +26,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenThemeModal,
   onOpenAuthModal,
 }) => {
-  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact';
+  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact' || activeTab === 'terms' || activeTab === 'privacy' || activeTab === 'copyright';
 
   const handleSectionLink = (sectionId: string) => {
     if (isAuthenticated && sectionId === 'pricing') {
@@ -167,20 +167,52 @@ export const Footer: React.FC<FooterProps> = ({
 
         <div className="pt-6 border-t border-white/15 space-y-3 text-sm text-[#d9ccff]/90">
           <p className="max-w-3xl leading-relaxed">
-            RangeCraft cannot promise sales results. It helps you plan using real retail buyer know-how. Built in Australia. Prices include GST.
+            RangeCraft cannot promise sales results. Estimates and Custom Rules support internal planning review only and are not legal or financial advice. Built in Melbourne, Australia. Prices include GST and carry Australian Consumer Law guarantees.
           </p>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-white/70">
-            <div>© 2026 RangeCraft AU Pty Ltd · Melbourne, Australia</div>
-            <a
-              href="/contact"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigateTab('contact');
-              }}
-              className="hover:text-white transition-colors rounded underline underline-offset-4 decoration-white/30 hover:decoration-white"
-            >
-              Contact us
-            </a>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-white/75">
+            <div>© 2026 RangeCraft B2B Commercial Trade Platform · Melbourne, Australia. All rights reserved.</div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateTab('terms');
+                }}
+                className="hover:text-white transition-colors rounded underline underline-offset-4 decoration-white/30 hover:decoration-white"
+              >
+                Terms &amp; Conditions
+              </a>
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateTab('privacy');
+                }}
+                className="hover:text-white transition-colors rounded underline underline-offset-4 decoration-white/30 hover:decoration-white"
+              >
+                Privacy Policy
+              </a>
+              <a
+                href="/copyright"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateTab('copyright');
+                }}
+                className="hover:text-white transition-colors rounded underline underline-offset-4 decoration-white/30 hover:decoration-white"
+              >
+                Copyright Notice
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateTab('contact');
+                }}
+                className="hover:text-white transition-colors rounded underline underline-offset-4 decoration-white/30 hover:decoration-white"
+              >
+                Contact us
+              </a>
+            </div>
           </div>
         </div>
       </div>

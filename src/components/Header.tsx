@@ -316,7 +316,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { currency, setCurrency } = useActiveCurrency();
 
   const isAuthenticated = Boolean(user && user.uid !== 'guest-local');
-  const isPublicPage = activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact';
+  const isPublicPage = activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact' || activeTab === 'terms' || activeTab === 'privacy' || activeTab === 'copyright';
   const isMinimalLandingHeader = isPublicPage;
   const [isSuitesDropdownOpen, setIsSuitesDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);

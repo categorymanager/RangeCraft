@@ -37,6 +37,7 @@ interface AuthModalProps {
   currentTheme: ThemeMode;
   initialMode?: 'login' | 'signup';
   intendedActionMessage?: string;
+  onOpenLegal?: (tab: 'terms' | 'privacy' | 'copyright') => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -46,6 +47,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   currentTheme,
   initialMode = 'login',
   intendedActionMessage,
+  onOpenLegal,
 }) => {
   const isLight = currentTheme.includes('light');
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>(initialMode);
@@ -607,14 +609,45 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </>
           )}
 
-          {/* Security Footer */}
+          {/* Legal & Security Footer */}
           <div
-            className={`flex items-center justify-center gap-1.5 text-xs pt-4 border-t ${
+            className={`space-y-2.5 pt-4 border-t text-center text-xs ${
               isLight ? 'border-slate-200 text-slate-500' : 'border-slate-800 text-slate-400'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-            <span>Encrypted workspace · Custom Scheduling Rules ready</span>
+            <p className="leading-relaxed">
+              By creating a workspace or signing in, you agree to our{' '}
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  if (onOpenLegal) {
+                    e.preventDefault();
+                    onOpenLegal('terms');
+                  }
+                }}
+                className="font-semibold text-[#2563EB] hover:underline"
+              >
+                Terms &amp; Conditions
+              </a>{' '}
+              and{' '}
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  if (onOpenLegal) {
+                    e.preventDefault();
+                    onOpenLegal('privacy');
+                  }
+                }}
+                className="font-semibold text-[#2563EB] hover:underline"
+              >
+                Privacy Policy
+              </a>
+              .
+            </p>
+            <div className="flex items-center justify-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+              <span>Encrypted workspace · Custom Scheduling Rules ready</span>
+            </div>
           </div>
         </div>
       </div>
