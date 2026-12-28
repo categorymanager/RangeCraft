@@ -71,6 +71,76 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["sku", "name"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Public or signed-in customer enquiry submitted from the /contact page.",
+      "type": "object",
+      "properties": {
+        "refCode": { "type": "string", "minLength": 7, "maxLength": 12, "pattern": "^#RC-[A-Z0-9]{4,8}$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "company": { "type": "string", "maxLength": 160 },
+        "topic": {
+          "type": "string",
+          "enum": [
+            "Enterprise / custom pricing",
+            "SKU range & promo calendar",
+            "CSV import / onboarding help",
+            "Bug report / support",
+            "Partnership"
+          ]
+        },
+        "message": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in_progress", "replied", "archived"]
+        },
+        "submitterUid": { "type": "string", "maxLength": 128 },
+        "replyCount": { "type": "number" },
+        "lastReplyBy": { "type": "string", "enum": ["none", "user", "admin"] },
+        "externalReplyStatus": { "type": "string", "enum": ["none", "copied", "sent_externally"] },
+        "externalReplyAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["refCode", "name", "email", "topic", "message", "status", "submitterUid", "replyCount", "lastReplyBy", "externalReplyStatus", "createdAt", "updatedAt"]
+    },
+    "ContactReply": {
+      "title": "ContactReply",
+      "description": "In-app reply message within a contact enquiry thread.",
+      "type": "object",
+      "properties": {
+        "authorRole": { "type": "string", "enum": ["user", "admin"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["authorRole", "authorUid", "authorName", "body", "createdAt"]
+    },
+    "ContactPrivateNote": {
+      "title": "ContactPrivateNote",
+      "description": "Admin-only internal note isolated from customer read access.",
+      "type": "object",
+      "properties": {
+        "authorEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["authorEmail", "body", "createdAt"]
+    },
+    "ContactAdmin": {
+      "title": "ContactAdmin",
+      "description": "Additional admin email allowlist managed exclusively by primary admin jzaf666@gmail.com.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "addedBy": { "type": "string", "format": "email", "maxLength": 254 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["email", "addedBy", "active", "createdAt"]
     }
   },
   "firestore": {
@@ -89,6 +159,22 @@
     "/users/{userId}/products/{productId}": {
       "schema": { "$ref": "#/entities/ProductItem" },
       "description": "Stores user product SKU definitions."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Stores submitted Contact Us enquiries with strict public create, owner-only own-thread read, and verified-admin full management."
+    },
+    "/contactMessages/{messageId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/ContactReply" },
+      "description": "Stores chronological in-app replies readable and creatable only by the parent enquiry owner or verified contact admins."
+    },
+    "/contactMessages/{messageId}/privateNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/ContactPrivateNote" },
+      "description": "Stores internal admin-only notes completely isolated from enquiry submitters."
+    },
+    "/contactAdmins/{emailKey}": {
+      "schema": { "$ref": "#/entities/ContactAdmin" },
+      "description": "Stores optional extra admin emails managed solely by verified break-glass primary admin jzaf666@gmail.com."
     }
   }
 }

@@ -159,28 +159,36 @@ export const BreakevenBasketPitchView: React.FC<BreakevenBasketPitchViewProps> =
     };
   }, [heroProduct, basketSecondarySkus, products]);
 
-  // Generated Pitch Text
+  // Generated Pitch Text (aligned with RangeCraft JBP sequence & GST 1/11th split)
   const generatedPitchText = useMemo(() => {
     if (!heroProduct) return '';
+    const revInc = breakevenMetrics.projectedRevenue;
+    const revGst = revInc / 11;
+    const revEx = revInc - revGst;
+    const gpInc = breakevenMetrics.projectedGrossProfit;
+    const gpEx = gpInc - gpInc / 11;
     return `EXECUTIVE JOINT BUSINESS PLANNING (JBP) PROMOTIONAL PROPOSAL
+Flow: 01 Targets → 02 Governance → 03 Timing → 04 SKU Execution
 Prepared for: ${targetBuyerAccount} Category Review Board
 Campaign Theme: ${pitchTheme}
 Featured Anchor SKU: [${heroProduct.sku}] ${heroProduct.name}
 
-1. COMMERCIAL HIGHLIGHTS & MECHANIC
-- Regular RRP: $${heroProduct.rrp.toFixed(2)} AUD
-- Proposed Promotional RRP: $${breakevenMetrics.promoRrp.toFixed(2)} AUD (${discountPercent}% Off RRP)
-- Vendor Scan Allowance: $${supplierScanRebate.toFixed(2)} AUD / unit support
+01. COMMERCIAL TARGETS & MECHANIC (AUD)
+- Regular RRP (inc. GST): $${heroProduct.rrp.toFixed(2)} AUD
+- Proposed Promotional RRP (inc. GST): $${breakevenMetrics.promoRrp.toFixed(2)} AUD (-${discountPercent}% effective unit discount vs RRP)
+- Scan Rebate / Marketing Support: $${supplierScanRebate.toFixed(2)} AUD / unit (variable POS scan-down; separate from any fixed trade co-op display fee)
 - Projected Promotional Units: ${formatNumber(breakevenMetrics.projectedUnits)} units (+${projectedLiftPercent}% lift over baseline)
-- Total Event Retail Dollar Sales: ${formatAud(breakevenMetrics.projectedRevenue)} AUD
+- Event Retail Sales (inc. GST): ${formatAud(revInc)} AUD (GST 1/11th: ${formatAud(revGst)} | ex. GST: ${formatAud(revEx)})
 
-2. RETAILER MARGIN & BASKET EXPANSION
-- Retailer Event Gross Profit: ${formatAud(breakevenMetrics.projectedGrossProfit)} AUD (+${formatAud(Math.max(0, breakevenMetrics.netIncrementalProfit))} incremental profit)
+02. RETAILER MARGIN & BASKET EXPANSION
+- Retailer Event Gross Profit: ${formatAud(gpInc)} AUD inc. GST (${formatAud(gpEx)} ex. GST) | +${formatAud(Math.max(0, breakevenMetrics.netIncrementalProfit))} net incremental profit
 - Cross-Merchandised Basket Size: ${basketMetrics.attachedItems.length + 1} SKUs totalling $${basketMetrics.totalRrp.toFixed(2)} RRP at ${basketMetrics.basketMarginPercent}% blended gross margin.
 
-3. CUSTOM RULES & PROMOTIONAL INTEGRITY
-- Confirmed 4-week regular pricing hiatus prior to promotional execution.
-- Full POS in-store end-cap and digital app banner co-investment.`;
+03. CUSTOM RULES & EXECUTION CHECK
+- Confirm 4-week regular-price hiatus window and margin floor before locking slot.
+- Align POS end-cap, digital banner, and weekly scan-claim reconciliation.
+
+*Footnote: Australian GST (10%) is included in RRP/promo retail values (GST = inc. GST ÷ 11). Lift projections are illustrative planning assumptions.*`;
   }, [heroProduct, targetBuyerAccount, pitchTheme, breakevenMetrics, discountPercent, supplierScanRebate, projectedLiftPercent, basketMetrics]);
 
   const handleCopyPitch = () => {

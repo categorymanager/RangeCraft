@@ -26,7 +26,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenThemeModal,
   onOpenAuthModal,
 }) => {
-  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap';
+  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact';
 
   const handleSectionLink = (sectionId: string) => {
     if (isAuthenticated && sectionId === 'pricing') {
@@ -52,6 +52,7 @@ export const Footer: React.FC<FooterProps> = ({
     { label: "Who it's for", kind: 'tab', tab: 'who-its-for', href: '/who-its-for' },
     { label: 'How it works', kind: 'section', sectionId: 'steps', href: '/#steps' },
     { label: 'About', kind: 'tab', tab: 'about', href: '/about' },
+    { label: 'Contact', kind: 'tab', tab: 'contact', href: '/contact' },
     { label: 'Pricing', kind: 'section', sectionId: 'pricing', href: '/#pricing' },
     { label: 'Sitemap', kind: 'tab', tab: 'sitemap', href: '/sitemap' },
   ];
@@ -170,8 +171,15 @@ export const Footer: React.FC<FooterProps> = ({
           </p>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-white/70">
             <div>© 2026 RangeCraft AU Pty Ltd · Melbourne, Australia</div>
-            <a href="mailto:commercial@rangecraft.com.au" className="hover:text-white transition-colors rounded">
-              commercial@rangecraft.com.au
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateTab('contact');
+              }}
+              className="hover:text-white transition-colors rounded underline underline-offset-4 decoration-white/30 hover:decoration-white"
+            >
+              Contact us
             </a>
           </div>
         </div>

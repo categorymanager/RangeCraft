@@ -708,7 +708,7 @@ export const BillingInvoicesHub: React.FC<BillingInvoicesHubProps> = ({
                 <div className="space-y-1">
                   <div className="text-2xl font-black text-[#38239C]">RangeCraft AU</div>
                   <div className="text-xs text-slate-500">RangeCraft Commercial Planning Pty Ltd</div>
-                  <div className="text-xs text-slate-500">commercial@rangecraft.com.au</div>
+                  <div className="text-xs text-slate-500">Support: rangecraft.com.au/contact</div>
                 </div>
                 <div className="sm:text-right space-y-1">
                   <div className="text-xl font-black">TAX INVOICE</div>

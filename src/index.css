@@ -480,4 +480,62 @@ input[type="range"].rc-slider::-webkit-slider-thumb:hover {
     page-break-after: auto;
     break-after: auto;
   }
+
+  /* RangeCraft 4-Page Executive JBP Pitch Deck Print Hygiene */
+  .jbp-print-deck {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    color: #1d1440 !important;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .jbp-print-deck h1,
+  .jbp-print-deck h2,
+  .jbp-print-deck h3,
+  .jbp-print-deck .font-display {
+    font-family: "Poppins", -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  .jbp-sheet {
+    background: #ffffff !important;
+    color: #1d1440 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .jbp-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .jbp-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .jbp-table thead {
+    display: table-header-group;
+  }
+
+  .jbp-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
+
+.jbp-exact-colors {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+

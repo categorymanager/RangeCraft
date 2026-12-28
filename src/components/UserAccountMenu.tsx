@@ -12,6 +12,8 @@ import {
   Sliders,
   Sparkles,
   X,
+  MessageSquare,
+  ShieldCheck,
 } from 'lucide-react';
 import { ThemeMode, UserProfile } from '../types';
 import { canClaimFreeTrial, getTrialCountdown, hasActivePaidSubscription } from '../utils/entitlements';
@@ -26,6 +28,7 @@ interface UserAccountMenuProps {
   currentTheme?: ThemeMode;
   onSignOut?: () => void;
   onOpenAuthModal?: () => void;
+  isContactAdmin?: boolean;
 }
 
 export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
@@ -38,6 +41,7 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
   currentTheme = 'light',
   onSignOut,
   onOpenAuthModal,
+  isContactAdmin = false,
 }) => {
   const isLight = currentTheme.includes('light');
   const [isOpen, setIsOpen] = useState(false);
@@ -384,6 +388,40 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
           </button>
         )}
 
+        {onSelectTab && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false);
+              onSelectTab('contact');
+            }}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[var(--rc-ink-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-[var(--rc-accent-primary)]" />
+              <span>{isGuest ? 'Contact Support' : 'My Messages & Support'}</span>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-ink-dim)]" />
+          </button>
+        )}
+
+        {!isGuest && isContactAdmin && onSelectTab && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(false);
+              onSelectTab('admin-messages');
+            }}
+            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[var(--rc-accent-primary)]" />
+              <span>Admin Messages Inbox</span>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
+          </button>
+        )}
+
         {!isGuest && onSignOut ? (
           <button
             type="button"
@@ -417,35 +455,24 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
   );
 
   const mobileAccountSheetPortal =
-    typeof document !== 'undefined'
+    isOpen && typeof document !== 'undefined'
       ? createPortal(
-          <AnimatePresence>
-            {isOpen && (
-              <div key="mobile-account-sheet-wrapper" className="sm:hidden">
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setIsOpen(false)}
-                  className="fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-xs"
-                  aria-hidden="true"
-                />
-                <motion.div
-                  ref={mobilePortalRef}
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Account and Plan Sheet"
-                  initial={{ opacity: 0, y: -12, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                  transition={{ duration: 0.16 }}
-                  className="fixed inset-x-3 top-3 z-[80] max-h-[calc(100dvh-24px)] rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl flex flex-col overflow-hidden"
-                >
-                  {renderPanelContent(true)}
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>,
+          <div key="mobile-account-sheet-wrapper" className="sm:hidden fixed inset-0 z-[80]">
+            <div
+              onClick={() => setIsOpen(false)}
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              aria-hidden="true"
+            />
+            <div
+              ref={mobilePortalRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Account and Plan Sheet"
+              className="fixed inset-x-3 top-3 z-[81] max-h-[calc(100dvh-24px)] rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl flex flex-col overflow-hidden"
+            >
+              {renderPanelContent(true)}
+            </div>
+          </div>,
           document.body
         )
       : null;

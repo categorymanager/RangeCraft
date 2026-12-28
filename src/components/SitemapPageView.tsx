@@ -30,7 +30,7 @@ interface AudienceShortcut {
 }
 
 interface PublicSitemapItem {
-  key: 'overview' | 'who-its-for' | 'about' | 'sitemap';
+  key: 'overview' | 'who-its-for' | 'about' | 'contact' | 'sitemap';
   entry: RouteSeoEntry;
   homeShortcuts?: HomeSectionShortcut[];
   audienceShortcuts?: AudienceShortcut[];
@@ -72,7 +72,7 @@ const CRAWLER_FEEDS: CrawlerFeedItem[] = [
   {
     label: 'XML sitemap',
     path: '/sitemap.xml',
-    description: 'Machine-readable index of the 15 canonical public, pricing, and key tool URLs.',
+    description: 'Machine-readable index of the canonical public, pricing, and key tool URLs.',
     keywords: ['xml', 'sitemap', 'crawler', 'google', 'search engine', 'index'],
   },
   {
@@ -130,6 +130,10 @@ export const SitemapPageView: React.FC<SitemapPageViewProps> = ({
       {
         key: 'about',
         entry: getRouteSeoEntry('about'),
+      },
+      {
+        key: 'contact',
+        entry: getRouteSeoEntry('contact'),
       },
       {
         key: 'sitemap',

@@ -133,6 +133,12 @@ export function injectRouteSeoIntoHtml(html: string, req: Request): string {
 }
 
 export function registerDiscoveryAndRedirectRoutes(app: Express): void {
+  // 0. Enforce HTTP-level X-Robots-Tag protection on private admin/internal routes
+  app.use(['/admin', '/admin/*', '/activity-log'], (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  });
+
   // 1. Dynamic robots.txt
   app.get('/robots.txt', (req: Request, res: Response) => {
     const origin = getOriginFromRequest(req);
@@ -140,6 +146,8 @@ export function registerDiscoveryAndRedirectRoutes(app: Express): void {
       'User-agent: *',
       'Allow: /',
       'Disallow: /api/',
+      'Disallow: /admin/',
+      'Disallow: /admin/messages',
       'Disallow: /activity-log',
       '',
       `Sitemap: ${origin}/sitemap.xml`,

@@ -164,6 +164,19 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     );
   }, [inspectedSku]);
 
+  useEffect(() => {
+    if (!isToolsDrawerOpen && !isFilterSortSheetOpen && !inspectedSku) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsToolsDrawerOpen(false);
+        setIsFilterSortSheetOpen(false);
+        setInspectedSku(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isToolsDrawerOpen, isFilterSortSheetOpen, inspectedSku]);
+
   // 1. Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -355,11 +368,11 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
       // Search text filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchesSku = p.sku.toLowerCase().includes(q);
-        const matchesName = p.name.toLowerCase().includes(q);
-        const matchesCat = p.category.toLowerCase().includes(q);
-        const matchesSub = p.subcategory.toLowerCase().includes(q);
-        const matchesTags = p.tags.some(t => t.toLowerCase().includes(q));
+        const matchesSku = (p.sku || '').toLowerCase().includes(q);
+        const matchesName = (p.name || '').toLowerCase().includes(q);
+        const matchesCat = (p.category || '').toLowerCase().includes(q);
+        const matchesSub = (p.subcategory || '').toLowerCase().includes(q);
+        const matchesTags = Array.isArray(p.tags) && p.tags.some(t => String(t).toLowerCase().includes(q));
         if (!matchesSku && !matchesName && !matchesCat && !matchesSub && !matchesTags) {
           return false;
         }
@@ -376,7 +389,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
 
       // Selected Tags Filter
       if (selectedTags.length > 0) {
-        const hasAllTags = selectedTags.every(t => p.tags.includes(t));
+        const productTags = Array.isArray(p.tags) ? p.tags : [];
+        const hasAllTags = selectedTags.every(t => productTags.includes(t));
         if (!hasAllTags) return false;
       }
 
@@ -707,7 +721,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     const newTagsList = newBulkTags.split(',').map(t => t.trim()).filter(Boolean);
     const updated = products.map(p => {
       if (selectedSkus.includes(p.sku)) {
-        const uniqueTags = Array.from(new Set([...p.tags, ...newTagsList]));
+        const existingTags = Array.isArray(p.tags) ? p.tags : [];
+        const uniqueTags = Array.from(new Set([...existingTags, ...newTagsList]));
         return { ...p, tags: uniqueTags };
       }
       return p;
@@ -1834,7 +1849,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                           <td className="py-3.5 px-4 font-sans max-w-[240px]">
                             <div className="font-mono text-[11px] text-blue-600 dark:text-blue-400 font-bold">{p.sku}</div>
                             <div className="font-semibold text-slate-900 dark:text-white mt-0.5 truncate" title={p.name}>{p.name}</div>
-                            {p.tags.length > 0 && (
+                            {Array.isArray(p.tags) && p.tags.length > 0 && (
                               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                 {p.tags.slice(0, 3).join(' · ')}
                               </div>

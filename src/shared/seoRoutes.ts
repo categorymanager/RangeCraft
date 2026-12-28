@@ -248,6 +248,31 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     ],
   },
   {
+    key: 'contact',
+    path: '/contact',
+    label: 'Contact',
+    title: 'Contact RangeCraft AU | Support, Onboarding & Custom Pricing',
+    description:
+      'Send a message to the RangeCraft AU team in Melbourne about Enterprise pricing, CSV imports, promo planning support, or partnerships. We reply within 1 business day.',
+    keywords: [
+      'contact RangeCraft',
+      'RangeCraft support',
+      'retail promotional planner help Australia',
+      'custom pricing FMCG software',
+    ],
+    aliases: ['/contact-us', '/support', '/help', '/enquire'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.85',
+    changefreq: 'monthly',
+    audienceTags: [
+      'Australian FMCG brands',
+      'Wholesalers and distributors',
+      'Online sellers',
+      'Existing RangeCraft customers',
+    ],
+  },
+  {
     key: 'dashboard',
     path: '/dashboard',
     label: 'Executive Dashboard',
@@ -591,6 +616,19 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     sitemapPriority: '0.3',
     changefreq: 'daily',
     audienceTags: ['Workspace owners', 'Site administrators'],
+  },
+  {
+    key: 'admin-messages',
+    path: '/admin/messages',
+    label: 'Admin Messages',
+    title: 'Admin Messages Inbox | RangeCraft AU',
+    description: 'Private administrator inbox for RangeCraft contact form enquiries.',
+    keywords: ['admin inbox'],
+    aliases: ['/admin', '/admin/inbox'],
+    indexable: false,
+    sitemapPriority: '0.0',
+    changefreq: 'daily',
+    audienceTags: ['Site administrators'],
   },
 ];
 
@@ -942,7 +980,13 @@ export function buildStructuredDataGraph(opts: {
       name: 'RangeCraft',
       url: origin,
       logo: `${origin}${OG_IMAGE_PATH}`,
-      email: 'commercial@rangecraft.com.au',
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        url: `${origin}/contact`,
+        areaServed: 'AU',
+        availableLanguage: 'en-AU',
+      },
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Melbourne',

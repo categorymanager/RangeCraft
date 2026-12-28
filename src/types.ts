@@ -255,7 +255,62 @@ export type AppTab =
   | 'billing'
   | 'deletion-engine'
   | 'breakeven-basket'
-  | 'scan-order';
+  | 'scan-order'
+  | 'contact'
+  | 'admin-messages';
+
+export type ContactTopic =
+  | 'Enterprise / custom pricing'
+  | 'SKU range & promo calendar'
+  | 'CSV import / onboarding help'
+  | 'Bug report / support'
+  | 'Partnership';
+
+export type ContactMessageStatus = 'new' | 'in_progress' | 'replied' | 'archived';
+
+export type ContactExternalReplyStatus = 'none' | 'copied' | 'sent_externally';
+
+export interface ContactMessageRecord {
+  id: string;
+  refCode: string;
+  name: string;
+  email: string;
+  company?: string;
+  topic: ContactTopic;
+  message: string;
+  status: ContactMessageStatus;
+  submitterUid: string | null;
+  replyCount: number;
+  lastReplyBy: 'none' | 'user' | 'admin';
+  externalReplyStatus: ContactExternalReplyStatus;
+  externalReplyAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContactReplyRecord {
+  id: string;
+  authorRole: 'user' | 'admin';
+  authorUid: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface ContactPrivateNoteRecord {
+  id: string;
+  authorEmail: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface ContactAdminRecord {
+  emailKey: string;
+  email: string;
+  addedBy: string;
+  active: boolean;
+  createdAt: string;
+}
 
 export interface ActivityLogEntry {
   id: string;

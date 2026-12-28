@@ -59,6 +59,7 @@ interface CheckoutPageViewProps {
     isGuest: boolean,
     receipt?: OrderReceipt
   ) => void;
+  onOpenContact?: () => void;
   pendingImportInfo?: PendingProductImportInfo | null;
 }
 
@@ -90,6 +91,7 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
   onTrialStarted,
   onPaymentCaptured,
   onPaymentSuccess,
+  onOpenContact,
   pendingImportInfo,
 }) => {
   const [quantity, setQuantity] = useState(1);
@@ -504,7 +506,7 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
               <div className="space-y-1">
                 <div className="font-display text-2xl font-extrabold text-[#38239C]">RangeCraft AU</div>
                 <div className="text-xs text-slate-600 font-semibold">RangeCraft Commercial Planning Pty Ltd</div>
-                <div className="text-xs text-slate-500">Australia · commercial@rangecraft.com.au</div>
+                <div className="text-xs text-slate-500">Australia · Support via rangecraft.com.au/contact</div>
                 <div className="text-xs text-slate-500">Tax Jurisdiction: Australian GST (10%)</div>
               </div>
 
@@ -1077,7 +1079,6 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
                 { icon: ShieldCheck, text: 'Server-verified PayPal capture & Buyer Protection' },
                 { icon: FileCheck, text: 'ATO-compliant AUD GST Tax Invoice generated instantly' },
                 { icon: Zap, text: 'Immediate product limit, AI credits & export activation' },
-                { icon: Lock, text: 'Support: commercial@rangecraft.com.au' },
               ].map((row) => {
                 const Icon = row.icon;
                 return (
@@ -1087,6 +1088,28 @@ export const CheckoutPageView: React.FC<CheckoutPageViewProps> = ({
                   </div>
                 );
               })}
+              <div className="flex items-start gap-2">
+                <Lock className="w-3.5 h-3.5 text-[var(--rc-bar-net)] shrink-0 mt-0.5" />
+                <span>
+                  Questions?{' '}
+                  {onOpenContact ? (
+                    <button
+                      type="button"
+                      onClick={onOpenContact}
+                      className="font-semibold text-[var(--rc-accent-primary)] hover:underline cursor-pointer"
+                    >
+                      Contact RangeCraft support
+                    </button>
+                  ) : (
+                    <a
+                      href="/contact"
+                      className="font-semibold text-[var(--rc-accent-primary)] hover:underline"
+                    >
+                      Contact RangeCraft support
+                    </a>
+                  )}
+                </span>
+              </div>
             </div>
           </aside>
         </div>

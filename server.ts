@@ -1422,16 +1422,41 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), "dist");
     const distIndexPath = path.join(distPath, "index.html");
-    const cachedTemplate = fs.existsSync(distIndexPath) ? fs.readFileSync(distIndexPath, "utf8") : "";
+    let cachedTemplate = "";
+    let cachedMtimeMs = 0;
+
+    const getTemplateHtml = (): string => {
+      try {
+        if (!fs.existsSync(distIndexPath)) return "";
+        const stat = fs.statSync(distIndexPath);
+        if (!cachedTemplate || stat.mtimeMs !== cachedMtimeMs) {
+          cachedTemplate = fs.readFileSync(distIndexPath, "utf8");
+          cachedMtimeMs = stat.mtimeMs;
+        }
+        return cachedTemplate;
+      } catch {
+        return cachedTemplate;
+      }
+    };
 
     app.use(express.static(distPath, { index: false }));
     app.get("*", (req: Request, res: Response, next: NextFunction) => {
       if (req.path.startsWith("/api/")) return next();
-      if (!cachedTemplate) {
+      if (req.path.startsWith("/assets/") || /\.(?:js|mjs|css|map|json|png|jpe?g|webp|svg|ico|woff2?)$/i.test(req.path)) {
+        return res.status(404).type("text/plain").send("Asset not found");
+      }
+      const template = getTemplateHtml();
+      if (!template) {
         return res.status(404).send("Application build not found.");
       }
-      const enrichedHtml = injectRouteSeoIntoHtml(cachedTemplate, req);
-      return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(enrichedHtml);
+      const enrichedHtml = injectRouteSeoIntoHtml(template, req);
+      return res
+        .status(200)
+        .set({
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-cache",
+        })
+        .send(enrichedHtml);
     });
   }
 

@@ -64,6 +64,7 @@ interface HeaderProps {
   isSaving?: boolean;
   lastSyncedTime?: string | null;
   productsCount?: number;
+  isContactAdmin?: boolean;
 }
 
 export interface WorkflowStep {
@@ -308,13 +309,14 @@ export const Header: React.FC<HeaderProps> = ({
   currentTheme,
   onSelectTheme,
   onNavigateHomeSection,
+  isContactAdmin = false,
 }) => {
   const isLight = currentTheme.includes('light');
   const trialCountdown = getTrialCountdown(user);
   const { currency, setCurrency } = useActiveCurrency();
 
   const isAuthenticated = Boolean(user && user.uid !== 'guest-local');
-  const isPublicPage = activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap';
+  const isPublicPage = activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact';
   const isMinimalLandingHeader = isPublicPage;
   const [isSuitesDropdownOpen, setIsSuitesDropdownOpen] = useState(false);
   const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
@@ -325,7 +327,27 @@ export const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     setDrawerTab(isAuthenticated ? 'workspaces' : 'overview');
+    setIsMobileDrawerOpen(false);
+    setIsSuitesDropdownOpen(false);
+    setIsCurrencyDropdownOpen(false);
   }, [isAuthenticated, activeTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handleViewportChange = () => {
+      if (mq.matches) {
+        setIsMobileDrawerOpen(false);
+      }
+    };
+    handleViewportChange();
+    if (mq.addEventListener) {
+      mq.addEventListener('change', handleViewportChange);
+      return () => mq.removeEventListener('change', handleViewportChange);
+    }
+    mq.addListener(handleViewportChange);
+    return () => mq.removeListener(handleViewportChange);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -352,10 +374,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     if (!isMobileDrawerOpen) return;
-    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = '';
     };
   }, [isMobileDrawerOpen]);
 
@@ -397,6 +418,7 @@ export const Header: React.FC<HeaderProps> = ({
     { label: "Who it's for", kind: 'tab', tab: 'who-its-for', href: '/who-its-for' },
     { label: 'How it works', kind: 'section', sectionId: 'steps', href: '/#steps' },
     { label: 'About', kind: 'tab', tab: 'about', href: '/about' },
+    { label: 'Contact', kind: 'tab', tab: 'contact', href: '/contact' },
     { label: 'Pricing', kind: 'section', sectionId: 'pricing', href: '/#pricing' },
   ];
 
@@ -412,33 +434,20 @@ export const Header: React.FC<HeaderProps> = ({
   const showStepBar = isAuthenticated && activeTab !== 'overview' && CORE_STEP_TABS.includes(activeTab);
 
   const mobileDrawerPortal =
-    typeof document !== 'undefined'
+    isMobileDrawerOpen && typeof document !== 'undefined'
       ? createPortal(
-          <AnimatePresence>
-            {isMobileDrawerOpen && (
-              <motion.div
-                key="mobile-drawer-backdrop"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setIsMobileDrawerOpen(false)}
-                className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs"
-                aria-hidden="true"
-              />
-            )}
-
-            {isMobileDrawerOpen && (
-              <motion.div
-                key="mobile-drawer-panel"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Mobile Navigation Drawer"
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-                  className="fixed top-0 right-0 bottom-0 z-[70] w-full max-w-sm h-[100dvh] flex flex-col border-l border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl overflow-hidden overscroll-contain"
-                >
+          <div className="fixed inset-0 z-[70]" data-drawer-open="true">
+            <div
+              onClick={() => setIsMobileDrawerOpen(false)}
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              aria-hidden="true"
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile Navigation Drawer"
+              className="fixed top-0 right-0 bottom-0 z-[71] w-full max-w-sm h-[100dvh] flex flex-col border-l border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] shadow-2xl overflow-hidden overscroll-contain"
+            >
                   {/* Drawer Header */}
                   <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--rc-border)] bg-[var(--rc-canvas)] shrink-0">
                     <RangeCraftLogo
@@ -754,12 +763,11 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                   </>
                   )}
-                </motion.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null;
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <>
@@ -1132,7 +1140,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     id="header-primary-trial-cta"
                     type="button"
-                    onClick={() => (hasActivePaidSubscription(user) ? setActiveTab('billing') : onOpenPricingModal())}
+                    onClick={() => (hasActivePaidSubscription(user) ? navigateTo('billing') : onOpenPricingModal())}
                     className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Zap className="w-3.5 h-3.5 text-[var(--rc-band-lime)] shrink-0" />
@@ -1158,6 +1166,7 @@ export const Header: React.FC<HeaderProps> = ({
                     currentTheme={currentTheme}
                     onSignOut={onSignOut}
                     onOpenAuthModal={onOpenAuthModal}
+                    isContactAdmin={isContactAdmin}
                   />
 
                   {/* Mobile Drawer Trigger */}

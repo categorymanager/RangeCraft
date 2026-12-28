@@ -17,6 +17,7 @@ import {
   HelpCircle,
   ScanBarcode,
   Activity,
+  MessageSquare,
 } from 'lucide-react';
 import { AppTab, UserProfile } from '../types';
 import { RangeCraftLogo } from './RangeCraftLogo';
@@ -32,6 +33,7 @@ interface EnterpriseSidebarProps {
   skusAtRiskCount?: number;
   clashCount?: number;
   productsCount?: number;
+  isContactAdmin?: boolean;
 }
 
 export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
@@ -44,6 +46,7 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
   skusAtRiskCount = 0,
   clashCount = 0,
   productsCount = 0,
+  isContactAdmin = false,
 }) => {
   const trialEligible = canClaimFreeTrial(user);
   const trialCountdown = getTrialCountdown(user);
@@ -84,6 +87,8 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     { id: 'wholesale', label: 'Wholesale & POs', icon: Link2 },
     { id: 'clashes', label: 'Custom Rules', icon: ShieldCheck, badge: clashCount > 0 ? clashCount : undefined },
     { id: 'billing', label: 'Billing & Plans', icon: Settings },
+    { id: 'contact', label: 'Support Messages', icon: MessageSquare },
+    ...(isContactAdmin ? [{ id: 'admin-messages' as AppTab, label: 'Admin Messages', icon: ShieldCheck }] : []),
     { id: 'activity-log', label: 'Tracking & Health', icon: Activity },
   ];
 

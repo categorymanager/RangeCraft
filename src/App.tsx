@@ -83,6 +83,7 @@ import {
   loadUserCatalogsFromCloud
 } from './lib/firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { checkCurrentUserContactAdminStatus } from './lib/contactService';
 import {
   Folder,
   Calendar as CalendarIcon,
@@ -121,6 +122,11 @@ import { EnterpriseQuoteModal } from './components/EnterpriseQuoteModal';
 import { EnterpriseSidebar } from './components/EnterpriseSidebar';
 import { SEOHead } from './components/SEOHead';
 
+function isStaleChunkError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /dynamically imported module|Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError/i.test(msg);
+}
+
 function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
 ): React.LazyExoticComponent<T> {
@@ -129,8 +135,21 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
       await new Promise((resolve) => setTimeout(resolve, 350));
       try {
         return await factory();
-      } catch {
-        throw err;
+      } catch (retryErr) {
+        if (typeof window !== 'undefined' && isStaleChunkError(retryErr)) {
+          const reloadKey = 'rangecraft_chunk_reload_at';
+          try {
+            const lastReload = Number(window.sessionStorage.getItem(reloadKey) || '0');
+            if (!Number.isFinite(lastReload) || Date.now() - lastReload > 15_000) {
+              window.sessionStorage.setItem(reloadKey, String(Date.now()));
+              window.location.reload();
+              return new Promise<{ default: T }>(() => {});
+            }
+          } catch {
+            // Fall through to ErrorBoundary if sessionStorage is unavailable
+          }
+        }
+        throw retryErr || err;
       }
     })
   );
@@ -156,6 +175,8 @@ const PromotionBuilderView = lazyWithRetry(() => import('./components/PromotionB
 const CommercialInsightsView = lazyWithRetry(() => import('./components/CommercialInsightsView').then(m => ({ default: m.CommercialInsightsView })));
 const StoreScanPoBuilderView = lazyWithRetry(() => import('./components/StoreScanPoBuilderView').then(m => ({ default: m.StoreScanPoBuilderView })));
 const CheckoutPageView = lazyWithRetry(() => import('./components/CheckoutPageView').then(m => ({ default: m.CheckoutPageView })));
+const ContactPageView = lazyWithRetry(() => import('./components/ContactPageView').then(m => ({ default: m.ContactPageView })));
+const AdminMessagesInboxView = lazyWithRetry(() => import('./components/AdminMessagesInboxView').then(m => ({ default: m.AdminMessagesInboxView })));
 
 export default function App() {
   // Initialize analytics telemetry (GA4, Firebase Analytics, Microsoft Clarity)
@@ -405,7 +426,47 @@ export default function App() {
 
   const isAuthenticated = Boolean(authReady && user && !isGuestUser(user) && auth.currentUser && auth.currentUser.uid === user.uid);
   const isPublicMarketingPage =
-    activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap';
+    activeTab === 'overview' ||
+    activeTab === 'who-its-for' ||
+    activeTab === 'about' ||
+    activeTab === 'sitemap' ||
+    activeTab === 'contact';
+
+  const [contactAdminStatus, setContactAdminStatus] = useState<{
+    isAdmin: boolean;
+    isPrimaryAdmin: boolean;
+    ready: boolean;
+  }>({ isAdmin: false, isPrimaryAdmin: false, ready: false });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!authReady) {
+      return;
+    }
+    if (!isAuthenticated || !user) {
+      setContactAdminStatus({ isAdmin: false, isPrimaryAdmin: false, ready: true });
+      return;
+    }
+    setContactAdminStatus((prev) => ({ ...prev, ready: false }));
+    checkCurrentUserContactAdminStatus()
+      .then((res) => {
+        if (!cancelled) {
+          setContactAdminStatus({
+            isAdmin: res.isAdmin,
+            isPrimaryAdmin: res.isPrimaryAdmin,
+            ready: true,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setContactAdminStatus({ isAdmin: false, isPrimaryAdmin: false, ready: true });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, isAuthenticated, user?.uid, user?.email]);
 
   // Smoothly scroll to pending section or URL hash on public pages
   useEffect(() => {
@@ -1650,7 +1711,6 @@ export default function App() {
         </div>
       )}
 
-      <React.Suspense fallback={<div role="status" className="min-h-[60vh] flex items-center justify-center text-sm text-slate-500">Loading…</div>}>
       {checkoutContext.isOpen ? (
         <ErrorBoundary
           variant="view"
@@ -1668,6 +1728,13 @@ export default function App() {
             setActiveTab(target);
           }}
         >
+          <React.Suspense
+            fallback={
+              <div role="status" className="min-h-[60vh] flex items-center justify-center text-sm font-medium text-[var(--rc-ink-muted)]">
+                Loading checkout…
+              </div>
+            }
+          >
           <CheckoutPageView
             exportId={checkoutContext.exportId}
             itemName={checkoutContext.itemName}
@@ -1731,7 +1798,12 @@ export default function App() {
               setActiveTab('dashboard');
               showToast('Your 14-day Growth trial has started.', 'success');
             }}
+            onOpenContact={() => {
+              setCheckoutContext(prev => ({ ...prev, isOpen: false }));
+              setActiveTab('contact');
+            }}
           />
+          </React.Suspense>
         </ErrorBoundary>
       ) : (
         <>
@@ -1765,6 +1837,7 @@ export default function App() {
         isSaving={isSaving}
         lastSyncedTime={lastSyncedTime}
         productsCount={isAuthenticated ? products.length : 0}
+        isContactAdmin={contactAdminStatus.isAdmin}
       />
 
       {/* Main Content Area */}
@@ -1838,11 +1911,84 @@ export default function App() {
             }
           />
         </main>
+      ) : activeTab === 'contact' ? (
+        <main className="flex-1 w-full">
+          <ErrorBoundary
+            variant="view"
+            resetKey={`contact-${user?.uid || 'guest'}`}
+            onReturnHome={() => setActiveTab(isAuthenticated ? 'dashboard' : 'overview')}
+            returnHomeLabel={isAuthenticated ? 'Back to Dashboard' : 'Back to Home'}
+          >
+            <React.Suspense
+              fallback={
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="min-h-[45vh] flex flex-col items-center justify-center gap-3 text-sm font-medium text-[var(--rc-ink-muted)]"
+                >
+                  <div className="w-7 h-7 rounded-full border-2 border-[var(--rc-border)] border-t-[var(--rc-accent-primary)] animate-spin" />
+                  <span>Loading contact page…</span>
+                </div>
+              }
+            >
+              <ContactPageView
+                user={isAuthenticated ? user : null}
+                isAuthenticated={isAuthenticated}
+                isContactAdmin={contactAdminStatus.isAdmin}
+                onOpenAdminInbox={() => setActiveTab('admin-messages')}
+                onOpenAuthModal={(msg) =>
+                  openAuthFlow({
+                    intendedMessage: msg || 'Sign in to view your support messages and in-app replies.',
+                    pendingTab: 'contact',
+                  })
+                }
+                showToast={showToast}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
+        </main>
       ) : !authReady ? (
         <main className="flex-1 flex items-center justify-center min-h-[60vh] px-4">
           <div role="status" className="text-sm font-medium text-[var(--rc-ink-muted)]">
             Checking account session…
           </div>
+        </main>
+      ) : activeTab === 'admin-messages' ? (
+        <main className="flex-1 w-full">
+          <ErrorBoundary
+            variant="view"
+            resetKey={`admin-messages-${user?.uid || 'guest'}`}
+            onReturnHome={() => setActiveTab(isAuthenticated ? 'dashboard' : 'overview')}
+            returnHomeLabel={isAuthenticated ? 'Back to Dashboard' : 'Back to Home'}
+          >
+            <React.Suspense
+              fallback={
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="min-h-[45vh] flex flex-col items-center justify-center gap-3 text-sm font-medium text-[var(--rc-ink-muted)]"
+                >
+                  <div className="w-7 h-7 rounded-full border-2 border-[var(--rc-border)] border-t-[var(--rc-accent-primary)] animate-spin" />
+                  <span>Loading admin inbox…</span>
+                </div>
+              }
+            >
+              <AdminMessagesInboxView
+                user={isAuthenticated ? user : null}
+                isAuthenticated={isAuthenticated}
+                isAdmin={contactAdminStatus.isAdmin}
+                isPrimaryAdmin={contactAdminStatus.isPrimaryAdmin}
+                adminCheckReady={contactAdminStatus.ready}
+                onOpenAuthModal={(msg) =>
+                  openAuthFlow({
+                    intendedMessage: msg || 'Sign in with a verified admin account to open the Messages Inbox.',
+                    pendingTab: 'admin-messages',
+                  })
+                }
+                showToast={showToast}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
         </main>
       ) : !isAuthenticated ? (
         <main className="flex-1 flex items-center justify-center px-4 py-12">
@@ -1912,6 +2058,7 @@ export default function App() {
             })()}
             clashCount={kpis.totalClashesCount}
             productsCount={products.length}
+            isContactAdmin={contactAdminStatus.isAdmin}
           />
           <main className="flex-1 min-w-0 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 md:pb-8 space-y-5 sm:space-y-6">
           <ErrorBoundary
@@ -1919,6 +2066,18 @@ export default function App() {
             resetKey={`${user?.uid || 'signed-out'}-${activeTab}-${selectedWeekNum}`}
             onReturnHome={() => setActiveTab('dashboard')}
             returnHomeLabel="Back to Dashboard"
+          >
+          <React.Suspense
+            fallback={
+              <div
+                role="status"
+                aria-live="polite"
+                className="min-h-[45vh] flex flex-col items-center justify-center gap-3 text-sm font-medium text-[var(--rc-ink-muted)]"
+              >
+                <div className="w-7 h-7 rounded-full border-2 border-[var(--rc-border)] border-t-[var(--rc-accent-primary)] animate-spin" />
+                <span>Loading view…</span>
+              </div>
+            }
           >
 
           {activeTab === 'scan-order' && (
@@ -2356,6 +2515,7 @@ export default function App() {
               currentTheme={currentTheme}
             />
           )}
+          </React.Suspense>
           </ErrorBoundary>
           </main>
         </div>
@@ -2629,7 +2789,6 @@ export default function App() {
       )}
         </>
       )}
-      </React.Suspense>
     </div>
   );
 }

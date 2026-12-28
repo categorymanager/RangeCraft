@@ -27,6 +27,41 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmailString(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 254
+        && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidAdminEmailKey(emailKey) {
+      return emailKey is string
+        && emailKey.size() >= 5
+        && emailKey.size() <= 254
+        && emailKey.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    // Break-glass primary admin check (unremovable owner access)
+    function isPrimaryAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'jzaf666@gmail.com';
+    }
+
+    // Additional admins managed solely by the primary admin in /contactAdmins/{emailKey}
+    function isExtraContactAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/contactAdmins/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/contactAdmins/$(request.auth.token.email.lower())).data.active == true;
+    }
+
+    function isVerifiedContactAdmin() {
+      return isPrimaryAdmin() || isExtraContactAdmin();
+    }
+
     function isOptionalBoundedString(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
@@ -144,6 +179,85 @@ service cloud.firestore {
         && data.sku is string && data.sku.size() <= 64
         && data.name is string && data.name.size() <= 160
         && isOptionalBoundedString(data, 'updatedAt', 64);
+    }
+
+    // Contact Us validation blueprints
+    function isValidContactTopic(topic) {
+      return topic in [
+        'Enterprise / custom pricing',
+        'SKU range & promo calendar',
+        'CSV import / onboarding help',
+        'Bug report / support',
+        'Partnership'
+      ];
+    }
+
+    function isValidContactMessageFields(data) {
+      return data.keys().hasOnly([
+        'refCode', 'name', 'email', 'company', 'topic', 'message',
+        'status', 'submitterUid', 'replyCount', 'lastReplyBy',
+        'externalReplyStatus', 'externalReplyAt', 'createdAt', 'updatedAt'
+      ])
+      && data.refCode is string && data.refCode.size() >= 7 && data.refCode.size() <= 12 && data.refCode.matches('^#RC-[A-Z0-9]{4,8}$')
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+      && isValidEmailString(data.email)
+      && isOptionalBoundedString(data, 'company', 160)
+      && isValidContactTopic(data.topic)
+      && data.message is string && data.message.size() >= 5 && data.message.size() <= 3000
+      && data.status in ['new', 'in_progress', 'replied', 'archived']
+      && (data.submitterUid == null || (data.submitterUid is string && data.submitterUid.size() >= 1 && data.submitterUid.size() <= 128))
+      && data.replyCount is int && data.replyCount >= 0 && data.replyCount <= 500
+      && data.lastReplyBy in ['none', 'user', 'admin']
+      && data.externalReplyStatus in ['none', 'copied', 'sent_externally']
+      && isOptionalBoundedString(data, 'externalReplyAt', 64)
+      && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidContactMessageCreate(data) {
+      return data.keys().hasAll([
+        'refCode', 'name', 'email', 'topic', 'message',
+        'status', 'submitterUid', 'replyCount', 'lastReplyBy',
+        'externalReplyStatus', 'createdAt', 'updatedAt'
+      ])
+      && isValidContactMessageFields(data)
+      && data.status == 'new'
+      && data.replyCount == 0
+      && data.lastReplyBy == 'none'
+      && data.externalReplyStatus == 'none'
+      && (
+        (!isSignedIn() && data.submitterUid == null)
+        || (isSignedIn() && data.submitterUid == request.auth.uid)
+      );
+    }
+
+    function isValidContactReply(data) {
+      return data.keys().hasAll(['authorRole', 'authorUid', 'authorName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['authorRole', 'authorUid', 'authorName', 'body', 'createdAt'])
+        && data.authorRole in ['user', 'admin']
+        && data.authorUid is string && data.authorUid == request.auth.uid && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 3000
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
+    }
+
+    function isValidContactPrivateNote(data) {
+      return data.keys().hasAll(['authorEmail', 'body', 'createdAt'])
+        && data.keys().hasOnly(['authorEmail', 'body', 'createdAt'])
+        && isValidEmailString(data.authorEmail)
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
+    }
+
+    function isValidContactAdmin(data, emailKey) {
+      return data.keys().hasAll(['email', 'addedBy', 'active', 'createdAt'])
+        && data.keys().hasOnly(['email', 'addedBy', 'active', 'createdAt'])
+        && isValidEmailString(data.email)
+        && data.email.lower() == emailKey
+        && isValidEmailString(data.addedBy)
+        && data.addedBy.lower() == 'jzaf666@gmail.com'
+        && data.active is bool
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
     }
 
     // Private User Profile (PII strictly owner-only, never listable)
@@ -327,6 +441,118 @@ service cloud.firestore {
         && isValidProductItem(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'updatedAt']);
       allow delete: if isOwner(userId) && isValidId(userId) && isValidId(productId);
+    }
+
+    // Extra Contact Admin Allowlist (strictly managed by break-glass primary admin jzaf666@gmail.com)
+    match /contactAdmins/{emailKey} {
+      allow get: if isValidAdminEmailKey(emailKey) && (
+        isPrimaryAdmin()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && request.auth.token.email is string
+          && request.auth.token.email.lower() == emailKey
+        )
+      );
+      allow list: if isPrimaryAdmin();
+      allow create: if isPrimaryAdmin()
+        && isValidAdminEmailKey(emailKey)
+        && isValidContactAdmin(incoming(), emailKey);
+      allow update: if isPrimaryAdmin()
+        && isValidAdminEmailKey(emailKey)
+        && isValidContactAdmin(incoming(), emailKey)
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'addedBy']);
+      allow delete: if isPrimaryAdmin() && isValidAdminEmailKey(emailKey);
+    }
+
+    // Contact Us Enquiries (create-only for guests, owner read/reply for own threads, full management for verified admins)
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && (
+        isVerifiedContactAdmin()
+        || (isSignedIn() && existing().submitterUid == request.auth.uid)
+      );
+      allow list: if isVerifiedContactAdmin()
+        || (isSignedIn() && resource.data.submitterUid == request.auth.uid);
+      allow create: if isValidId(messageId) && isValidContactMessageCreate(incoming());
+      allow update: if isValidId(messageId)
+        && isValidContactMessageFields(incoming())
+        && incoming().refCode == existing().refCode
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().topic == existing().topic
+        && incoming().message == existing().message
+        && incoming().submitterUid == existing().submitterUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Tier 1: Verified contact admin manages status, replies, and external reply markers
+          (
+            isVerifiedContactAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'replyCount', 'lastReplyBy',
+              'externalReplyStatus', 'externalReplyAt', 'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Signed-in enquiry owner updates thread metadata when adding a follow-up reply
+          (
+            isSignedIn()
+            && existing().submitterUid == request.auth.uid
+            && incoming().status == 'new'
+            && incoming().lastReplyBy == 'user'
+            && incoming().replyCount == existing().replyCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'replyCount', 'lastReplyBy', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isPrimaryAdmin() && isValidId(messageId);
+
+      // Chronological in-app reply thread (Master Gate checks parent document)
+      match /replies/{replyId} {
+        allow get: if isValidId(messageId) && isValidId(replyId)
+          && exists(/databases/$(database)/documents/contactMessages/$(messageId))
+          && (
+            isVerifiedContactAdmin()
+            || (isSignedIn() && get(/databases/$(database)/documents/contactMessages/$(messageId)).data.submitterUid == request.auth.uid)
+          );
+        allow list: if isValidId(messageId)
+          && exists(/databases/$(database)/documents/contactMessages/$(messageId))
+          && (
+            isVerifiedContactAdmin()
+            || (isSignedIn() && get(/databases/$(database)/documents/contactMessages/$(messageId)).data.submitterUid == request.auth.uid)
+          );
+        allow create: if isValidId(messageId) && isValidId(replyId)
+          && isSignedIn()
+          && exists(/databases/$(database)/documents/contactMessages/$(messageId))
+          && isValidContactReply(incoming())
+          && (
+            (isVerifiedContactAdmin() && incoming().authorRole == 'admin')
+            || (
+              get(/databases/$(database)/documents/contactMessages/$(messageId)).data.submitterUid == request.auth.uid
+              && incoming().authorRole == 'user'
+            )
+          );
+        allow update, delete: if false;
+      }
+
+      // Admin-only private internal notes (completely isolated from customers)
+      match /privateNotes/{noteId} {
+        allow get: if isValidId(messageId) && isValidId(noteId)
+          && exists(/databases/$(database)/documents/contactMessages/$(messageId))
+          && isVerifiedContactAdmin();
+        allow list: if isValidId(messageId)
+          && exists(/databases/$(database)/documents/contactMessages/$(messageId))
+          && isVerifiedContactAdmin();
+        allow create: if isValidId(messageId) && isValidId(noteId)
+          && exists(/databases/$(database)/documents/contactMessages/$(messageId))
+          && isVerifiedContactAdmin()
+          && isValidContactPrivateNote(incoming())
+          && incoming().authorEmail.lower() == request.auth.token.email.lower();
+        allow delete: if isValidId(messageId) && isValidId(noteId) && isVerifiedContactAdmin();
+        allow update: if false;
+      }
     }
   }
 }
