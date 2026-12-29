@@ -257,6 +257,7 @@ export type AppTab =
   | 'breakeven-basket'
   | 'scan-order'
   | 'contact'
+  | 'resources'
   | 'terms'
   | 'privacy'
   | 'copyright'

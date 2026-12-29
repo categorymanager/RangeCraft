@@ -113,6 +113,7 @@ import { SkuRangeUploadModal } from './components/SkuRangeUploadModal';
 import { AuthModal } from './components/AuthModal';
 import { PricingPaywallModal } from './components/PricingPaywallModal';
 import { AboutCompanyModal } from './components/AboutCompanyModal';
+import { ResourcesHubView } from './components/ResourcesHubView';
 import { TradingTermsModal } from './components/TradingTermsModal';
 import { OnboardingProductPrompt } from './components/OnboardingProductPrompt';
 import { StepNavigationFooter } from './components/StepNavigationFooter';
@@ -1952,6 +1953,17 @@ export default function App() {
               setIsAuthModalOpen(true);
             }}
             onNavigateTab={handleTabNavigation}
+          />
+        </main>
+      ) : activeTab === 'resources' ? (
+        <main className="flex-1 w-full">
+          <ResourcesHubView
+            onNavigateTab={handleTabNavigation}
+            onOpenAuthModal={() => {
+              setAuthIntendedMessage(undefined);
+              setIsAuthModalOpen(true);
+            }}
+            isAuthenticated={isAuthenticated}
           />
         </main>
       ) : activeTab === 'sitemap' ? (

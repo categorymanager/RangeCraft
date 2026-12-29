@@ -252,6 +252,45 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     ],
   },
   {
+    key: 'resources',
+    path: '/resources',
+    label: 'Resources & Guides',
+    title: 'FMCG Promo Strategy & Net Margin Guides | RangeCraft AU',
+    description:
+      'Conversational Q&A guides on retail promotions, FMCG net margins, 52-week calendar planning, and discounting psychology for brands and online sellers.',
+    keywords: [
+      'FMCG promotion strategy guides',
+      'net margin after retail rebates',
+      '52 week promotional calendar advice',
+      'discounting psychology e-commerce',
+    ],
+    aliases: ['/guides', '/blog', '/resources-hub', '/promotional-strategy'],
+    indexable: true,
+    sitemapGroup: 'public',
+    sitemapPriority: '0.9',
+    changefreq: 'weekly',
+    audienceTags: [
+      'Australian FMCG supplier brands',
+      'Wholesalers and distributors',
+      'Online sellers on Shopify and marketplaces',
+      'Etsy sellers and small creators',
+    ],
+    faqItems: [
+      {
+        question: 'Are 25% store-wide promos actually killing your repeat customer lifetime value?',
+        answer: 'Constant discounting trains buyers to wait for markdowns. Smarter timing and bundle mechanics protect brand equity and repeat profit.',
+      },
+      {
+        question: 'Why planning your 52-week promotional calendar in October prevents January cash flow crunches.',
+        answer: 'Mapping 52 weeks in advance spots retail buyer lead times and inventory stock gaps before campaigns go live.',
+      },
+      {
+        question: 'What is the hidden math of retail rebates and co-op spend?',
+        answer: 'Unbudgeted rebates and co-op allowances eat directly into net operating profit beyond gross margin reductions.',
+      },
+    ],
+  },
+  {
     key: 'contact',
     path: '/contact',
     label: 'Contact',

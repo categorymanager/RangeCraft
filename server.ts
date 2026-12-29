@@ -29,6 +29,19 @@ const PORT = Number(process.env.PORT) || 3000;
 
 // Cloud Run sits behind one proxy.
 app.set("trust proxy", 1);
+
+// Canonical Domain & HTTPS Redirection Middleware
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const host = req.headers.host || '';
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  const isLocal = host.includes('localhost') || host.includes('127.0.0.1') || host.includes('.run.app') || host.includes('ais-');
+
+  if (!isLocal && (host === 'www.rangecraft.ai.studio' || proto === 'http')) {
+    return res.redirect(301, `https://rangecraft.ai.studio${req.originalUrl}`);
+  }
+  next();
+});
+
 app.use(express.json({ limit: "6mb" }));
 app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader("Permissions-Policy", "camera=*");

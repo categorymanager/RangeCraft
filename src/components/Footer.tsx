@@ -26,7 +26,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenThemeModal,
   onOpenAuthModal,
 }) => {
-  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'sitemap' || activeTab === 'contact' || activeTab === 'terms' || activeTab === 'privacy' || activeTab === 'copyright';
+  const isPublicPage = !activeTab || activeTab === 'overview' || activeTab === 'who-its-for' || activeTab === 'about' || activeTab === 'resources' || activeTab === 'sitemap' || activeTab === 'contact' || activeTab === 'terms' || activeTab === 'privacy' || activeTab === 'copyright';
 
   const handleSectionLink = (sectionId: string) => {
     if (isAuthenticated && sectionId === 'pricing') {
@@ -50,7 +50,7 @@ export const Footer: React.FC<FooterProps> = ({
     { label: 'Home', kind: 'tab', tab: 'overview', href: '/' },
     { label: 'Solutions', kind: 'section', sectionId: 'solutions', href: '/#solutions' },
     { label: "Who it's for", kind: 'tab', tab: 'who-its-for', href: '/who-its-for' },
-    { label: 'How it works', kind: 'section', sectionId: 'steps', href: '/#steps' },
+    { label: 'Resources', kind: 'tab', tab: 'resources', href: '/resources' },
     { label: 'About', kind: 'tab', tab: 'about', href: '/about' },
     { label: 'Contact', kind: 'tab', tab: 'contact', href: '/contact' },
     { label: 'Pricing', kind: 'section', sectionId: 'pricing', href: '/#pricing' },
