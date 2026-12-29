@@ -9,7 +9,10 @@ function adminApp() {
 }
 
 export function adminDb() {
-  return getFirestore(adminApp());
+  const dbId = firebaseConfig.firestoreDatabaseId;
+  return dbId && dbId !== '(default)' && dbId !== 'remixed-firestore-database-id'
+    ? getFirestore(adminApp(), dbId)
+    : getFirestore(adminApp());
 }
 
 export interface AuthedUser {
