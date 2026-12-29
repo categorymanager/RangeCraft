@@ -32,6 +32,7 @@ export const CLARITY_PROJECT_ID =
   'zrqxyj67gu';
 
 const CLIENT_ID_STORAGE_KEY = 'rangecraft_ga_client_id';
+const VISITOR_ID_STORAGE_KEY = 'rangecraft_visitor_id';
 const LOCAL_OPT_OUT_KEY = 'rangecraft_analytics_excluded';
 
 export interface AnalyticsExclusionState {
@@ -148,6 +149,20 @@ export function getOrCreateClientId(): string {
     return generated;
   } catch {
     return `${Math.floor(100000000 + Math.random() * 900000000)}.${Math.floor(Date.now() / 1000)}`;
+  }
+}
+
+export function getOrCreateVisitorId(): string {
+  if (typeof window === 'undefined') return 'server_visitor';
+  try {
+    let stored = localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+    if (!stored) {
+      stored = `vis_${Math.random().toString(36).slice(2, 10)}_${Date.now()}`;
+      localStorage.setItem(VISITOR_ID_STORAGE_KEY, stored);
+    }
+    return stored;
+  } catch {
+    return 'vis_fallback';
   }
 }
 
@@ -287,6 +302,7 @@ export function sendServerAnalyticsEvent(opts: {
     userTier: currentUserTier,
     userId: currentUserId || undefined,
     clientId: getOrCreateClientId(),
+    visitorId: getOrCreateVisitorId(),
     summary: opts.summary || opts.eventName,
     params: sanitizeClientParams(opts.params),
     isIssue: Boolean(opts.isIssue),

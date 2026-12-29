@@ -28,7 +28,7 @@ interface ActivityLogViewProps {
   currentTheme: string;
 }
 
-type LogSubView = 'history' | 'tracking_health';
+type LogSubView = 'history' | 'tracking_health' | 'visitors';
 type HealthCategoryFilter = 'ALL' | 'funnel' | 'feature' | 'api_health' | 'error';
 
 export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
@@ -53,6 +53,11 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
     detail: string;
   } | null>(null);
 
+  // Unique Visitors state
+  const [visitors, setVisitors] = useState<any[]>([]);
+  const [visitorsLoading, setVisitorsLoading] = useState<boolean>(false);
+  const [visitorSearch, setVisitorSearch] = useState('');
+
   const loadHealth = async () => {
     setHealthLoading(true);
     const snap = await fetchTrackingHealth();
@@ -60,8 +65,23 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
     setHealthLoading(false);
   };
 
+  const loadVisitors = async () => {
+    setVisitorsLoading(true);
+    try {
+      const resp = await fetch('/api/admin/visitors');
+      if (resp.ok) {
+        const data = await resp.json();
+        setVisitors(data.visitors || []);
+      }
+    } catch {
+      // ignore
+    }
+    setVisitorsLoading(false);
+  };
+
   useEffect(() => {
     void loadHealth();
+    void loadVisitors();
   }, []);
 
   const handleToggleIpBlock = async () => {
@@ -235,6 +255,17 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
             }`}
           >
             Tracking &amp; Site Health
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView('visitors')}
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+              subView === 'visitors'
+                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            Unique Visitors ({visitors.length})
           </button>
           <button
             type="button"
@@ -574,6 +605,142 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({
                   <Play className="w-3.5 h-3.5" />
                   <span>{testBusy ? 'Testing…' : 'Test Tracking'}</span>
                 </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : subView === 'visitors' ? (
+        <div className="space-y-4 sm:space-y-5">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search visitor ID, IP, user tier..."
+                value={visitorSearch}
+                onChange={(e) => setVisitorSearch(e.target.value)}
+                className="w-full min-h-[40px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={loadVisitors}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${visitorsLoading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = ['Visitor ID', 'IP Address', 'User Tier', 'Total Visits', 'Action Count', 'Last Seen', 'User Agent'];
+                  const rows = visitors.map(v => [
+                    v.visitorId,
+                    v.ip || 'Unknown',
+                    v.userTier || 'guest',
+                    v.totalVisits || 1,
+                    v.actionCount || 1,
+                    v.lastSeenAt || '',
+                    `"${String(v.userAgent || '').replace(/"/g, '""')}"`
+                  ]);
+                  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = `RangeCraft_Unique_Visitors_${new Date().toISOString().slice(0, 10)}.csv`;
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                }}
+                disabled={visitors.length === 0}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Visitors CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+            {visitorsLoading && visitors.length === 0 ? (
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="p-4 flex items-center justify-between gap-4 animate-pulse">
+                    <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/3" />
+                    <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-24" />
+                  </div>
+                ))}
+              </div>
+            ) : visitors.filter(v => {
+                if (!visitorSearch.trim()) return true;
+                const q = visitorSearch.toLowerCase();
+                return (
+                  String(v.visitorId || '').toLowerCase().includes(q) ||
+                  String(v.ip || '').toLowerCase().includes(q) ||
+                  String(v.userTier || '').toLowerCase().includes(q) ||
+                  String(v.userAgent || '').toLowerCase().includes(q)
+                );
+              }).length > 0 ? (
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                {visitors.filter(v => {
+                  if (!visitorSearch.trim()) return true;
+                  const q = visitorSearch.toLowerCase();
+                  return (
+                    String(v.visitorId || '').toLowerCase().includes(q) ||
+                    String(v.ip || '').toLowerCase().includes(q) ||
+                    String(v.userTier || '').toLowerCase().includes(q) ||
+                    String(v.userAgent || '').toLowerCase().includes(q)
+                  );
+                }).map((v) => {
+                  const lastSeen = v.lastSeenAt ? new Date(v.lastSeenAt).toLocaleString() : 'Recently';
+                  return (
+                    <div key={v.visitorId} className="p-4 space-y-2 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-bold text-slate-900 dark:text-white px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">
+                            {v.visitorId}
+                          </span>
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                            Tier: {v.userTier || 'guest'}
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            IP: {v.ip || 'Unknown'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs text-slate-500 font-mono">
+                          <span>Visits: <strong className="text-slate-800 dark:text-slate-200">{v.totalVisits || 1}</strong></span>
+                          <span>Actions: <strong className="text-slate-800 dark:text-slate-200">{v.actionCount || 1}</strong></span>
+                          <span>Last Seen: {lastSeen}</span>
+                        </div>
+                      </div>
+                      {Array.isArray(v.recentEvents) && v.recentEvents.length > 0 && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60 rounded-xl p-2.5 space-y-1">
+                          <div className="font-bold text-slate-700 dark:text-slate-300">Recent Visitor Actions:</div>
+                          <div className="space-y-0.5 max-h-28 overflow-y-auto">
+                            {v.recentEvents.slice(-5).reverse().map((ev: any, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between gap-2 font-mono">
+                                <span className="text-slate-800 dark:text-slate-200 truncate">{ev.summary || ev.eventName}</span>
+                                <span className="text-slate-400 shrink-0">{new Date(ev.timestamp).toLocaleTimeString()}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="py-12 px-4 text-center space-y-3">
+                <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
+                  <Activity className="w-5 h-5" />
+                </div>
+                <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">No unique visitors recorded yet</div>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  As visitors and team members browse RangeCraft, unique visitor profiles and action history will be retained here automatically.
+                </p>
               </div>
             )}
           </div>

@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import type { Request, Response } from 'express';
+import { adminDb } from './firestoreStore';
+import { FieldValue } from 'firebase-admin/firestore';
 
 export type TelemetryCategory = 'funnel' | 'feature' | 'api_health' | 'error';
 export type TelemetryStatus = 'working' | 'ignored_blocked_ip' | 'needs_api_key' | 'issue';
@@ -27,6 +29,54 @@ const runtimeBlockedIps = new Set<string>();
 let blockedIpsLoaded = false;
 
 const healthLogs: ServerTelemetryEntry[] = [];
+const memoryVisitors = new Map<string, any>();
+
+function trackVisitorInMemory(opts: {
+  visitorId: string;
+  ip: string;
+  userAgent: string;
+  userTier: string;
+  userId?: string;
+  eventName: string;
+  category: TelemetryCategory;
+  routePath: string;
+  summary: string;
+  params: Record<string, any>;
+}) {
+  const existing = memoryVisitors.get(opts.visitorId) || {
+    visitorId: opts.visitorId,
+    ip: opts.ip,
+    userAgent: opts.userAgent,
+    userTier: opts.userTier,
+    userId: opts.userId || '',
+    firstSeenAt: new Date().toISOString(),
+    lastSeenAt: new Date().toISOString(),
+    totalVisits: 0,
+    actionCount: 0,
+    recentEvents: [],
+  };
+
+  existing.lastSeenAt = new Date().toISOString();
+  existing.totalVisits += 1;
+  existing.actionCount += 1;
+  existing.userTier = opts.userTier || existing.userTier;
+  existing.userId = opts.userId || existing.userId;
+  existing.ip = opts.ip || existing.ip;
+
+  existing.recentEvents.push({
+    eventName: opts.eventName,
+    category: opts.category,
+    routePath: opts.routePath,
+    summary: opts.summary,
+    timestamp: new Date().toISOString(),
+    params: opts.params,
+  });
+  if (existing.recentEvents.length > 50) {
+    existing.recentEvents = existing.recentEvents.slice(-50);
+  }
+
+  memoryVisitors.set(opts.visitorId, existing);
+}
 const funnelCounts = {
   pageVisits: 0,
   checkoutsStarted: 0,
@@ -491,6 +541,51 @@ export async function recordServerTelemetry(opts: {
     user_tier: opts.userTier || 'guest',
   });
 
+  // Always retain visitor activity history in memory and attempt Firestore sync (ignoring NOT_FOUND / unprovisioned database errors)
+  const rawVisId = String(opts.params?.visitorId || opts.clientId || `vis_${opts.req ? getClientIp(opts.req) : 'unknown'}`);
+  const visitorId = rawVisId.replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 80);
+  const ip = opts.req ? getClientIp(opts.req) : '';
+  const userAgent = opts.req ? String(opts.req.headers['user-agent'] || '').slice(0, 200) : '';
+
+  trackVisitorInMemory({
+    visitorId,
+    ip,
+    userAgent,
+    userTier: opts.userTier || 'guest',
+    userId: opts.userId,
+    eventName: opts.eventName,
+    category: opts.category,
+    routePath: opts.routePath,
+    summary: stripPiiText(opts.summary),
+    params: sanitizedParams,
+  });
+
+  try {
+    const db = adminDb();
+    const visitorRef = db.collection('visitors').doc(visitorId);
+    const eventPayload = {
+      eventName: opts.eventName,
+      category: opts.category,
+      routePath: opts.routePath,
+      summary: stripPiiText(opts.summary),
+      timestamp: new Date().toISOString(),
+      params: sanitizedParams,
+    };
+    void visitorRef.set({
+      visitorId,
+      ip,
+      userAgent,
+      userTier: opts.userTier || 'guest',
+      userId: opts.userId || '',
+      lastSeenAt: new Date().toISOString(),
+      totalVisits: FieldValue.increment(1),
+      actionCount: FieldValue.increment(1),
+      recentEvents: FieldValue.arrayUnion(eventPayload),
+    }, { merge: true }).catch(() => {});
+  } catch {
+    // Silently ignore Firestore unprovisioned / NOT_FOUND errors
+  }
+
   if (exclusion.isBlocked && !opts.bypassIpBlock) {
     lastMpAttempt = {
       timestamp: new Date().toISOString(),
@@ -756,5 +851,27 @@ export function registerAnalyticsRoutes(app: import('express').Express): void {
       events: healthLogs.slice(0, 120),
       checkedAt: new Date().toISOString(),
     });
+  });
+
+  // 6. Admin endpoint for unique visitors & retained action history (merging Firestore and in-memory visitors)
+  app.get('/api/admin/visitors', async (req: Request, res: Response) => {
+    const map = new Map<string, any>();
+    memoryVisitors.forEach((v, k) => map.set(k, v));
+
+    try {
+      const db = adminDb();
+      const snapshot = await db.collection('visitors').orderBy('lastSeenAt', 'desc').limit(200).get();
+      snapshot.docs.forEach(doc => {
+        const data = doc.data();
+        if (data && data.visitorId) {
+          map.set(data.visitorId, data);
+        }
+      });
+    } catch {
+      // Fallback cleanly to in-memory visitors if Firestore is not provisioned or returns NOT_FOUND
+    }
+
+    const visitors = Array.from(map.values()).sort((a: any, b: any) => String(b.lastSeenAt || '').localeCompare(String(a.lastSeenAt || '')));
+    return res.json({ visitors, count: visitors.length });
   });
 }
