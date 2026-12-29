@@ -260,6 +260,59 @@ service cloud.firestore {
         && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
     }
 
+    function isValidSeoVisibilityConfig(data) {
+      return data.keys().hasAll([
+        'autoRefreshEnabled', 'refreshIntervalHours', 'excludedTerms',
+        'lockedRoutes', 'pinnedKeywordsByRoute', 'manualRouteOverrides',
+        'updatedByEmail', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'autoRefreshEnabled', 'refreshIntervalHours', 'excludedTerms',
+        'lockedRoutes', 'pinnedKeywordsByRoute', 'manualRouteOverrides',
+        'updatedByEmail', 'updatedAt'
+      ])
+      && data.autoRefreshEnabled is bool
+      && data.refreshIntervalHours is number
+      && data.refreshIntervalHours >= 6
+      && data.refreshIntervalHours <= 168
+      && data.excludedTerms is list
+      && data.excludedTerms.size() <= 60
+      && (data.excludedTerms.size() == 0 || (data.excludedTerms[0] is string && data.excludedTerms[0].size() <= 80))
+      && data.lockedRoutes is list
+      && data.lockedRoutes.size() <= 20
+      && (data.lockedRoutes.size() == 0 || (data.lockedRoutes[0] is string && data.lockedRoutes[0].size() <= 40))
+      && data.pinnedKeywordsByRoute is map
+      && data.pinnedKeywordsByRoute.size() <= 20
+      && data.manualRouteOverrides is map
+      && data.manualRouteOverrides.size() <= 20
+      && isValidEmailString(data.updatedByEmail)
+      && data.updatedByEmail.lower() == request.auth.token.email.lower()
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidSeoVisibilitySnapshot(data, snapshotId) {
+      return data.keys().hasAll([
+        'snapshotId', 'generatedAt', 'triggerMode', 'groundingUsed',
+        'globalTopKeywords', 'changeSummary', 'recordedByEmail'
+      ])
+      && data.keys().hasOnly([
+        'snapshotId', 'generatedAt', 'triggerMode', 'groundingUsed',
+        'globalTopKeywords', 'changeSummary', 'recordedByEmail'
+      ])
+      && data.snapshotId is string && data.snapshotId == snapshotId && data.snapshotId.size() <= 64
+      && data.generatedAt is string && data.generatedAt.size() >= 10 && data.generatedAt.size() <= 64
+      && data.triggerMode in ['startup', 'scheduled', 'manual_admin', 'config_update', 'rollback']
+      && data.groundingUsed is bool
+      && data.globalTopKeywords is list
+      && data.globalTopKeywords.size() <= 18
+      && (data.globalTopKeywords.size() == 0 || (data.globalTopKeywords[0] is string && data.globalTopKeywords[0].size() <= 100))
+      && data.changeSummary is list
+      && data.changeSummary.size() <= 8
+      && (data.changeSummary.size() == 0 || (data.changeSummary[0] is string && data.changeSummary[0].size() <= 240))
+      && isValidEmailString(data.recordedByEmail)
+      && data.recordedByEmail.lower() == request.auth.token.email.lower();
+    }
+
     // Private User Profile (PII strictly owner-only, never listable)
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -553,6 +606,40 @@ service cloud.firestore {
         allow delete: if isValidId(messageId) && isValidId(noteId) && isVerifiedContactAdmin();
         allow update: if false;
       }
+    }
+
+    // Admin governance configuration for Live SEO & Demand engine
+    match /seoVisibilityConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && configId == 'active' && isVerifiedContactAdmin();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'active'
+        && isValidSeoVisibilityConfig(incoming())
+        && isVerifiedContactAdmin();
+      allow update: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'active'
+        && isValidSeoVisibilityConfig(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'autoRefreshEnabled', 'refreshIntervalHours', 'excludedTerms',
+          'lockedRoutes', 'pinnedKeywordsByRoute', 'manualRouteOverrides',
+          'updatedByEmail', 'updatedAt'
+        ])
+        && isVerifiedContactAdmin();
+      allow delete: if isPrimaryAdmin() && isValidId(configId);
+    }
+
+    // Immutable admin audit log of Live SEO & Demand snapshots
+    match /seoVisibilitySnapshots/{snapshotId} {
+      allow get: if isSignedIn() && isValidId(snapshotId) && isVerifiedContactAdmin();
+      allow list: if isSignedIn() && isVerifiedContactAdmin();
+      allow create: if isSignedIn()
+        && isValidId(snapshotId)
+        && isValidSeoVisibilitySnapshot(incoming(), snapshotId)
+        && isVerifiedContactAdmin();
+      allow update: if false;
+      allow delete: if isPrimaryAdmin() && isValidId(snapshotId);
     }
   }
 }

@@ -1,20 +1,19 @@
 import React, { useState } from 'react';
 import { Product } from '../types';
-import { 
-  Sparkles, 
-  PlusCircle, 
-  FileSpreadsheet, 
-  CheckCircle2, 
-  ShieldCheck, 
-  HelpCircle, 
-  X, 
+import {
+  Sparkles,
+  PlusCircle,
+  FileSpreadsheet,
+  ShieldCheck,
+  HelpCircle,
+  X,
   ChevronRight,
   Database,
-  ArrowRight,
   Boxes,
   Store,
   Layers,
-  Calculator
+  Calculator,
+  FlaskConical,
 } from 'lucide-react';
 
 interface OnboardingProductPromptProps {
@@ -22,6 +21,7 @@ interface OnboardingProductPromptProps {
   onOpenAddProductModal: () => void;
   onOpenCsvImportModal: () => void;
   onOpenAutoBuildModal: () => void;
+  onLoadSampleRange?: () => void;
   onNavigateTab: (tab: any) => void;
 }
 
@@ -30,6 +30,7 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
   onOpenAddProductModal,
   onOpenCsvImportModal,
   onOpenAutoBuildModal,
+  onLoadSampleRange,
   onNavigateTab
 }) => {
   const [isDismissed, setIsDismissed] = useState(false);
@@ -107,13 +108,13 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
             </h2>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Import your CSV range or add individual SKUs with optional brand/variant tags and promotional case deals ($ or %). Once loaded, customize your promotional rules or let RangeCraft auto-generate your highest-profit schedule.
+              Import your Shopify CSV, Excel workbook, or add individual SKUs—or load clearly labelled illustrative sample data to explore first. Once loaded, customize your promotional rules or build your 52-week schedule.
             </p>
 
             {/* Micro badges highlighting categories supported (hidden on compact mobile) */}
             <div className="hidden sm:flex flex-wrap items-center gap-2 pt-1">
               <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/90 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center gap-1">
-                <Store className="w-3 h-3 text-amber-500 dark:text-amber-400" /> Brick &amp; Mortar Retail
+                <Store className="w-3 h-3 text-amber-500 dark:text-amber-400" /> Brick &amp; Mortar + Online
               </span>
               <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/90 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center gap-1">
                 <Boxes className="w-3 h-3 text-blue-600 dark:text-blue-400" /> Brand &amp; Variant Clash Guard
@@ -129,7 +130,7 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
 
           {/* Right Column: Action Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:flex xl:flex-row items-stretch gap-2.5 flex-shrink-0">
-            {/* Action 1: CSV Import (Focal Point) */}
+            {/* Action 1: CSV / Excel Import (Focal Point) */}
             <button
               id="btn-onboarding-import-csv"
               onClick={onOpenCsvImportModal}
@@ -141,9 +142,9 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
                 </div>
                 <div className="min-w-0">
                   <div className="text-white font-bold truncate">
-                    Import Range CSV
+                    Import CSV / Excel
                   </div>
-                  <div className="text-[11px] text-emerald-100 font-normal truncate">Instant bulk upload</div>
+                  <div className="text-[11px] text-emerald-100 font-normal truncate">Shopify &amp; Excel auto-mapper</div>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-emerald-100 shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -164,8 +165,8 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
               <ChevronRight className="w-4 h-4 text-slate-900 shrink-0" />
             </button>
 
-            {/* Action 3: Auto-Build (Active when products exist) */}
-            {hasProducts && (
+            {/* Action 3: Auto-Build (Active when products exist) OR Illustrative Sample */}
+            {hasProducts ? (
               <button
                 onClick={onOpenAutoBuildModal}
                 className="min-h-[44px] flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-bold text-xs transition-colors cursor-pointer text-left group"
@@ -179,6 +180,23 @@ export const OnboardingProductPrompt: React.FC<OnboardingProductPromptProps> = (
                 </div>
                 <ChevronRight className="w-4 h-4 text-blue-500 shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </button>
+            ) : (
+              onLoadSampleRange && (
+                <button
+                  type="button"
+                  onClick={onLoadSampleRange}
+                  className="min-h-[44px] flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-amber-300/80 dark:border-amber-700/60 font-bold text-xs transition-colors cursor-pointer text-left group"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FlaskConical className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">Try Sample Data</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal truncate">Illustrative explore mode</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              )
             )}
           </div>
         </div>

@@ -355,7 +355,7 @@ export const ContactPageView: React.FC<ContactPageViewProps> = ({
                   <MapPin className="w-5 h-5 text-[var(--rc-accent-primary)] shrink-0 mt-0.5" />
                   <div>
                     <h2 className="font-display text-base font-semibold text-[var(--rc-ink-primary)]">
-                      RangeCraft AU Pty Ltd
+                      RangeCraft B2B Commercial Trade Platform
                     </h2>
                     <p className="text-sm text-[var(--rc-ink-muted)] mt-1">
                       Melbourne, VIC 3000 · Australia

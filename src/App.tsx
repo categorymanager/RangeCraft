@@ -21,6 +21,7 @@ import {
 import { generateDefault52WeekPlan, calculateStrategyKPIs, auditClashes, autoReslotAndFixClashes } from './utils/promoPlannerEngine';
 import { exportPromotionsToCsv, sanitizeProducts } from './utils/csvHelpers';
 import { buildSkuPromoDemandMap, computeSkuInventoryForecast } from './utils/inventoryForecast';
+import { getIllustrativeSampleForLimit } from './data/exampleProducts';
 import { canClaimFreeTrial } from './utils/entitlements';
 import {
   DEFAULT_CUSTOM_RULES,
@@ -178,6 +179,7 @@ const StoreScanPoBuilderView = lazyWithRetry(() => import('./components/StoreSca
 const CheckoutPageView = lazyWithRetry(() => import('./components/CheckoutPageView').then(m => ({ default: m.CheckoutPageView })));
 const ContactPageView = lazyWithRetry(() => import('./components/ContactPageView').then(m => ({ default: m.ContactPageView })));
 const AdminMessagesInboxView = lazyWithRetry(() => import('./components/AdminMessagesInboxView').then(m => ({ default: m.AdminMessagesInboxView })));
+const AdminVisibilityConsoleView = lazyWithRetry(() => import('./components/AdminVisibilityConsoleView').then(m => ({ default: m.AdminVisibilityConsoleView })));
 
 export default function App() {
   // Initialize analytics telemetry (GA4, Firebase Analytics, Microsoft Clarity)
@@ -282,6 +284,39 @@ export default function App() {
     return initialRouteMatch.weekNumber || 4;
   });
   const pendingSectionScrollRef = React.useRef<string | null>(null);
+
+  // Sync live AI credit balance whenever any AI endpoint returns creditStatus
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleCreditStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        remaining?: number;
+        topUpRemaining?: number;
+        totalRemaining?: number | null;
+        unlimited?: boolean;
+      }>).detail;
+      if (
+        !detail ||
+        detail.unlimited ||
+        detail.totalRemaining === null ||
+        typeof detail.remaining !== 'number' ||
+        typeof detail.topUpRemaining !== 'number'
+      ) {
+        return;
+      }
+      setUser(prev =>
+        prev
+          ? {
+              ...prev,
+              aiGenerationsRemaining: detail.remaining!,
+              aiTopUpCredits: detail.topUpRemaining!,
+            }
+          : prev
+      );
+    };
+    window.addEventListener('rangecraft:credit-status', handleCreditStatus);
+    return () => window.removeEventListener('rangecraft:credit-status', handleCreditStatus);
+  }, []);
 
   // Sync activeTab, selectedWeekNum & checkoutContext to clean URL path and track page views
   useEffect(() => {
@@ -1303,6 +1338,33 @@ export default function App() {
     showToast(`Cleared all SKUs from active catalogue.`, 'info');
   };
 
+  const handleLoadSampleRange = () => {
+    const limit = isAuthenticated && user ? getMaxProductsForUser(user) : 4;
+    const sampleProducts = sanitizeProducts(getIllustrativeSampleForLimit(limit));
+    if (sampleProducts.length === 0) return;
+    setProducts(sampleProducts);
+    upsertActiveCatalogProducts(sampleProducts);
+    const samplePlan = auditClashes(generateDefault52WeekPlan(sampleProducts), sampleProducts, customRules);
+    setPromotions(samplePlan);
+    logActivity(
+      'Catalog',
+      'Loaded Illustrative Sample Range',
+      `Loaded ${sampleProducts.length} illustrative sample SKU(s) to explore the 52-week planner.`
+    );
+    showToast(
+      `Loaded ${sampleProducts.length} illustrative sample SKU${sampleProducts.length > 1 ? 's' : ''} — labelled as sample data and clearable anytime.`,
+      'info'
+    );
+  };
+
+  const handleClearSampleRange = () => {
+    setProducts([]);
+    upsertActiveCatalogProducts([]);
+    setPromotions([]);
+    logActivity('Catalog', 'Cleared Illustrative Sample Data', 'Cleared illustrative sample data back to a clean workspace.');
+    showToast('Cleared illustrative sample data — your workspace is blank and ready for your own SKUs.', 'info');
+  };
+
   const openOverLimitPaywall = (opts: {
     detectedCount: number;
     currentLimit: number;
@@ -1598,7 +1660,7 @@ export default function App() {
   };
 
   const handleApplyAiStrategy = async (aiPromotions: WeekPromotion[]) => {
-    const audited = auditClashes(aiPromotions, products);
+    const audited = auditClashes(aiPromotions, products, customRules);
     setPromotions(audited);
     if (isAuthenticated && user) {
       try {
@@ -1854,7 +1916,7 @@ export default function App() {
             onNavigateTab={handleTabNavigation}
             onNavigateWhoItsFor={handleNavigateWhoItsFor}
             onOpenAiOptimizer={handleOpenAiStrategist}
-            onOpenUploadModal={() => handlePaidFeatureAction(() => setIsUploadModalOpen(true), 'Custom CSV SKU Range Import')}
+            onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
             onAutoFixClashes={handleAutoFixClashes}
             onOpenAuthModal={() => {
               setAuthIntendedMessage(undefined);
@@ -2006,6 +2068,42 @@ export default function App() {
             </React.Suspense>
           </ErrorBoundary>
         </main>
+      ) : activeTab === 'admin-visibility' ? (
+        <main className="flex-1 w-full">
+          <ErrorBoundary
+            variant="view"
+            resetKey={`admin-visibility-${user?.uid || 'guest'}`}
+            onReturnHome={() => setActiveTab(isAuthenticated ? 'dashboard' : 'overview')}
+            returnHomeLabel={isAuthenticated ? 'Back to Dashboard' : 'Back to Home'}
+          >
+            <React.Suspense
+              fallback={
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="min-h-[45vh] flex flex-col items-center justify-center gap-3 text-sm font-medium text-[var(--rc-ink-muted)]"
+                >
+                  <div className="w-7 h-7 rounded-full border-2 border-[var(--rc-border)] border-t-[var(--rc-accent-primary)] animate-spin" />
+                  <span>Loading Live SEO &amp; Demand Console…</span>
+                </div>
+              }
+            >
+              <AdminVisibilityConsoleView
+                user={isAuthenticated ? user : null}
+                isAuthenticated={isAuthenticated}
+                isAdmin={contactAdminStatus.isAdmin}
+                adminCheckReady={contactAdminStatus.ready}
+                onOpenAuthModal={(msg) =>
+                  openAuthFlow({
+                    intendedMessage: msg || 'Sign in with a verified admin account to open Live SEO & Demand.',
+                    pendingTab: 'admin-visibility',
+                  })
+                }
+                showToast={showToast}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
+        </main>
       ) : !isAuthenticated ? (
         <main className="flex-1 flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-lg rounded-[2rem] border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-ink-primary)] p-8 text-center space-y-5 shadow-xl">
@@ -2116,9 +2214,11 @@ export default function App() {
               currentTheme={currentTheme}
               onSelectTab={handleTabNavigation}
               onOpenWeekStudio={handleOpenWeekStudio}
-              onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
+              onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV or Excel SKU range.')}
               onOpenAddProductModal={triggerOpenAddSku}
               onAutoFormulatePlan={handleOpenAiStrategist}
+              onLoadSampleRange={handleLoadSampleRange}
+              onClearSampleRange={handleClearSampleRange}
               onOpenPromotionBuilderWithConfig={handleOpenPromotionBuilderPreloaded}
             />
           )}
@@ -2207,8 +2307,9 @@ export default function App() {
             <OnboardingProductPrompt
               products={products}
               onOpenAddProductModal={triggerOpenAddSku}
-              onOpenCsvImportModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
-              onOpenAutoBuildModal={() => handlePaidFeatureAction(handleAutoGeneratePlanFromRange, 'Auto-Build 52-Week Promo Plan')}
+              onOpenCsvImportModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV or Excel SKU range.')}
+              onOpenAutoBuildModal={handleAutoGeneratePlanFromRange}
+              onLoadSampleRange={handleLoadSampleRange}
               onNavigateTab={handleTabNavigation}
             />
           )}
@@ -2219,15 +2320,10 @@ export default function App() {
               promotions={promotions}
               currentTheme={currentTheme}
               user={user}
-              onUpdatePromotions={(newPromos) => {
-                setPromotions(newPromos);
-                logActivity('Promotion', 'Updated Scenario Plan', 'Applied new promotional plan scenario.');
-              }}
-              onImportProducts={(newProducts) => {
-                setProducts(newProducts);
-                upsertActiveCatalogProducts(newProducts);
-                logActivity('Catalog', 'Loaded Products', `Imported ${newProducts.length} SKUs into active catalog.`);
-              }}
+              onUpdatePromotions={(newPromos) =>
+                handleApplyPromotionsPlan(newPromos, 'Applied new promotional plan scenario.')
+              }
+              onImportProducts={(newProducts) => handleImportOnly(sanitizeProducts(newProducts))}
               onAutoFixClashes={handleAutoFixClashes}
               onNavigateTab={handleTabNavigation}
               onOpenPricingModal={() => {
@@ -2548,7 +2644,7 @@ export default function App() {
           setPaywallFeatureTriggered('Growth Plan Features');
           setIsPricingModalOpen(true);
         }}
-        onOpenUploadModal={() => handlePaidFeatureAction(() => setIsUploadModalOpen(true), 'Custom CSV SKU Range Import')}
+        onOpenUploadModal={() => handleProtectedAction(() => setIsUploadModalOpen(true), 'Sign in to import your CSV SKU range.')}
         onOpenAboutModal={() => setIsAboutModalOpen(true)}
         onOpenThemeModal={() => setIsThemeModalOpen(true)}
         onOpenAuthModal={() => {
@@ -2674,11 +2770,23 @@ export default function App() {
         isOpen={isEnterpriseQuoteOpen}
         onClose={() => setIsEnterpriseQuoteOpen(false)}
         currentTheme={currentTheme}
+        defaultName={isAuthenticated ? user?.displayName || '' : ''}
         defaultEmail={isAuthenticated ? user?.email || '' : ''}
         defaultCompany={isAuthenticated ? user?.companyName || '' : ''}
+        onOpenContact={() => {
+          setIsEnterpriseQuoteOpen(false);
+          handleTabNavigation('contact');
+        }}
         onSubmitQuote={(payload) => {
-          logActivity('CRM', 'Requested Enterprise Quote', `Enterprise Custom Quote requested for ${payload.companyName} (${payload.brandCount}, ${payload.estimatedSkus}).`);
-          showToast(`Enterprise Custom Quote request logged for ${payload.companyName}. We'll reach out within 1 business day.`, 'success');
+          logActivity(
+            'CRM',
+            'Requested Enterprise Quote',
+            `Enterprise Custom Quote ${payload.refCode ? `(${payload.refCode}) ` : ''}saved for ${payload.companyName} (${payload.brandCount}, ${payload.estimatedSkus}).`
+          );
+          showToast(
+            `Enterprise Custom Quote saved (${payload.refCode || 'Inbox'}) for ${payload.companyName}. We'll reach out within 1 business day.`,
+            'success'
+          );
         }}
       />
 
@@ -2712,6 +2820,10 @@ export default function App() {
         onOpenFreeTrial={() => {
           setIsAboutModalOpen(false);
           setIsPricingModalOpen(true);
+        }}
+        onOpenContact={() => {
+          setIsAboutModalOpen(false);
+          handleTabNavigation('contact');
         }}
       />
 

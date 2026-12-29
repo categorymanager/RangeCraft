@@ -39,6 +39,12 @@ const funnelCounts = {
   blockedVisitsIgnored: 0,
 };
 
+const routeDemandCounts = new Map<string, number>();
+const interestDemandCounts = new Map<string, number>();
+const referrerDemandCounts = new Map<string, number>();
+let totalDemandSignals = 0;
+let lastDemandSignalAt: string | null = null;
+
 let lastMpAttempt: {
   timestamp: string;
   status: 'sent' | 'needs_api_key' | 'error' | 'blocked_ip';
@@ -251,6 +257,111 @@ function updateFunnelCounter(eventName: string, category: TelemetryCategory, sta
   }
 }
 
+function classifyReferrerSource(rawReferrer: string): string {
+  const lower = String(rawReferrer || '').toLowerCase();
+  if (!lower) return 'Direct / Bookmark';
+  if (lower.includes('google.')) return 'Google Search';
+  if (lower.includes('bing.') || lower.includes('duckduckgo.') || lower.includes('yahoo.')) return 'Bing / Web Search';
+  if (lower.includes('chatgpt.') || lower.includes('openai.') || lower.includes('perplexity.') || lower.includes('claude.')) {
+    return 'AI Assistant Discovery';
+  }
+  if (lower.includes('linkedin.')) return 'LinkedIn';
+  if (lower.includes('reddit.')) return 'Reddit';
+  if (lower.includes('facebook.') || lower.includes('instagram.')) return 'Meta / Social';
+  return 'Referral Link';
+}
+
+function recordAggregatedDemandSignal(routePath: string, params: Record<string, any>, refererHeader?: string): void {
+  const cleanRoute = String(routePath || '/').split('?')[0].split('#')[0].trim() || '/';
+  if (
+    cleanRoute.startsWith('/api/') ||
+    cleanRoute.startsWith('/admin') ||
+    cleanRoute.startsWith('/activity-log')
+  ) {
+    return;
+  }
+
+  routeDemandCounts.set(cleanRoute, (routeDemandCounts.get(cleanRoute) || 0) + 1);
+  totalDemandSignals += 1;
+  lastDemandSignalAt = new Date().toISOString();
+
+  const candidateTopics = [
+    params.demand_topic,
+    params.category,
+    params.module_name,
+    params.search_query,
+    params.feature_name,
+    params.audience_id,
+    params.seasonal_event,
+  ];
+
+  for (const rawTopic of candidateTopics) {
+    if (typeof rawTopic !== 'string') continue;
+    const sanitized = stripPiiText(rawTopic)
+      .replace(/\[redacted-[^\]]+\]/gi, '')
+      .replace(/[^a-zA-Z0-9 &/+-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 48);
+    if (sanitized.length >= 3) {
+      interestDemandCounts.set(sanitized, (interestDemandCounts.get(sanitized) || 0) + 1);
+    }
+  }
+
+  const refRaw = typeof params.referrer_host === 'string' && params.referrer_host
+    ? params.referrer_host
+    : refererHeader || '';
+  const refBucket = classifyReferrerSource(refRaw);
+  referrerDemandCounts.set(refBucket, (referrerDemandCounts.get(refBucket) || 0) + 1);
+}
+
+const ROUTE_LABEL_FALLBACK: Record<string, string> = {
+  '/': 'Home & Live Margin Preview',
+  '/calendar': '52-Week Retail Calendar',
+  '/promotion-builder': 'Promotion Builder',
+  '/clashes': 'Custom Rules & Clash Guard',
+  '/scan-order': 'Store Scan & AU PO Builder',
+  '/breakeven-basket': 'Margin Simulator',
+  '/analytics': 'Trade Spend & Margin',
+  '/market-intel': 'Market Intelligence',
+  '/executive-briefing': 'Buyer Pitch & Reports',
+  '/catalog': 'Product Range',
+  '/who-its-for': 'Who RangeCraft Helps',
+  '/about': 'About RangeCraft',
+  '/sitemap': 'HTML Sitemap',
+  '/contact': 'Contact & Support',
+  '/checkout': 'AUD Plans & Checkout',
+};
+
+export function getAggregatedDemandTelemetry() {
+  const topRoutes = Array.from(routeDemandCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([routePath, count]) => ({
+      path: routePath,
+      label: ROUTE_LABEL_FALLBACK[routePath] || routePath,
+      count,
+    }));
+
+  const topInterests = Array.from(interestDemandCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([topic, count]) => ({ topic, count }));
+
+  const topReferrers = Array.from(referrerDemandCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([source, count]) => ({ source, count }));
+
+  return {
+    topRoutes,
+    topInterests,
+    topReferrers,
+    totalSignals: totalDemandSignals,
+    lastSignalAt: lastDemandSignalAt,
+  };
+}
+
 async function dispatchToGa4Mp(opts: {
   clientId: string;
   eventName: string;
@@ -435,6 +546,10 @@ export async function recordServerTelemetry(opts: {
   };
 
   updateFunnelCounter(opts.eventName, opts.category, entry.status, sanitizedParams);
+  if (entry.status !== 'ignored_blocked_ip' && entry.category !== 'error') {
+    const refererHdr = typeof opts.req?.headers?.referer === 'string' ? opts.req.headers.referer : undefined;
+    recordAggregatedDemandSignal(opts.routePath, sanitizedParams, refererHdr);
+  }
   pushHealthEntry(entry);
   return entry;
 }

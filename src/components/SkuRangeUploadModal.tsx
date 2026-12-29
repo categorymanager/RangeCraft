@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { safeFetch } from '../utils/api';
 import { Product, SubscriptionTier, ThemeMode } from '../types';
 import {
@@ -8,10 +8,16 @@ import {
   type PendingImportMode,
 } from '../shared/planLimits';
 import {
-  parseProductsCsv,
+  CSV_FIELD_DEFINITIONS,
+  autoDetectCsvColumnMapping,
+  buildProductsFromMappedRows,
+  detectSourcePreset,
   generateProductCsvTemplate,
   analyzeProductRangePortfolio,
-  RangePortfolioAnalysis,
+  parseSpreadsheetFile,
+  type CsvColumnMapping,
+  type CsvMappedFieldKey,
+  type ParsedImportWorkbook,
 } from '../utils/csvHelpers';
 import {
   Upload,
@@ -24,6 +30,9 @@ import {
   X,
   ArrowRight,
   Lock,
+  SlidersHorizontal,
+  RotateCcw,
+  Loader2,
 } from 'lucide-react';
 
 interface SkuRangeUploadModalProps {
@@ -54,13 +63,42 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
   onOverLimitUpgrade,
 }) => {
   const [dragActive, setDragActive] = useState(false);
-  const [parsedProducts, setParsedProducts] = useState<Product[] | null>(null);
-  const [portfolioAnalysis, setPortfolioAnalysis] = useState<RangePortfolioAnalysis | null>(null);
+  const [workbook, setWorkbook] = useState<ParsedImportWorkbook | null>(null);
+  const [activeSheetIdx, setActiveSheetIdx] = useState(0);
+  const [columnMapping, setColumnMapping] = useState<CsvColumnMapping | null>(null);
+  const [showAdvancedFields, setShowAdvancedFields] = useState(false);
+  const [isMapperExpanded, setIsMapperExpanded] = useState(true);
+  const [isParsingFile, setIsParsingFile] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<any | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const activeSheet = useMemo(() => {
+    if (!workbook || workbook.sheets.length === 0) return null;
+    return workbook.sheets[activeSheetIdx] || workbook.sheets[0];
+  }, [workbook, activeSheetIdx]);
+
+  const parsedProducts = useMemo(() => {
+    if (!activeSheet || !columnMapping) return null;
+    const products = buildProductsFromMappedRows(activeSheet.headers, activeSheet.rows, columnMapping);
+    return products.length > 0 ? products : null;
+  }, [activeSheet, columnMapping]);
+
+  const portfolioAnalysis = useMemo(() => {
+    if (!parsedProducts) return null;
+    return analyzeProductRangePortfolio(parsedProducts);
+  }, [parsedProducts]);
+
+  const detectedPreset = useMemo(() => {
+    if (!activeSheet) return null;
+    return detectSourcePreset(activeSheet.headers);
+  }, [activeSheet]);
+
+  const mappedFieldCount = useMemo(() => {
+    if (!columnMapping) return 0;
+    return (Object.values(columnMapping) as number[]).filter((idx) => idx >= 0).length;
+  }, [columnMapping]);
 
   if (!isOpen) return null;
 
@@ -81,7 +119,7 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
       })
     : '';
 
-  const currentStep: 1 | 2 = parsedProducts ? 2 : 1;
+  const currentStep: 1 | 2 = workbook && activeSheet ? 2 : 1;
 
   const handleAiAnalysis = async () => {
     if (!parsedProducts) return;
@@ -113,39 +151,79 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
     document.body.removeChild(link);
   };
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     setErrorMessage(null);
     setAiAnalysis(null);
-    if (!file.name.toLowerCase().endsWith('.csv') && !file.type.includes('csv') && !file.type.includes('spreadsheet')) {
-      setErrorMessage('Please upload a standard .csv file.');
+
+    const lower = file.name.toLowerCase();
+    const allowed =
+      lower.endsWith('.csv') ||
+      lower.endsWith('.tsv') ||
+      lower.endsWith('.xlsx') ||
+      lower.endsWith('.xls') ||
+      file.type.includes('csv') ||
+      file.type.includes('spreadsheet') ||
+      file.type.includes('excel');
+
+    if (!allowed) {
+      setErrorMessage('Please upload a .csv, .tsv, .xlsx, or .xls spreadsheet file.');
       return;
     }
 
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        const products = parseProductsCsv(text);
-        if (products.length === 0) {
-          setErrorMessage(
-            'No valid product rows were found. Check that your CSV matches the column headers in our template.'
-          );
-          setParsedProducts(null);
-          setPortfolioAnalysis(null);
-          return;
-        }
-
-        const analysis = analyzeProductRangePortfolio(products);
-        setParsedProducts(products);
-        setPortfolioAnalysis(analysis);
-      } catch (err: any) {
-        setErrorMessage('Could not read CSV: ' + (err?.message || 'Invalid formatting'));
-        setParsedProducts(null);
-        setPortfolioAnalysis(null);
+    setIsParsingFile(true);
+    try {
+      const parsed = await parseSpreadsheetFile(file);
+      if (parsed.sheets.length === 0) {
+        setErrorMessage(
+          'No valid header and product rows were found in that file. Check that Row 1 has column names and at least one product row.'
+        );
+        setWorkbook(null);
+        setColumnMapping(null);
+        return;
       }
-    };
-    reader.readAsText(file);
+
+      const firstSheet = parsed.sheets[0];
+      const detectedMap = autoDetectCsvColumnMapping(firstSheet.headers);
+      setWorkbook(parsed);
+      setActiveSheetIdx(0);
+      setColumnMapping(detectedMap);
+    } catch (err: any) {
+      setErrorMessage('Could not read file: ' + (err?.message || 'Invalid spreadsheet formatting'));
+      setWorkbook(null);
+      setColumnMapping(null);
+    } finally {
+      setIsParsingFile(false);
+    }
+  };
+
+  const handleSheetChange = (idx: number) => {
+    if (!workbook || !workbook.sheets[idx]) return;
+    setActiveSheetIdx(idx);
+    setColumnMapping(autoDetectCsvColumnMapping(workbook.sheets[idx].headers));
+    setAiAnalysis(null);
+  };
+
+  const handleMappingChange = (fieldKey: CsvMappedFieldKey, colIndex: number) => {
+    if (!columnMapping) return;
+    setColumnMapping({ ...columnMapping, [fieldKey]: colIndex });
+    setAiAnalysis(null);
+  };
+
+  const handleResetAutoMapping = () => {
+    if (!activeSheet) return;
+    setColumnMapping(autoDetectCsvColumnMapping(activeSheet.headers));
+    setAiAnalysis(null);
+  };
+
+  const getFirstSampleForColumn = (colIndex: number): string => {
+    if (!activeSheet || colIndex < 0) return '';
+    for (let r = 0; r < Math.min(activeSheet.rows.length, 6); r++) {
+      const val = (activeSheet.rows[r][colIndex] || '').trim();
+      if (val.length > 0) {
+        return val.length > 26 ? `${val.slice(0, 26)}…` : val;
+      }
+    }
+    return 'Empty';
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -174,10 +252,10 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
   };
 
   const handleReset = () => {
-    setParsedProducts(null);
-    setPortfolioAnalysis(null);
+    setWorkbook(null);
+    setActiveSheetIdx(0);
+    setColumnMapping(null);
     setAiAnalysis(null);
-    setFileName(null);
     setErrorMessage(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -189,7 +267,7 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
     if (isOverPlanLimit && onOverLimitUpgrade) {
       onOverLimitUpgrade({
         products: parsedProducts,
-        fileName: fileName || 'products.csv',
+        fileName: workbook?.fileName || 'products.csv',
         mode,
       });
       onClose();
@@ -204,9 +282,13 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
     onClose();
   };
 
+  const visibleMappingFields = CSV_FIELD_DEFINITIONS.filter(
+    (f) => showAdvancedFields || f.group === 'core'
+  );
+
   return (
     <div className="fixed inset-0 z-[90] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm">
-      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[90dvh] sm:max-w-4xl bg-white dark:bg-slate-900 border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
+      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-5xl bg-white dark:bg-slate-900 border-0 sm:border border-slate-200 dark:border-slate-800 rounded-none sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70">
           <div className="flex items-center gap-3 min-w-0">
@@ -215,11 +297,11 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate">
-                Import your product list (CSV)
+                Import your product range (CSV &amp; Excel)
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                Current plan allows up to {effectiveLimit.toLocaleString()}{' '}
-                {effectiveLimit === 1 ? 'product' : 'products'} ({currentPlanDef.shortLabel}).
+                Auto-maps Shopify, WooCommerce &amp; Excel columns · Plan allows up to{' '}
+                {effectiveLimit.toLocaleString()} {effectiveLimit === 1 ? 'product' : 'products'} ({currentPlanDef.shortLabel}).
               </p>
             </div>
           </div>
@@ -238,9 +320,9 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
         <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <ol className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs font-bold">
             {[
-              { step: 1, label: '1. Upload CSV file', active: currentStep === 1, done: currentStep > 1 },
-              { step: 2, label: '2. Check products & fit', active: currentStep === 2, done: false },
-              { step: 3, label: '3. Choose how to import', active: currentStep === 2, done: false },
+              { step: 1, label: '1. Upload CSV / Excel', active: currentStep === 1, done: currentStep > 1 },
+              { step: 2, label: '2. Map columns & review', active: currentStep === 2, done: false },
+              { step: 3, label: '3. Import to workspace', active: currentStep === 2, done: false },
             ].map((item) => (
               <li
                 key={item.step}
@@ -269,7 +351,7 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
             </div>
           )}
 
-          {!parsedProducts ? (
+          {!workbook || !activeSheet ? (
             /* STEP 1: Upload or Download Template */
             <div className="space-y-4">
               <div
@@ -287,21 +369,23 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".csv,.tsv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   onChange={handleFileInputChange}
                   className="hidden"
                 />
 
-                <div className="max-w-md mx-auto space-y-3">
+                <div className="max-w-lg mx-auto space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
-                    <Upload className="w-6 h-6" />
+                    {isParsingFile ? <Loader2 className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6" />}
                   </div>
                   <div>
                     <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                      Drop your product CSV here, or click to choose a file
+                      {isParsingFile
+                        ? 'Reading spreadsheet & auto-detecting columns...'
+                        : 'Drop your CSV or Excel (.xlsx / .xls) file here, or click to browse'}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Works with product names, product codes (SKUs), RRP, wholesale costs, and weekly sales estimates.
+                      Works straight out of Shopify Product Exports, WooCommerce, and custom supplier Excel sheets — adjust any mapped column before importing.
                     </p>
                   </div>
                 </div>
@@ -312,10 +396,10 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
                   <FileSpreadsheet className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                      Don&apos;t have a CSV ready yet?
+                      Prefer a blank RangeCraft spreadsheet?
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Download our sample spreadsheet with the exact columns ready to fill in.
+                      Download our clean CSV template with ready-to-fill SKU, RRP, COGS, stock, and case deal columns.
                     </p>
                   </div>
                 </div>
@@ -343,24 +427,140 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
               </div>
             </div>
           ) : (
-            /* STEP 2: Review Products & Plan Fit */
+            /* STEP 2: Smart Column Auto-Mapper, Portfolio Diagnostics & Plan Fit */
             <div className="space-y-4">
-              {/* File Info Bar */}
+              {/* File Info Bar + Sheet Selector */}
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                  <span className="font-semibold text-slate-900 dark:text-white truncate">{fileName}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white truncate">{workbook.fileName}</span>
+                  {detectedPreset && (
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+                      {detectedPreset}
+                    </span>
+                  )}
                   <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">
                     ({detectedCount.toLocaleString()} {detectedCount === 1 ? 'product' : 'products'} detected)
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-semibold cursor-pointer"
-                >
-                  Choose different file
-                </button>
+
+                <div className="flex items-center gap-3">
+                  {workbook.sheets.length > 1 && (
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span>Sheet:</span>
+                      <select
+                        value={activeSheetIdx}
+                        onChange={(e) => handleSheetChange(Number(e.target.value))}
+                        className="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                      >
+                        {workbook.sheets.map((s, idx) => (
+                          <option key={s.sheetName} value={idx}>
+                            {s.sheetName} ({s.rows.length} rows)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="text-xs text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-semibold cursor-pointer"
+                  >
+                    Choose different file
+                  </button>
+                </div>
+              </div>
+
+              {/* Interactive Column Auto-Mapper Panel */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        Column Auto-Mapper ({mappedFieldCount} of {CSV_FIELD_DEFINITIONS.length} fields matched)
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Verify or adjust which spreadsheet column feeds each RangeCraft field.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvancedFields((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
+                    >
+                      {showAdvancedFields ? 'Hide Advanced Fields' : `Show All (${CSV_FIELD_DEFINITIONS.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetAutoMapping}
+                      title="Re-run automatic header detection"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Auto-Map</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsMapperExpanded((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    >
+                      {isMapperExpanded ? 'Collapse' : 'Expand'}
+                    </button>
+                  </div>
+                </div>
+
+                {isMapperExpanded && columnMapping && (
+                  <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {visibleMappingFields.map((field) => {
+                      const mappedColIdx = columnMapping[field.key];
+                      const sampleVal = getFirstSampleForColumn(mappedColIdx);
+                      const isMapped = mappedColIdx >= 0;
+                      return (
+                        <div
+                          key={field.key}
+                          className={`p-2.5 rounded-xl border text-xs ${
+                            isMapped
+                              ? 'bg-white dark:bg-slate-900 border-emerald-300/70 dark:border-emerald-800/60'
+                              : 'bg-white/60 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                              {field.label}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                isMapped
+                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                              }`}
+                            >
+                              {isMapped ? 'Mapped' : 'Default 0'}
+                            </span>
+                          </div>
+                          <select
+                            value={mappedColIdx}
+                            onChange={(e) => handleMappingChange(field.key, Number(e.target.value))}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 cursor-pointer"
+                          >
+                            <option value={-1}>-- Leave Blank / Default --</option>
+                            {activeSheet.headers.map((h, colIdx) => (
+                              <option key={`${field.key}-${colIdx}`} value={colIdx}>
+                                {h}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+                            {isMapped ? `Sample: "${sampleVal}"` : field.requiredHint || 'Optional field'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Plan Fit Banner */}
@@ -372,7 +572,7 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
                       <p className="text-sm sm:text-base font-extrabold">{overLimitHeadline}</p>
                       <p className="text-xs text-amber-900/90 dark:text-amber-200/90">
                         Previewing <strong>Row 1</strong> below. Your current <strong>{currentPlanDef.shortLabel}</strong> plan covers{' '}
-                        {effectiveLimit.toLocaleString()} {effectiveLimit === 1 ? 'product' : 'products'}. We&apos;ll save this file so all{' '}
+                        {effectiveLimit.toLocaleString()} {effectiveLimit === 1 ? 'product' : 'products'}. We&apos;ll save this mapped range so all{' '}
                         {detectedCount.toLocaleString()} products import straight into the <strong>AI Promo Plan Builder</strong> after checkout.
                       </p>
                     </div>
@@ -396,10 +596,10 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
                     </div>
                   </div>
                   <p className="text-[11px] text-amber-900/85 dark:text-amber-200/85 leading-relaxed">
-                    <strong>Why it pays for itself:</strong> Most businesses overlook a structured promotional schedule — yet planned, well-spaced sales are one of the highest-leverage profit gains available with minimal extra work or risk compared to ad-hoc discounting or no planned sales at all, while saving hours of weekly spreadsheet admin.
+                    <strong>Why it pays for itself:</strong> Most businesses overlook a structured promotional schedule — yet planned, well-spaced sales help protect retail margin compared to reactive ad-hoc discounting while saving hours of weekly spreadsheet admin.
                   </p>
                 </div>
-              ) : (
+              ) : parsedProducts ? (
                 <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2.5 font-semibold">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>
@@ -407,10 +607,14 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
                     {effectiveLimit.toLocaleString()} product slots used). Ready to import!
                   </span>
                 </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+                  No importable rows matched with the current column mapping. Adjust your SKU / Product Name columns above.
+                </div>
               )}
 
               {/* Quick Summary Metrics */}
-              {portfolioAnalysis && (
+              {portfolioAnalysis && parsedProducts && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
                   <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
                     <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -481,88 +685,96 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
               )}
 
               {/* Preview Table */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                  <span>
-                    {isOverPlanLimit
-                      ? `Previewing Row 1 of ${parsedProducts.length.toLocaleString()} detected products`
-                      : `Preview (first ${Math.min(5, parsedProducts.length)} of ${parsedProducts.length} products)`}
-                  </span>
-                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                    Unentered numbers stay $0 (no hidden defaults)
-                  </span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[11px] text-slate-700 dark:text-slate-300">
-                    <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
-                      <tr>
-                        <th className="py-2 px-3">Product Code (SKU)</th>
-                        <th className="py-2 px-3">Product Name</th>
-                        <th className="py-2 px-3">Category</th>
-                        <th className="py-2 px-3">RRP</th>
-                        <th className="py-2 px-3">Cost</th>
-                        <th className="py-2 px-3">Margin</th>
-                        <th className="py-2 px-3">Units / Wk</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums">
-                      {parsedProducts.slice(0, isOverPlanLimit ? 1 : 5).map((p, idx) => (
-                        <tr key={`preview-sku-${p.sku}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="py-2 px-3 font-bold text-amber-600 dark:text-amber-400">{p.sku}</td>
-                          <td className="py-2 px-3 font-sans font-medium text-slate-900 dark:text-white max-w-[200px] truncate">
-                            {p.name}
-                          </td>
-                          <td className="py-2 px-3 font-sans text-slate-600 dark:text-slate-300">{p.category}</td>
-                          <td className="py-2 px-3 text-slate-900 dark:text-white">${p.rrp.toFixed(2)}</td>
-                          <td className="py-2 px-3 text-slate-500 dark:text-slate-400">${p.cost.toFixed(2)}</td>
-                          <td className="py-2 px-3 text-emerald-600 dark:text-emerald-400 font-bold">
-                            {p.marginPercent}%
-                          </td>
-                          <td className="py-2 px-3 text-blue-600 dark:text-blue-300">{p.weeklyUnitsBaseline}</td>
+              {parsedProducts && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                    <span>
+                      {isOverPlanLimit
+                        ? `Previewing Row 1 of ${parsedProducts.length.toLocaleString()} detected products`
+                        : `Live Mapped Preview (first ${Math.min(5, parsedProducts.length)} of ${parsedProducts.length} products)`}
+                    </span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                      Unmapped numbers stay $0 (no hidden defaults)
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px] text-slate-700 dark:text-slate-300">
+                      <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                          <th className="py-2 px-3">Product Code (SKU)</th>
+                          <th className="py-2 px-3">Product Name</th>
+                          <th className="py-2 px-3">Category</th>
+                          <th className="py-2 px-3">RRP</th>
+                          <th className="py-2 px-3">Cost</th>
+                          <th className="py-2 px-3">Margin</th>
+                          <th className="py-2 px-3">Units / Wk</th>
+                          <th className="py-2 px-3">Stock</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono tabular-nums">
+                        {parsedProducts.slice(0, isOverPlanLimit ? 1 : 5).map((p, idx) => (
+                          <tr key={`preview-sku-${p.sku}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            <td className="py-2 px-3 font-bold text-amber-600 dark:text-amber-400">{p.sku}</td>
+                            <td className="py-2 px-3 font-sans font-medium text-slate-900 dark:text-white max-w-[200px] truncate">
+                              {p.name}
+                            </td>
+                            <td className="py-2 px-3 font-sans text-slate-600 dark:text-slate-300">{p.category}</td>
+                            <td className="py-2 px-3 text-slate-900 dark:text-white">${p.rrp.toFixed(2)}</td>
+                            <td className="py-2 px-3 text-slate-500 dark:text-slate-400">${p.cost.toFixed(2)}</td>
+                            <td className="py-2 px-3 text-emerald-600 dark:text-emerald-400 font-bold">
+                              {p.marginPercent}%
+                            </td>
+                            <td className="py-2 px-3 text-blue-600 dark:text-blue-300">{p.weeklyUnitsBaseline}</td>
+                            <td className="py-2 px-3 text-slate-500 dark:text-slate-400">
+                              {p.stockLevel !== undefined ? p.stockLevel.toLocaleString() : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Optional AI Check */}
-              <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30">
-                {!aiAnalysis ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="text-xs text-slate-700 dark:text-slate-300">
-                      <span className="font-bold text-indigo-900 dark:text-indigo-200">Optional:</span> Get quick AI feedback on margin risks and promo opportunities (uses 1 AI credit only if it completes).
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAiAnalysis}
-                      disabled={isAnalyzing}
-                      className="min-h-[40px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer shrink-0 disabled:opacity-60"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>{isAnalyzing ? 'Checking...' : 'Check range with AI'}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-bold text-indigo-800 dark:text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5" />
-                      AI Product Range Insights
-                    </h4>
-                    <p className="text-xs text-slate-700 dark:text-slate-300">{aiAnalysis.executiveSummary}</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                      <div className="p-2.5 bg-white dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">Opportunities:</span>{' '}
-                        {aiAnalysis.keyOpportunities?.join(', ')}
+              {parsedProducts && (
+                <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/30">
+                  {!aiAnalysis ? (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-slate-700 dark:text-slate-300">
+                        <span className="font-bold text-indigo-900 dark:text-indigo-200">Optional:</span> Get quick AI feedback on margin risks and promo opportunities (uses 1 AI credit only if it completes).
                       </div>
-                      <div className="p-2.5 bg-white dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
-                        <span className="font-bold text-rose-600 dark:text-rose-400">Risks:</span>{' '}
-                        {aiAnalysis.portfolioRisks?.join(', ')}
+                      <button
+                        type="button"
+                        onClick={handleAiAnalysis}
+                        disabled={isAnalyzing}
+                        className="min-h-[40px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer shrink-0 disabled:opacity-60"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        <span>{isAnalyzing ? 'Checking...' : 'Check range with AI'}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold text-indigo-800 dark:text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <Layers className="w-3.5 h-3.5" />
+                        AI Product Range Insights
+                      </h4>
+                      <p className="text-xs text-slate-700 dark:text-slate-300">{aiAnalysis.executiveSummary}</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="p-2.5 bg-white dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">Opportunities:</span>{' '}
+                          {aiAnalysis.keyOpportunities?.join(', ')}
+                        </div>
+                        <div className="p-2.5 bg-white dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
+                          <span className="font-bold text-rose-600 dark:text-rose-400">Risks:</span>{' '}
+                          {aiAnalysis.portfolioRisks?.join(', ')}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -570,50 +782,48 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
         {/* STEP 3: Clear Footer Choice */}
         <div className="shrink-0 px-4 py-4 sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 space-y-3">
           {parsedProducts ? (
-            <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    Step 3: Choose what happens next
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {isOverPlanLimit && recommendedPlan
-                      ? `Upgrade to ${recommendedPlan.shortLabel} to unlock all ${detectedCount.toLocaleString()} products — your file stays saved and imports automatically.`
-                      : 'Saves your products and builds a draft 52-week schedule you can edit anytime.'}
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleCommitAction('import_only')}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    {isOverPlanLimit
-                      ? 'Save file & upgrade (products only)'
-                      : "Just import products — I'll plan manually"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCommitAction('import_and_build')}
-                    className="min-h-[44px] flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-[#3b1d8f] hover:bg-[#1f0d55] text-white font-bold text-xs shadow-sm transition-all cursor-pointer whitespace-nowrap"
-                  >
-                    <Sparkles className="w-4 h-4 text-[#ffe58a]" />
-                    <span>
-                      {isOverPlanLimit && recommendedPlan
-                        ? `Upgrade to ${recommendedPlan.shortLabel} & import ${detectedCount.toLocaleString()}`
-                        : 'Import & build my promo plan'}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  Step 3: Choose what happens next
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isOverPlanLimit && recommendedPlan
+                    ? `Upgrade to ${recommendedPlan.shortLabel} to unlock all ${detectedCount.toLocaleString()} products — your mapped range stays saved and imports automatically.`
+                    : 'Saves your mapped products and builds a draft 52-week schedule you can edit anytime.'}
+                </p>
               </div>
-            </>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleCommitAction('import_only')}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  {isOverPlanLimit
+                    ? 'Save file & upgrade (products only)'
+                    : "Just import products — I'll plan manually"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleCommitAction('import_and_build')}
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-[#3b1d8f] hover:bg-[#1f0d55] text-white font-bold text-xs shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <Sparkles className="w-4 h-4 text-[#ffe58a]" />
+                  <span>
+                    {isOverPlanLimit && recommendedPlan
+                      ? `Upgrade to ${recommendedPlan.shortLabel} & import ${detectedCount.toLocaleString()}`
+                      : 'Import & build my promo plan'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                Upload a CSV file to see your product count and plan fit.
+                Upload a CSV or Excel file to map columns and preview your products.
               </span>
               <button
                 type="button"
@@ -629,3 +839,4 @@ export const SkuRangeUploadModal: React.FC<SkuRangeUploadModalProps> = ({
     </div>
   );
 };
+

@@ -75,7 +75,9 @@ export const FloatingStepNavPaddles: React.FC<FloatingStepNavPaddlesProps> = ({
     currentTab === 'scan-order' ||
     currentTab === 'billing' ||
     currentTab === 'crm' ||
-    currentTab === 'activity-log';
+    currentTab === 'activity-log' ||
+    currentTab === 'admin-messages' ||
+    currentTab === 'admin-visibility';
 
   // Determine current active step index (0 to 4)
   const currentStepIndex = WORKFLOW_STEPS.findIndex(s => s.tab === currentTab);

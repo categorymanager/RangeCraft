@@ -18,6 +18,7 @@ import {
   ScanBarcode,
   Activity,
   MessageSquare,
+  Sparkles,
 } from 'lucide-react';
 import { AppTab, UserProfile } from '../types';
 import { RangeCraftLogo } from './RangeCraftLogo';
@@ -88,7 +89,12 @@ export const EnterpriseSidebar: React.FC<EnterpriseSidebarProps> = ({
     { id: 'clashes', label: 'Custom Rules', icon: ShieldCheck, badge: clashCount > 0 ? clashCount : undefined },
     { id: 'billing', label: 'Billing & Plans', icon: Settings },
     { id: 'contact', label: 'Support Messages', icon: MessageSquare },
-    ...(isContactAdmin ? [{ id: 'admin-messages' as AppTab, label: 'Admin Messages', icon: ShieldCheck }] : []),
+    ...(isContactAdmin
+      ? [
+          { id: 'admin-messages' as AppTab, label: 'Admin Messages', icon: ShieldCheck },
+          { id: 'admin-visibility' as AppTab, label: 'Live SEO & Demand', icon: Sparkles },
+        ]
+      : []),
     { id: 'activity-log', label: 'Tracking & Health', icon: Activity },
   ];
 

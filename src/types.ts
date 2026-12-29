@@ -260,7 +260,8 @@ export type AppTab =
   | 'terms'
   | 'privacy'
   | 'copyright'
-  | 'admin-messages';
+  | 'admin-messages'
+  | 'admin-visibility';
 
 export type ContactTopic =
   | 'Enterprise / custom pricing'

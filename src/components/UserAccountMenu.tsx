@@ -14,6 +14,7 @@ import {
   X,
   MessageSquare,
   ShieldCheck,
+  Activity,
 } from 'lucide-react';
 import { ThemeMode, UserProfile } from '../types';
 import { canClaimFreeTrial, getTrialCountdown, hasActivePaidSubscription } from '../utils/entitlements';
@@ -406,20 +407,36 @@ export const UserAccountMenu: React.FC<UserAccountMenuProps> = ({
         )}
 
         {!isGuest && isContactAdmin && onSelectTab && (
-          <button
-            type="button"
-            onClick={() => {
-              setIsOpen(false);
-              onSelectTab('admin-messages');
-            }}
-            className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[var(--rc-accent-primary)]" />
-              <span>Admin Messages Inbox</span>
-            </div>
-            <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onSelectTab('admin-messages');
+              }}
+              className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[var(--rc-accent-primary)]" />
+                <span>Admin Messages Inbox</span>
+              </div>
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onSelectTab('admin-visibility');
+              }}
+              className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-[var(--rc-accent-primary)] hover:bg-[var(--rc-surface)] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[var(--rc-accent-primary)]" />
+                <span>Live SEO &amp; Demand Console</span>
+              </div>
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--rc-accent-primary)]" />
+            </button>
+          </>
         )}
 
         {!isGuest && onSignOut ? (

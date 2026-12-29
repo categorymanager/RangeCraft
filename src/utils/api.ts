@@ -83,6 +83,14 @@ export async function safeFetch<T>(
     throw new Error('Failed to parse API response');
   }
 
+  if (typeof window !== 'undefined' && data && typeof data === 'object' && data.creditStatus) {
+    window.dispatchEvent(
+      new CustomEvent('rangecraft:credit-status', {
+        detail: data.creditStatus,
+      })
+    );
+  }
+
   if (!response.ok) {
     throw new Error(data.error || 'API request failed');
   }

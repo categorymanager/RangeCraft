@@ -1,6 +1,7 @@
 import type { Express, NextFunction, Request, Response } from 'express';
 import {
   OG_IMAGE_PATH,
+  applyRouteOverlay,
   buildCanonicalPath,
   buildLlmsTxt,
   buildStructuredDataGraph,
@@ -9,6 +10,7 @@ import {
   resolveServerOrigin,
 } from '../src/shared/seoRoutes';
 import { getGa4Config, getIpExclusionStatus } from './analyticsBridge';
+import { getPublicVisibilityPayload } from './visibilityEngine';
 
 function escapeHtmlAttr(value: string): string {
   return String(value || '')
@@ -43,11 +45,12 @@ export function getOriginFromRequest(req: Request): string {
 
 export function injectRouteSeoIntoHtml(html: string, req: Request): string {
   const origin = getOriginFromRequest(req);
+  const visibility = getPublicVisibilityPayload();
   const match = resolveRouteFromLocation({
     pathname: req.path || '/',
     search: req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '',
   });
-  const route = match.entry;
+  const route = applyRouteOverlay(match.entry, visibility);
   const canonicalPath = match.canonicalPath || buildCanonicalPath(route.key, match.weekNumber);
   const canonicalUrl = `${origin}${canonicalPath}`;
   const ogImageUrl = `${origin}${OG_IMAGE_PATH}`;
@@ -65,6 +68,7 @@ export function injectRouteSeoIntoHtml(html: string, req: Request): string {
     route,
     canonicalUrl,
     weekNumber: match.weekNumber,
+    visibility,
   });
 
   const bootPayload = {
@@ -73,6 +77,7 @@ export function injectRouteSeoIntoHtml(html: string, req: Request): string {
     measurementId: gaConfig.measurementId,
     clarityProjectId: gaConfig.clarityProjectId,
     hasServerSecret: gaConfig.hasServerSecret,
+    visibility,
   };
 
   const bootScript = `
@@ -148,6 +153,7 @@ export function registerDiscoveryAndRedirectRoutes(app: Express): void {
       'Disallow: /api/',
       'Disallow: /admin/',
       'Disallow: /admin/messages',
+      'Disallow: /admin/visibility',
       'Disallow: /activity-log',
       '',
       `Sitemap: ${origin}/sitemap.xml`,
@@ -159,14 +165,15 @@ export function registerDiscoveryAndRedirectRoutes(app: Express): void {
     res.type('text/plain; charset=utf-8').send(body + '\n');
   });
 
-  // 2. Dynamic XML sitemap reflecting curated public, pricing, and key tool canonical routes
+  // 2. Dynamic XML sitemap reflecting curated public, pricing, and key tool canonical routes with live overlays
   app.get('/sitemap.xml', (req: Request, res: Response) => {
     const origin = getOriginFromRequest(req);
-    const today = new Date().toISOString().slice(0, 10);
+    const visibility = getPublicVisibilityPayload();
+    const lastModDate = visibility.generatedAt?.slice(0, 10) || new Date().toISOString().slice(0, 10);
 
-    const routeUrls = getSitemapRoutes().map((r) => ({
+    const routeUrls = getSitemapRoutes(visibility).map((r) => ({
       loc: `${origin}${r.path}`,
-      lastmod: today,
+      lastmod: lastModDate,
       changefreq: r.changefreq,
       priority: r.sitemapPriority,
     }));
@@ -187,19 +194,23 @@ export function registerDiscoveryAndRedirectRoutes(app: Express): void {
 ${urlNodes}
 </urlset>
 `;
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=1800');
     res.type('application/xml; charset=utf-8').send(xml);
   });
 
-  // 3. Machine-readable LLM discovery files (/llms.txt & /llms-full.txt)
+  // 3. Machine-readable LLM discovery files (/llms.txt & /llms-full.txt) enriched with live AU demand
   app.get('/llms.txt', (req: Request, res: Response) => {
     const origin = getOriginFromRequest(req);
-    res.type('text/markdown; charset=utf-8').send(buildLlmsTxt(origin, false));
+    const visibility = getPublicVisibilityPayload();
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    res.type('text/markdown; charset=utf-8').send(buildLlmsTxt(origin, false, visibility));
   });
 
   app.get('/llms-full.txt', (req: Request, res: Response) => {
     const origin = getOriginFromRequest(req);
-    res.type('text/markdown; charset=utf-8').send(buildLlmsTxt(origin, true));
+    const visibility = getPublicVisibilityPayload();
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    res.type('text/markdown; charset=utf-8').send(buildLlmsTxt(origin, true, visibility));
   });
 
   // 4. Auto-redirect middleware for outdated slugs, aliases, uppercase paths, or trailing slashes

@@ -14,6 +14,8 @@ import {
 import { AudienceMedia, PUBLIC_PHOTOS, PublicPhotoFrame } from './PublicMediaSlot';
 import { DemoPlannerWidget } from './DemoPlannerWidget';
 import { TestSkuFreeCalculator } from './TestSkuFreeCalculator';
+import { LandingDemandSpotlight } from './LandingDemandSpotlight';
+import { trackDemandInterest } from '../utils/analytics';
 
 interface LandingPageViewProps {
   kpis: StrategyKPIs;
@@ -347,6 +349,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         </div>
       </section>
 
+      {/* 4B. LIVE AUSTRALIAN SEASONAL & DEMAND PULSE */}
+      <LandingDemandSpotlight
+        isAuthenticated={isAuthenticated}
+        onStartFree={handlePrimaryCta}
+        onOpenDemoPlanner={() => scrollToSection('planner')}
+        onOpenCalendarTab={() => onNavigateTab('calendar')}
+      />
+
       {/* 5. WHO IT'S FOR TABS (#who) */}
       <section
         id="who"
@@ -377,7 +387,10 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 aria-selected={isSelected}
                 aria-controls={`who-panel-${profile.id}`}
                 tabIndex={isSelected ? 0 : -1}
-                onClick={() => setActiveAudienceId(profile.id)}
+                onClick={() => {
+                  setActiveAudienceId(profile.id);
+                  trackDemandInterest(profile.tabLabel, '/');
+                }}
                 onKeyDown={(e) => handleAudienceKeyDown(e, idx)}
                 className={`min-h-[48px] px-5 rounded-full text-base font-extrabold transition-colors cursor-pointer whitespace-nowrap border ${
                   isSelected

@@ -56,6 +56,7 @@ const HOME_SECTIONS: HomeSectionShortcut[] = [
   { id: 'planner', label: 'Demo planner', href: '/#planner' },
   { id: 'steps', label: 'How it works', href: '/#steps' },
   { id: 'solutions', label: 'Solutions', href: '/#solutions' },
+  { id: 'seasonal-demand', label: 'AU seasonal demand', href: '/#seasonal-demand' },
   { id: 'who', label: "Who it's for", href: '/#who' },
   { id: 'pricing', label: 'Pricing', href: '/#pricing' },
   { id: 'faq', label: 'FAQ', href: '/#faq' },

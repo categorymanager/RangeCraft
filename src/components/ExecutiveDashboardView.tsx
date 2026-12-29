@@ -29,6 +29,8 @@ import { formatAud, formatNumber } from '../utils/formatters';
 import { buildSkuPromoDemandMap, computeSkuInventoryForecast } from '../utils/inventoryForecast';
 import { findNextClashFreeWeek } from '../utils/promoPlannerEngine';
 import { trackEvent } from '../utils/analytics';
+import { isExamplePortfolio } from '../data/exampleProducts';
+import { FlaskConical, Trash2, Check, FileSpreadsheet } from 'lucide-react';
 
 interface ExecutiveDashboardViewProps {
   user: UserProfile | null;
@@ -41,6 +43,8 @@ interface ExecutiveDashboardViewProps {
   onOpenUploadModal: () => void;
   onOpenAddProductModal: () => void;
   onAutoFormulatePlan: () => void;
+  onLoadSampleRange?: () => void;
+  onClearSampleRange?: () => void;
   onOpenPromotionBuilderWithConfig?: (config: { sku: string; weekNumber?: number; discountPercent?: number }) => void;
 }
 
@@ -65,12 +69,15 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
   onOpenUploadModal,
   onOpenAddProductModal,
   onAutoFormulatePlan,
+  onLoadSampleRange,
+  onClearSampleRange,
   onOpenPromotionBuilderWithConfig,
 }) => {
   const isLight = currentTheme.includes('light');
   const [timeframeFilter, setTimeframeFilter] = useState<'all' | 'H1' | 'H2'>('all');
 
   const hasData = products.length > 0;
+  const isSampleActive = useMemo(() => isExamplePortfolio(products), [products]);
   const productMap = useMemo(() => {
     const map = new Map<string, Product>();
     products.forEach((p) => map.set(p.sku, p));
@@ -364,6 +371,51 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
   const forecastProfit = activePromos.reduce((s, p) => s + (p.projectedMarginAud || 0), 0);
   const blendedMargin = forecastRev > 0 ? ((forecastProfit / forecastRev) * 100).toFixed(1) : '0.0';
 
+  const setupChecklist = [
+    {
+      id: 'skus',
+      step: '1',
+      title: 'Load SKU range',
+      detail: hasData ? `${products.length} SKU${products.length === 1 ? '' : 's'} active` : 'Add 1 SKU or import CSV / Excel',
+      done: hasData,
+      ctaLabel: hasData ? 'Manage Range' : 'Import CSV / Excel',
+      onClick: () => (hasData ? onSelectTab('catalog') : onOpenUploadModal()),
+    },
+    {
+      id: 'calendar',
+      step: '2',
+      title: 'Build 52-week calendar',
+      detail: activePromos.length > 0 ? `${activePromos.length} active weeks scheduled` : 'Map promo cadence & seasonality',
+      done: activePromos.length > 0,
+      ctaLabel: activePromos.length > 0 ? 'View Calendar' : 'Open Promo Builder',
+      onClick: () => (activePromos.length > 0 ? onSelectTab('calendar') : onSelectTab('promotion-builder')),
+    },
+    {
+      id: 'rules',
+      step: '3',
+      title: 'Check Custom Rules',
+      detail:
+        hasData && activePromos.length > 0
+          ? kpis.totalClashesCount === 0
+            ? 'Zero clashes & margin floor set'
+            : `${kpis.totalClashesCount} item${kpis.totalClashesCount === 1 ? '' : 's'} flagged for review`
+          : 'Verify hiatus spacing & margin floor',
+      done: hasData && activePromos.length > 0 && kpis.totalClashesCount === 0,
+      ctaLabel: 'Open Rules Audit',
+      onClick: () => onSelectTab('clashes'),
+    },
+    {
+      id: 'pitch',
+      step: '4',
+      title: 'Export Buyer Pitch or PO',
+      detail: 'Share aligned calendar & GST split',
+      done: hasData && activePromos.length > 0 && skusAtRisk === 0,
+      ctaLabel: 'Buyer Pitch Studio',
+      onClick: () => onSelectTab('reports'),
+    },
+  ];
+  const completedStepsCount = setupChecklist.filter((item) => item.done).length;
+
   return (
     <div className="space-y-6 pb-12">
       {/* Executive Header */}
@@ -407,47 +459,152 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Empty Catalog Onboarding Banner (Zero Preloaded Mock Data) */}
-      {!hasData && (
-        <div className={`rounded-3xl p-6 sm:p-8 ${cardClass}`}>
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-block px-3 py-1 rounded-full bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] text-[11px] font-bold uppercase tracking-wider">
-                Clean Workspace Ready
+      {/* Clearly Labelled Illustrative Sample Notice Banner */}
+      {isSampleActive && (
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/30 px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+              <FlaskConical className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Illustrative Sample Data Active
               </div>
-              <h2 className="font-display text-xl font-extrabold text-[var(--rc-ink-primary)]">
-                Add your SKUs to calculate live revenue, profit, and promotional risk
-              </h2>
-              <p className="text-sm leading-relaxed text-[var(--rc-ink-muted)]">
-                Your catalog starts completely blank with zero preloaded mock entities. Add a single product, upload your CSV range, or run a live scenario inside the Promotion Builder.
+              <p className="text-xs text-amber-900/85 dark:text-amber-200/85 mt-0.5">
+                Numbers shown use illustrative sample SKUs for exploring the workspace. Import your own CSV/Excel range or clear sample data anytime.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenUploadModal}
+              className="px-3.5 py-2 rounded-xl bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import My CSV / Excel</span>
+            </button>
+            {onClearSampleRange && (
               <button
                 type="button"
-                onClick={onOpenAddProductModal}
-                className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                onClick={onClearSampleRange}
+                className="px-3.5 py-2 rounded-xl border border-amber-400/70 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
-                <span>Add First SKU</span>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear Sample Data</span>
               </button>
-              <button
-                type="button"
-                onClick={onOpenUploadModal}
-                className="min-h-[42px] px-5 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Upload className="w-4 h-4" />
-                <span>Import CSV Range</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab('promotion-builder')}
-                className="min-h-[42px] px-5 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] hover:bg-[var(--rc-surface-subtle)] text-[var(--rc-ink-primary)] text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <span>Open Promotion Builder</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Guided 60-Second Workspace Setup Checklist (when catalog is blank OR promo plan not yet built) */}
+      {(!hasData || activePromos.length === 0) && (
+        <div className={`rounded-3xl p-6 sm:p-7 space-y-5 ${cardClass}`}>
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-block px-3 py-1 rounded-full bg-[var(--rc-tile-mint)] text-[var(--rc-tile-mint-ink)] text-[11px] font-bold uppercase tracking-wider">
+                  60-Second Guided Setup · {completedStepsCount} of {setupChecklist.length} Ready
+                </span>
+              </div>
+              <h2 className="font-display text-xl font-extrabold text-[var(--rc-ink-primary)]">
+                {!hasData
+                  ? 'Add your SKUs to calculate live revenue, margin, and promo risk'
+                  : 'Your SKU range is loaded — build your 52-week promo calendar next'}
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--rc-ink-muted)]">
+                {!hasData
+                  ? 'Every new workspace starts completely blank with zero hidden numbers. Add one SKU, import a Shopify or Excel spreadsheet, or load illustrative sample data to explore first.'
+                  : 'Generate a clash-checked 52-week plan in one click or schedule your first campaign inside Promotion Builder.'}
+              </p>
             </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {!hasData ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onOpenAddProductModal}
+                    className="min-h-[42px] px-4 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add First SKU</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenUploadModal}
+                    className="min-h-[42px] px-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>Import CSV / Excel</span>
+                  </button>
+                  {onLoadSampleRange && (
+                    <button
+                      type="button"
+                      onClick={onLoadSampleRange}
+                      className="min-h-[42px] px-4 py-2 rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <FlaskConical className="w-3.5 h-3.5" />
+                      <span>Try Illustrative Sample Data</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onAutoFormulatePlan}
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--rc-accent-primary)] hover:bg-[var(--rc-accent-primary-hover)] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Auto-Build 52-Week Plan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('promotion-builder')}
+                    className="min-h-[42px] px-4 py-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface-subtle)] hover:bg-[var(--rc-surface-hover)] text-[var(--rc-ink-primary)] text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Open Promotion Builder</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* 4-Step Compact Interactive Checklist */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-1">
+            {setupChecklist.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={item.onClick}
+                className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
+                  item.done
+                    ? 'border-emerald-300/70 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/20'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-surface-subtle)]/60 hover:border-[var(--rc-accent-primary)]'
+                }`}
+              >
+                <div
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 mt-0.5 ${
+                    item.done
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-[var(--rc-surface)] border border-[var(--rc-border)] text-[var(--rc-ink-muted)]'
+                  }`}
+                >
+                  {item.done ? <Check className="w-3.5 h-3.5" /> : item.step}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-[var(--rc-ink-primary)] truncate">{item.title}</div>
+                  <div className="text-[11px] text-[var(--rc-ink-muted)] mt-0.5 line-clamp-1">{item.detail}</div>
+                  <div className="text-[11px] font-semibold text-[var(--rc-accent-primary)] mt-1.5 inline-flex items-center gap-1">
+                    <span>{item.ctaLabel}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </div>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
       )}

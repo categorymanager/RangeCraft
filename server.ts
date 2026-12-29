@@ -12,6 +12,7 @@ import { AUSTRALIAN_52_WEEKS } from "./src/data/calendarEvents";
 import { Product, WeekPromotion, SchedulePreferences, AiParsedConstraints } from "./src/types";
 import { registerAnalyticsRoutes, recordServerTelemetry } from "./server/analyticsBridge";
 import { injectRouteSeoIntoHtml, registerDiscoveryAndRedirectRoutes } from "./server/seoMiddleware";
+import { registerVisibilityRoutes } from "./server/visibilityEngine";
 import { registerPayPalRoutes } from "./server/paypal";
 import {
   reserveAiCredit,
@@ -36,8 +37,9 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 
 registerPayPalRoutes(app);
 
-// Server analytics (GA4 mp/collect + IP exclusion + site health) & SEO/GEO/LLM discovery
+// Server analytics (GA4 mp/collect + IP exclusion + site health), live demand visibility & SEO/GEO/LLM discovery
 registerAnalyticsRoutes(app);
+registerVisibilityRoutes(app);
 registerDiscoveryAndRedirectRoutes(app);
 
 // Every AI route verifies Firebase ID token (no IAM required) and enforces IP + per-user rate limits.

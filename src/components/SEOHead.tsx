@@ -2,11 +2,13 @@ import React, { useEffect } from 'react';
 import {
   OG_IMAGE_PATH,
   RouteKey,
+  applyRouteOverlay,
   buildCanonicalPath,
   buildStructuredDataGraph,
   getRouteSeoEntry,
   resolveClientOrigin,
 } from '../shared/seoRoutes';
+import { usePublicVisibility } from '../lib/visibilityClient';
 
 interface SEOHeadProps {
   routeKey?: RouteKey;
@@ -44,11 +46,14 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   weekNumber,
   customTitle,
 }) => {
+  const visibility = usePublicVisibility();
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const origin = resolveClientOrigin();
     const resolvedRouteKey: RouteKey = routeKey;
-    const route = getRouteSeoEntry(resolvedRouteKey);
+    const baseRoute = getRouteSeoEntry(resolvedRouteKey);
+    const route = applyRouteOverlay(baseRoute, visibility);
     const canonicalPath = buildCanonicalPath(resolvedRouteKey, weekNumber);
     const canonicalUrl = `${origin}${canonicalPath}`;
     const ogImageUrl = `${origin}${OG_IMAGE_PATH}`;
@@ -102,6 +107,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       route,
       canonicalUrl,
       weekNumber,
+      visibility,
     });
     let ldScript = document.getElementById('rangecraft-jsonld') as HTMLScriptElement | null;
     if (!ldScript) {
@@ -111,7 +117,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       document.head.appendChild(ldScript);
     }
     ldScript.textContent = JSON.stringify(graph);
-  }, [routeKey, weekNumber, customTitle]);
+  }, [routeKey, weekNumber, customTitle, visibility]);
 
   return null;
 };

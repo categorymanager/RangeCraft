@@ -141,6 +141,57 @@
         "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["email", "addedBy", "active", "createdAt"]
+    },
+    "SeoVisibilityConfig": {
+      "title": "SeoVisibilityConfig",
+      "description": "Administrator governance settings for automated live-demand SEO keywords, excluded terms, route locks, and manual route overrides.",
+      "type": "object",
+      "properties": {
+        "autoRefreshEnabled": { "type": "boolean" },
+        "refreshIntervalHours": { "type": "number" },
+        "excludedTerms": { "type": "array" },
+        "lockedRoutes": { "type": "array" },
+        "pinnedKeywordsByRoute": { "type": "object" },
+        "manualRouteOverrides": { "type": "object" },
+        "updatedByEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "autoRefreshEnabled",
+        "refreshIntervalHours",
+        "excludedTerms",
+        "lockedRoutes",
+        "pinnedKeywordsByRoute",
+        "manualRouteOverrides",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "SeoVisibilitySnapshot": {
+      "title": "SeoVisibilitySnapshot",
+      "description": "Immutable audit record of live SEO visibility and demand snapshots triggered by verified administrators.",
+      "type": "object",
+      "properties": {
+        "snapshotId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "generatedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "triggerMode": {
+          "type": "string",
+          "enum": ["startup", "scheduled", "manual_admin", "config_update", "rollback"]
+        },
+        "groundingUsed": { "type": "boolean" },
+        "globalTopKeywords": { "type": "array" },
+        "changeSummary": { "type": "array" },
+        "recordedByEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 }
+      },
+      "required": [
+        "snapshotId",
+        "generatedAt",
+        "triggerMode",
+        "groundingUsed",
+        "globalTopKeywords",
+        "changeSummary",
+        "recordedByEmail"
+      ]
     }
   },
   "firestore": {
@@ -175,6 +226,14 @@
     "/contactAdmins/{emailKey}": {
       "schema": { "$ref": "#/entities/ContactAdmin" },
       "description": "Stores optional extra admin emails managed solely by verified break-glass primary admin jzaf666@gmail.com."
+    },
+    "/seoVisibilityConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SeoVisibilityConfig" },
+      "description": "Stores verified-admin governance configuration for RangeCraft's automated live-demand SEO engine."
+    },
+    "/seoVisibilitySnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/SeoVisibilitySnapshot" },
+      "description": "Stores immutable audit trail snapshots of live SEO demand refreshes and rollbacks by verified admins."
     }
   }
 }

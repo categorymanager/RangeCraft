@@ -261,17 +261,17 @@ function sanitizeProfilePatch(details?: BillingProfileInput): Partial<UserProfil
   const firstName = clip(details.firstName, 64);
   const lastName = clip(details.lastName, 64);
   const companyName = clip(details.companyName, 160);
-  const abn = clip(details.abn, 64);
+  const abn = clip(details.abn, 32);
   const streetAddress = clip(details.streetAddress, 160);
   const country = clip(details.country, 64);
-  const phoneNumber = clip(details.phoneNumber, 64);
+  const phoneNumber = clip(details.phoneNumber, 40);
   const acceptedTermsAt = clip(details.acceptedTermsAt, 64);
 
   if (firstName !== undefined && firstName !== '') patch.firstName = firstName;
   if (lastName !== undefined && lastName !== '') patch.lastName = lastName;
   if (firstName || lastName) {
     const combined = `${firstName || ''} ${lastName || ''}`.trim();
-    if (combined) patch.displayName = combined.slice(0, 160);
+    if (combined) patch.displayName = combined.slice(0, 120);
   }
   if (companyName !== undefined && companyName !== '') patch.companyName = companyName;
   if (abn !== undefined && abn !== '') patch.abn = abn;

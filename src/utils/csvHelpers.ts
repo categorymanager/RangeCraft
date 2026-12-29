@@ -349,11 +349,200 @@ export function stripHtml(str: string | undefined | null): string {
     .trim();
 }
 
+export type CsvMappedFieldKey =
+  | 'sku'
+  | 'name'
+  | 'category'
+  | 'subcategory'
+  | 'rrp'
+  | 'cost'
+  | 'marginPercent'
+  | 'weeklyUnitsBaseline'
+  | 'stockLevel'
+  | 'supplierBrand'
+  | 'variantGroup'
+  | 'unitsPerCarton'
+  | 'performanceTier'
+  | 'tags'
+  | 'supplierCoOpEligible'
+  | 'minPromoGapWeeks'
+  | 'targetWeeks'
+  | 'defaultCaseDealType'
+  | 'defaultCaseDealValue';
+
+export type CsvColumnMapping = Record<CsvMappedFieldKey, number>;
+
+export interface CsvFieldDefinition {
+  key: CsvMappedFieldKey;
+  label: string;
+  group: 'core' | 'commercial';
+  requiredHint?: string;
+  aliases: string[];
+}
+
+export const CSV_FIELD_DEFINITIONS: CsvFieldDefinition[] = [
+  {
+    key: 'sku',
+    label: 'Product Code / SKU',
+    group: 'core',
+    requiredHint: 'Unique identifier',
+    aliases: ['variant sku', 'sku', 'product code', 'item code', 'item number', 'barcode', 'ean', 'gtin', 'handle', 'id'],
+  },
+  {
+    key: 'name',
+    label: 'Product Name / Title',
+    group: 'core',
+    requiredHint: 'Display name',
+    aliases: ['product name', 'title', 'item name', 'product title', 'name', 'sku description', 'description'],
+  },
+  {
+    key: 'rrp',
+    label: 'Retail RRP (AUD)',
+    group: 'core',
+    requiredHint: 'Shelf / regular price',
+    aliases: ['rrp (aud)', 'variant price', 'regular price', 'retail price', 'rrp', 'selling price', 'unit price', 'price', 'variant compare at price'],
+  },
+  {
+    key: 'cost',
+    label: 'Unit Cost / COGS (AUD)',
+    group: 'core',
+    requiredHint: 'Buy / wholesale cost',
+    aliases: ['unit cost (aud)', 'cost per item', 'variant cost', 'unit cost', 'cogs', 'buy price', 'wholesale cost', 'cost', 'wholesale'],
+  },
+  {
+    key: 'weeklyUnitsBaseline',
+    label: 'Weekly Units Baseline',
+    group: 'core',
+    aliases: ['baseline weekly units', 'weekly units', 'units baseline', 'weekly sales', 'weekly run rate', 'units / wk', 'weekly volume', 'baseline', 'qty/wk'],
+  },
+  {
+    key: 'category',
+    label: 'Category / Department',
+    group: 'core',
+    aliases: ['category', 'product category', 'type', 'product type', 'department'],
+  },
+  {
+    key: 'stockLevel',
+    label: 'Inventory On Hand (Units)',
+    group: 'core',
+    aliases: ['inventory on hand (optional)', 'inventory on hand', 'variant inventory qty', 'stock level', 'on hand', 'soh', 'stock', 'inventory qty', 'inventory', 'available'],
+  },
+  {
+    key: 'supplierBrand',
+    label: 'Supplier / Brand',
+    group: 'commercial',
+    aliases: ['supplier / brand', 'vendor', 'brand', 'supplier brand', 'manufacturer', 'supplier'],
+  },
+  {
+    key: 'subcategory',
+    label: 'Subcategory',
+    group: 'commercial',
+    aliases: ['subcategory', 'sub category', 'sub-category', 'collection', 'segment'],
+  },
+  {
+    key: 'marginPercent',
+    label: 'Gross Margin %',
+    group: 'commercial',
+    aliases: ['margin %', 'gross margin %', 'gross margin', 'margin'],
+  },
+  {
+    key: 'unitsPerCarton',
+    label: 'Units Per Carton',
+    group: 'commercial',
+    aliases: ['units per carton', 'carton qty', 'pack size', 'units/case', 'case pack', 'case qty'],
+  },
+  {
+    key: 'variantGroup',
+    label: 'Variant Group',
+    group: 'commercial',
+    aliases: ['variant group', 'option1 value', 'flavour', 'flavor', 'size', 'family', 'variant'],
+  },
+  {
+    key: 'performanceTier',
+    label: 'Performance Tier',
+    group: 'commercial',
+    aliases: ['performance tier', 'tier', 'priority', 'sku role'],
+  },
+  {
+    key: 'tags',
+    label: 'Tags / Keywords',
+    group: 'commercial',
+    aliases: ['tags', 'keywords', 'labels'],
+  },
+  {
+    key: 'targetWeeks',
+    label: 'Target Promo Weeks',
+    group: 'commercial',
+    aliases: ['target weeks', 'promotional weeks', 'promo weeks', 'weeks'],
+  },
+  {
+    key: 'minPromoGapWeeks',
+    label: 'Min Hiatus Gap (Weeks)',
+    group: 'commercial',
+    aliases: ['min hiatus weeks', 'min promo gap', 'hiatus', 'gap weeks'],
+  },
+  {
+    key: 'supplierCoOpEligible',
+    label: 'Co-Op Eligible (Yes/No)',
+    group: 'commercial',
+    aliases: ['supplier co-op eligible', 'co-op', 'coop', 'supplier funding', 'rebate eligible'],
+  },
+  {
+    key: 'defaultCaseDealType',
+    label: 'Case Deal Type',
+    group: 'commercial',
+    aliases: ['case deal type', 'deal type'],
+  },
+  {
+    key: 'defaultCaseDealValue',
+    label: 'Case Deal Value',
+    group: 'commercial',
+    aliases: ['case deal value', 'case deal', 'deal value'],
+  },
+];
+
+export interface TabularSheetData {
+  sheetName: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface ParsedImportWorkbook {
+  fileName: string;
+  sourceFormat: 'csv' | 'tsv' | 'xlsx' | 'xls';
+  sheets: TabularSheetData[];
+}
+
 /**
- * Robust RFC 4180 compliant CSV tokenizer that handles multi-line quoted fields,
- * escaped double quotes (""), and varied line breaks (\r\n, \r, \n).
+ * Strips leading UTF-8 BOM and detects delimiter (comma, semicolon, or tab) outside quotes on the first line.
  */
-export function parseCsvRecords(csvText: string): string[][] {
+function detectDelimiter(text: string): ',' | ';' | '\t' {
+  const firstBreak = text.search(/\r?\n/);
+  const headerSample = firstBreak === -1 ? text : text.slice(0, firstBreak);
+  let inQuotes = false;
+  let commas = 0;
+  let semis = 0;
+  let tabs = 0;
+  for (let i = 0; i < headerSample.length; i++) {
+    const ch = headerSample[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes) {
+      if (ch === ',') commas++;
+      else if (ch === ';') semis++;
+      else if (ch === '\t') tabs++;
+    }
+  }
+  if (tabs > commas && tabs >= semis) return '\t';
+  if (semis > commas && semis > tabs) return ';';
+  return ',';
+}
+
+/**
+ * Robust RFC 4180 compliant delimited text tokenizer supporting comma, semicolon, and tab delimiters.
+ */
+export function parseCsvRecords(rawInput: string, forcedDelimiter?: ',' | ';' | '\t'): string[][] {
+  const csvText = rawInput.replace(/^\uFEFF/, '');
+  const delimiter = forcedDelimiter || detectDelimiter(csvText);
   const records: string[][] = [];
   let currentRecord: string[] = [];
   let currentField = '';
@@ -368,12 +557,10 @@ export function parseCsvRecords(csvText: string): string[][] {
     if (inQuotes) {
       if (char === '"') {
         if (nextChar === '"') {
-          // Escaped quote
           currentField += '"';
           i += 2;
           continue;
         } else {
-          // End of quote
           inQuotes = false;
           i++;
           continue;
@@ -388,7 +575,7 @@ export function parseCsvRecords(csvText: string): string[][] {
         inQuotes = true;
         i++;
         continue;
-      } else if (char === ',') {
+      } else if (char === delimiter) {
         currentRecord.push(currentField.trim());
         currentField = '';
         i++;
@@ -422,7 +609,6 @@ export function parseCsvRecords(csvText: string): string[][] {
     }
   }
 
-  // Push final field/record if remaining
   if (currentField.length > 0 || currentRecord.length > 0) {
     currentRecord.push(currentField.trim());
     if (currentRecord.some(f => f.length > 0)) {
@@ -431,6 +617,308 @@ export function parseCsvRecords(csvText: string): string[][] {
   }
 
   return records;
+}
+
+function normalizeTabularRows(rawMatrix: string[][]): { headers: string[]; rows: string[][] } {
+  if (!rawMatrix || rawMatrix.length === 0) return { headers: [], rows: [] };
+  // Skip leading title/banner rows (fewer than 2 populated cells) if a richer header row follows within 5 rows
+  let headerIdx = 0;
+  for (let r = 0; r < Math.min(rawMatrix.length - 1, 5); r++) {
+    const nonEmptyCount = rawMatrix[r].filter(cell => String(cell ?? '').trim().length > 0).length;
+    if (nonEmptyCount >= 2) {
+      headerIdx = r;
+      break;
+    }
+  }
+
+  const rawHeaderRow = rawMatrix[headerIdx] || [];
+  const maxCols = Math.max(
+    rawHeaderRow.length,
+    ...rawMatrix.slice(headerIdx + 1, headerIdx + 25).map(r => r.length)
+  );
+  const headers: string[] = [];
+  for (let c = 0; c < maxCols; c++) {
+    const cleaned = stripHtml(String(rawHeaderRow[c] ?? '')).trim();
+    headers.push(cleaned || `Column ${c + 1}`);
+  }
+
+  const rows = rawMatrix
+    .slice(headerIdx + 1)
+    .map(r => headers.map((_, c) => String(r[c] ?? '').trim()))
+    .filter(r => r.some(cell => cell.length > 0));
+
+  return { headers, rows };
+}
+
+/**
+ * Parses a .csv, .tsv, .xlsx, or .xls file into normalised tabular sheet structures
+ * ready for interactive column auto-mapping.
+ */
+export async function parseSpreadsheetFile(file: File): Promise<ParsedImportWorkbook> {
+  const lowerName = file.name.toLowerCase();
+  const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+
+  if (isExcel) {
+    const buffer = await file.arrayBuffer();
+    const XLSX = await import('xlsx');
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const sheets: TabularSheetData[] = workbook.SheetNames.map((sheetName) => {
+      const sheet = workbook.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+        header: 1,
+        raw: false,
+        defval: '',
+      });
+      const stringMatrix = matrix.map((row) =>
+        Array.isArray(row) ? row.map((cell) => String(cell ?? '').trim()) : []
+      );
+      const { headers, rows } = normalizeTabularRows(stringMatrix);
+      return { sheetName, headers, rows };
+    }).filter((s) => s.headers.length > 0 && s.rows.length > 0);
+
+    return {
+      fileName: file.name,
+      sourceFormat: lowerName.endsWith('.xls') && !lowerName.endsWith('.xlsx') ? 'xls' : 'xlsx',
+      sheets,
+    };
+  }
+
+  const text = await file.text();
+  const records = parseCsvRecords(text);
+  const { headers, rows } = normalizeTabularRows(records);
+  return {
+    fileName: file.name,
+    sourceFormat: lowerName.endsWith('.tsv') ? 'tsv' : 'csv',
+    sheets: headers.length > 0 && rows.length > 0 ? [{ sheetName: 'Sheet1', headers, rows }] : [],
+  };
+}
+
+export function detectSourcePreset(headers: string[]): string {
+  const lower = headers.map((h) => h.toLowerCase().trim());
+  if (lower.includes('variant sku') || (lower.includes('handle') && lower.includes('variant price'))) {
+    return 'Shopify Product Export';
+  }
+  if (lower.includes('sku') && lower.includes('rrp (aud)') && lower.includes('unit cost (aud)')) {
+    return 'RangeCraft Template';
+  }
+  if (lower.includes('regular price') && (lower.includes('post_title') || lower.includes('categories') || lower.includes('stock'))) {
+    return 'WooCommerce Export';
+  }
+  return 'Custom Spreadsheet';
+}
+
+export function autoDetectCsvColumnMapping(headers: string[]): CsvColumnMapping {
+  const normalizedHeaders = headers.map((h) => stripHtml(h).toLowerCase().replace(/\s+/g, ' ').trim());
+  const usedCols = new Set<number>();
+
+  const mapping = {} as CsvColumnMapping;
+  for (const def of CSV_FIELD_DEFINITIONS) {
+    mapping[def.key] = -1;
+  }
+
+  // Pass 1: exact alias equality match
+  for (const def of CSV_FIELD_DEFINITIONS) {
+    for (const alias of def.aliases) {
+      const idx = normalizedHeaders.findIndex((h, cIdx) => !usedCols.has(cIdx) && h === alias);
+      if (idx !== -1) {
+        mapping[def.key] = idx;
+        usedCols.add(idx);
+        break;
+      }
+    }
+  }
+
+  // Pass 2: fuzzy substring match for remaining unmapped fields
+  for (const def of CSV_FIELD_DEFINITIONS) {
+    if (mapping[def.key] !== -1) continue;
+    for (const alias of def.aliases) {
+      const idx = normalizedHeaders.findIndex((h, cIdx) => !usedCols.has(cIdx) && h.includes(alias));
+      if (idx !== -1) {
+        mapping[def.key] = idx;
+        usedCols.add(idx);
+        break;
+      }
+    }
+  }
+
+  return mapping;
+}
+
+/**
+ * Builds sanitized Product[] from mapped tabular rows, including Shopify multi-variant
+ * Handle carry-forward and filtering out image-only rows.
+ */
+export function buildProductsFromMappedRows(
+  headers: string[],
+  rows: string[][],
+  mapping: CsvColumnMapping
+): Product[] {
+  if (!rows || rows.length === 0) return [];
+
+  const lowerHeaders = headers.map((h) => stripHtml(h).toLowerCase().trim());
+  const handleColIdx = lowerHeaders.findIndex((h) => h === 'handle');
+  const handleMetaCache = new Map<string, { title?: string; category?: string; vendor?: string; tags?: string }>();
+
+  const cleanNum = (val: string | undefined, defaultVal: number): number => {
+    if (!val) return defaultVal;
+    const cleaned = val.replace(/[\$,%\s]/g, '').replace(/aud/gi, '').trim();
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? defaultVal : num;
+  };
+
+  const getCell = (tokens: string[], key: CsvMappedFieldKey): string => {
+    const idx = mapping[key];
+    return idx >= 0 && idx < tokens.length ? (tokens[idx] ?? '').trim() : '';
+  };
+
+  const rawProducts: Product[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const tokens = rows[i];
+    if (!tokens || tokens.every((t) => !t || t.trim().length === 0)) continue;
+
+    const rowHandle = handleColIdx >= 0 ? (tokens[handleColIdx] ?? '').trim() : '';
+    let rawSku = getCell(tokens, 'sku');
+    let rawName = getCell(tokens, 'name');
+    let rawCategory = getCell(tokens, 'category');
+    let rawBrand = stripHtml(getCell(tokens, 'supplierBrand'));
+    let rawTags = getCell(tokens, 'tags');
+    const rawRrpStr = getCell(tokens, 'rrp');
+    const rawCostStr = getCell(tokens, 'cost');
+
+    // Shopify exports include secondary image-only rows with Handle + Image Src and empty SKU/Title/Price
+    if (rowHandle && !rawSku && !rawName && !rawRrpStr && !rawCostStr) {
+      continue;
+    }
+
+    if (rowHandle) {
+      const cached = handleMetaCache.get(rowHandle) || {};
+      if (rawName && !cached.title) cached.title = rawName;
+      if (rawCategory && !cached.category) cached.category = rawCategory;
+      if (rawBrand && !cached.vendor) cached.vendor = rawBrand;
+      if (rawTags && !cached.tags) cached.tags = rawTags;
+      handleMetaCache.set(rowHandle, cached);
+
+      if (!rawName && cached.title) rawName = cached.title;
+      if (!rawCategory && cached.category) rawCategory = cached.category;
+      if (!rawBrand && cached.vendor) rawBrand = cached.vendor;
+      if (!rawTags && cached.tags) rawTags = cached.tags;
+    }
+
+    if (rawSku.includes('<') || rawSku.includes('>') || rawSku.length > 50) {
+      rawSku = `SKU-IMP-${i + 1}`;
+    }
+
+    let cleanSku = stripHtml(rawSku).replace(/[^\w\d\-_.]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase();
+    if (!cleanSku || cleanSku.length < 2) {
+      cleanSku = `SKU-IMP-${i + 1}`;
+    }
+
+    let cleanName = stripHtml(rawName);
+    if (cleanName.length > 120) {
+      cleanName = cleanName.slice(0, 120);
+    }
+    if (!cleanName) {
+      cleanName = `Range Product ${i + 1}`;
+    }
+
+    let cleanCategory = stripHtml(rawCategory || 'General Merchandise');
+    if (!cleanCategory || cleanCategory.length > 50 || cleanCategory.includes('http')) {
+      cleanCategory = 'General Merchandise';
+    }
+
+    let cleanSubcategory = stripHtml(getCell(tokens, 'subcategory') || 'General Range');
+    if (!cleanSubcategory || cleanSubcategory.length > 50) {
+      cleanSubcategory = 'General Range';
+    }
+
+    const rrp = Math.max(0, cleanNum(rawRrpStr, 0));
+    const cost = Math.max(0, cleanNum(rawCostStr, 0));
+
+    let marginPercent = cleanNum(getCell(tokens, 'marginPercent'), 0);
+    if (marginPercent <= 0 && rrp > 0) {
+      marginPercent = Number((((rrp - cost) / rrp) * 100).toFixed(1));
+    }
+
+    const weeklyUnitsBaseline = Math.max(0, Math.round(cleanNum(getCell(tokens, 'weeklyUnitsBaseline'), 0)));
+
+    const rawTier = getCell(tokens, 'performanceTier').toLowerCase().replace(/[^a-z0-9_]/g, '');
+    let performanceTier: PerformanceTier = 'tier2_margin';
+    if (rawTier.includes('hero') || rawTier.includes('tier1') || rawTier.includes('1')) {
+      performanceTier = 'tier1_hero';
+    } else if (rawTier.includes('clearance') || rawTier.includes('tier4') || rawTier.includes('4')) {
+      performanceTier = 'tier4_clearance';
+    } else if (rawTier.includes('niche') || rawTier.includes('tier3') || rawTier.includes('3') || rawTier.includes('premium')) {
+      performanceTier = 'tier3_niche';
+    }
+
+    let targetWeeks: number[] = [];
+    const rawWeeks = getCell(tokens, 'targetWeeks');
+    if (rawWeeks) {
+      const parsedWeeks = rawWeeks
+        .replace(/^"|"$/g, '')
+        .split(/[;,-]/)
+        .map((w) => parseInt(w.trim(), 10))
+        .filter((w) => !isNaN(w) && w >= 1 && w <= 52);
+      if (parsedWeeks.length > 0) {
+        targetWeeks = parsedWeeks;
+      }
+    }
+
+    const minPromoGapWeeks = Math.max(2, Math.min(12, Math.round(cleanNum(getCell(tokens, 'minPromoGapWeeks'), 4))));
+
+    const rawCoop = getCell(tokens, 'supplierCoOpEligible').toUpperCase();
+    const supplierCoOpEligible = rawCoop.includes('Y') || rawCoop.includes('TRUE') || rawCoop.includes('1');
+
+    const tags = rawTags
+      ? rawTags.split(/[;,]/).map((t) => stripHtml(t)).filter((t) => t.length > 0 && t.length < 40).slice(0, 6)
+      : [cleanCategory, 'Imported'];
+
+    const stockStr = getCell(tokens, 'stockLevel');
+    const parsedStock = mapping.stockLevel >= 0 && stockStr ? normalizeOptionalStock(stockStr) : undefined;
+    const rawVariant = stripHtml(getCell(tokens, 'variantGroup'));
+    const unitsPerCarton = mapping.unitsPerCarton >= 0 ? Math.max(0, Math.round(cleanNum(getCell(tokens, 'unitsPerCarton'), 0))) : 0;
+
+    const rawDealType = getCell(tokens, 'defaultCaseDealType').toLowerCase().trim();
+    let defaultCaseDealType: CaseDealType = 'none';
+    if (rawDealType.includes('percent') || rawDealType.includes('%')) defaultCaseDealType = 'percent_off_cost';
+    else if (rawDealType.includes('case') || rawDealType.includes('carton')) defaultCaseDealType = 'dollar_off_case';
+    else if (rawDealType.includes('unit') || rawDealType.includes('$')) defaultCaseDealType = 'dollar_off_unit';
+
+    const defaultCaseDealValue = mapping.defaultCaseDealValue >= 0
+      ? Math.max(0, cleanNum(getCell(tokens, 'defaultCaseDealValue'), 0))
+      : 0;
+
+    const productItem: Product = {
+      sku: cleanSku,
+      name: cleanName,
+      category: cleanCategory,
+      subcategory: cleanSubcategory,
+      ...(rawBrand ? { supplierBrand: rawBrand } : {}),
+      ...(rawVariant ? { variantGroup: rawVariant } : {}),
+      unitsPerCarton,
+      defaultCaseDealType,
+      defaultCaseDealValue,
+      rrp: Math.max(0, rrp),
+      cost: Math.max(0, cost),
+      marginPercent,
+      weeklyUnitsBaseline,
+      performanceTier,
+      seasonalPeak: 'All Year Trade',
+      targetWeeks,
+      minPromoGapWeeks,
+      supplierCoOpEligible,
+      tags: tags.length > 0 ? tags : [cleanCategory],
+    };
+
+    if (parsedStock !== undefined) {
+      productItem.stockLevel = parsedStock;
+    }
+
+    rawProducts.push(productItem);
+  }
+
+  return sanitizeProducts(rawProducts);
 }
 
 /**
@@ -538,171 +1026,10 @@ export function sanitizeProducts(products: Product[]): Product[] {
  */
 export function parseProductsCsv(csvText: string): Product[] {
   const records = parseCsvRecords(csvText);
-  if (records.length < 2) return [];
-
-  const rawHeaders = records[0].map(h => stripHtml(h).toLowerCase());
-  
-  // Find column indexes based on header keywords
-  const findCol = (keywords: string[]): number => {
-    return rawHeaders.findIndex(h => keywords.some(k => h.includes(k)));
-  };
-
-  const skuIdx = findCol(['variant sku', 'sku', 'item code', 'barcode', 'product code', 'id', 'handle']);
-  const titleIdx = findCol(['title', 'product name', 'item name', 'name', 'description']);
-  const categoryIdx = findCol(['type', 'product category', 'category', 'department', 'vendor']);
-  const subcategoryIdx = findCol(['subcategory', 'sub category', 'sub-category', 'collection', 'tags']);
-  const rrpIdx = findCol(['variant price', 'price', 'rrp', 'retail price', 'unit price', 'selling price']);
-  const costIdx = findCol(['cost per item', 'variant cost', 'cost', 'cogs', 'unit cost', 'wholesale']);
-  const marginIdx = findCol(['margin %', 'margin', 'gross margin']);
-  const baselineIdx = findCol(['baseline', 'weekly units', 'units baseline', 'weekly volume', 'volume', 'qty']);
-  const stockIdx = findCol(['inventory on hand', 'stock level', 'stock', 'on hand', 'inventory', 'variant inventory qty']);
-  const tierIdx = findCol(['tier', 'performance tier', 'priority']);
-  const tagsIdx = findCol(['tags', 'keywords']);
-  const promoWeeksIdx = findCol(['target weeks', 'weeks', 'promotional weeks']);
-  const hiatusIdx = findCol(['min promo gap', 'hiatus', 'gap']);
-  const coopIdx = findCol(['co-op', 'coop', 'supplier funding', 'rebate eligible']);
-  const brandIdx = findCol(['supplier / brand', 'brand', 'supplier brand', 'manufacturer']);
-  const variantIdx = findCol(['variant group', 'variant', 'flavour', 'family']);
-  const cartonIdx = findCol(['units per carton', 'carton qty', 'pack size', 'units/case']);
-  const caseDealTypeIdx = findCol(['case deal type', 'deal type']);
-  const caseDealValIdx = findCol(['case deal value', 'case deal', 'deal value']);
-
-  const cleanNum = (val: string | undefined, defaultVal: number): number => {
-    if (!val) return defaultVal;
-    const cleaned = val.replace(/[\$,%]/g, '').trim();
-    const num = parseFloat(cleaned);
-    return isNaN(num) ? defaultVal : num;
-  };
-
-  const rawProducts: Product[] = [];
-
-  for (let i = 1; i < records.length; i++) {
-    const tokens = records[i];
-    if (tokens.length === 0 || tokens.every(t => !t || t.trim().length === 0)) continue;
-
-    // Extract fields using detected columns or positional fallbacks
-    let rawSku = skuIdx !== -1 && tokens[skuIdx] ? tokens[skuIdx] : tokens[0] || '';
-    let rawName = titleIdx !== -1 && tokens[titleIdx] ? tokens[titleIdx] : tokens[1] || `Range Product ${i}`;
-    
-    // If SKU looks like HTML or is too long, derive fallback
-    if (rawSku.includes('<') || rawSku.includes('>') || rawSku.length > 50) {
-      rawSku = `SKU-IMP-${i}`;
-    }
-
-    let cleanSku = stripHtml(rawSku).replace(/[^\w\d\-_.]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase();
-    if (!cleanSku || cleanSku.length < 2) {
-      cleanSku = `SKU-IMP-${i}`;
-    }
-
-    let cleanName = stripHtml(rawName);
-    if (cleanName.length > 120) {
-      cleanName = cleanName.slice(0, 120);
-    }
-    if (!cleanName) {
-      cleanName = `Range Product ${i}`;
-    }
-
-    let rawCategory = categoryIdx !== -1 && tokens[categoryIdx] ? tokens[categoryIdx] : tokens[2] || 'General Merchandise';
-    let cleanCategory = stripHtml(rawCategory);
-    if (!cleanCategory || cleanCategory.length > 50 || cleanCategory.includes('http')) {
-      cleanCategory = 'General Merchandise';
-    }
-
-    let rawSubcategory = subcategoryIdx !== -1 && tokens[subcategoryIdx] ? tokens[subcategoryIdx] : tokens[3] || 'General Range';
-    let cleanSubcategory = stripHtml(rawSubcategory);
-    if (!cleanSubcategory || cleanSubcategory.length > 50) {
-      cleanSubcategory = 'General Range';
-    }
-
-    const rrp = Math.max(0, cleanNum(rrpIdx !== -1 ? tokens[rrpIdx] : tokens[4], 0));
-    const cost = Math.max(0, cleanNum(costIdx !== -1 ? tokens[costIdx] : tokens[5], 0));
-
-    let marginPercent = cleanNum(marginIdx !== -1 ? tokens[marginIdx] : tokens[6], 0);
-    if (marginPercent <= 0 && rrp > 0) {
-      marginPercent = Number((((rrp - cost) / rrp) * 100).toFixed(1));
-    }
-
-    const weeklyUnitsBaseline = Math.max(0, Math.round(cleanNum(baselineIdx !== -1 ? tokens[baselineIdx] : tokens[7], 0)));
-
-    // Tier parsing
-    const rawTier = (tierIdx !== -1 && tokens[tierIdx] ? tokens[tierIdx] : tokens[8] || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
-    let performanceTier: PerformanceTier = 'tier2_margin';
-    if (rawTier.includes('hero') || rawTier.includes('tier1') || rawTier.includes('1')) {
-      performanceTier = 'tier1_hero';
-    } else if (rawTier.includes('clearance') || rawTier.includes('tier4') || rawTier.includes('4')) {
-      performanceTier = 'tier4_clearance';
-    } else if (rawTier.includes('niche') || rawTier.includes('tier3') || rawTier.includes('3') || rawTier.includes('premium')) {
-      performanceTier = 'tier3_niche';
-    } else {
-      performanceTier = 'tier2_margin';
-    }
-
-    // Target weeks (blank unless provided)
-    let targetWeeks: number[] = [];
-    const rawWeeks = promoWeeksIdx !== -1 ? tokens[promoWeeksIdx] : tokens[10];
-    if (rawWeeks) {
-      const parsedWeeks = rawWeeks.replace(/^"|"$/g, '').split(/[;,-]/)
-        .map(w => parseInt(w.trim()))
-        .filter(w => !isNaN(w) && w >= 1 && w <= 52);
-      if (parsedWeeks.length > 0) {
-        targetWeeks = parsedWeeks;
-      }
-    }
-
-    const minPromoGapWeeks = Math.max(2, Math.min(12, Math.round(cleanNum(hiatusIdx !== -1 ? tokens[hiatusIdx] : tokens[11], 4))));
-
-    // Co-op
-    const rawCoop = (coopIdx !== -1 && tokens[coopIdx] ? tokens[coopIdx] : tokens[12] || '').toUpperCase();
-    const supplierCoOpEligible = rawCoop.includes('Y') || rawCoop.includes('TRUE') || rawCoop.includes('1');
-
-    // Tags
-    const rawTags = tagsIdx !== -1 && tokens[tagsIdx] ? tokens[tagsIdx] : tokens[13] || '';
-    const tags = rawTags 
-      ? rawTags.split(/[;,]/).map(t => stripHtml(t)).filter(t => t.length > 0 && t.length < 40).slice(0, 6)
-      : [cleanCategory, 'Imported'];
-
-    const parsedStock = stockIdx !== -1 ? normalizeOptionalStock(tokens[stockIdx]) : undefined;
-    const rawBrand = brandIdx !== -1 ? stripHtml(tokens[brandIdx]) : '';
-    const rawVariant = variantIdx !== -1 ? stripHtml(tokens[variantIdx]) : '';
-    const unitsPerCarton = cartonIdx !== -1 ? Math.max(0, Math.round(cleanNum(tokens[cartonIdx], 0))) : 0;
-    const rawDealType = (caseDealTypeIdx !== -1 ? tokens[caseDealTypeIdx] || '' : '').toLowerCase().trim();
-    let defaultCaseDealType: CaseDealType = 'none';
-    if (rawDealType.includes('percent') || rawDealType.includes('%')) defaultCaseDealType = 'percent_off_cost';
-    else if (rawDealType.includes('case') || rawDealType.includes('carton')) defaultCaseDealType = 'dollar_off_case';
-    else if (rawDealType.includes('unit') || rawDealType.includes('$')) defaultCaseDealType = 'dollar_off_unit';
-    const defaultCaseDealValue = caseDealValIdx !== -1 ? Math.max(0, cleanNum(tokens[caseDealValIdx], 0)) : 0;
-
-    const productItem: Product = {
-      sku: cleanSku,
-      name: cleanName,
-      category: cleanCategory,
-      subcategory: cleanSubcategory,
-      ...(rawBrand ? { supplierBrand: rawBrand } : {}),
-      ...(rawVariant ? { variantGroup: rawVariant } : {}),
-      unitsPerCarton,
-      defaultCaseDealType,
-      defaultCaseDealValue,
-      rrp: Math.max(0, rrp),
-      cost: Math.max(0, cost),
-      marginPercent,
-      weeklyUnitsBaseline,
-      performanceTier,
-      seasonalPeak: 'All Year Trade',
-      targetWeeks,
-      minPromoGapWeeks,
-      supplierCoOpEligible,
-      tags: tags.length > 0 ? tags : [cleanCategory],
-    };
-
-    if (parsedStock !== undefined) {
-      productItem.stockLevel = parsedStock;
-    }
-
-    rawProducts.push(productItem);
-  }
-
-  // Pass through sanitizer for guaranteed uniqueness and valid fields
-  return sanitizeProducts(rawProducts);
+  const { headers, rows } = normalizeTabularRows(records);
+  if (headers.length === 0 || rows.length === 0) return [];
+  const mapping = autoDetectCsvColumnMapping(headers);
+  return buildProductsFromMappedRows(headers, rows, mapping);
 }
 
 /**

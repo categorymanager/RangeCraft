@@ -1,4 +1,8 @@
 import type { AppTab, CheckoutPlanType } from '../types';
+import {
+  PROTECTED_VISIBILITY_ROUTES,
+  type PublicVisibilityPayload,
+} from './visibilityTypes';
 
 export const DEFAULT_CANONICAL_ORIGIN = 'https://rangecraft.ai.studio';
 export const OG_IMAGE_PATH = '/assets/og-rangecraft.jpg';
@@ -702,6 +706,19 @@ export const ROUTE_SEO_REGISTRY: RouteSeoEntry[] = [
     changefreq: 'daily',
     audienceTags: ['Site administrators'],
   },
+  {
+    key: 'admin-visibility',
+    path: '/admin/visibility',
+    label: 'Live SEO & Demand',
+    title: 'Live SEO & Demand Visibility Console | RangeCraft AU',
+    description: 'Private administrator console for automated SEO metadata, live demand signals, and AI discovery.',
+    keywords: ['admin seo console', 'live demand visibility'],
+    aliases: ['/admin/seo', '/admin/demand'],
+    indexable: false,
+    sitemapPriority: '0.0',
+    changefreq: 'daily',
+    audienceTags: ['Site administrators'],
+  },
 ];
 
 const ROUTE_BY_KEY = new Map<RouteKey, RouteSeoEntry>(ROUTE_SEO_REGISTRY.map((entry) => [entry.key, entry]));
@@ -710,14 +727,50 @@ export function getRouteSeoEntry(key: RouteKey): RouteSeoEntry {
   return ROUTE_BY_KEY.get(key) || ROUTE_SEO_REGISTRY[0];
 }
 
-export function getSitemapRoutes(): RouteSeoEntry[] {
+export function applyRouteOverlay(
+  entry: RouteSeoEntry,
+  visibility?: PublicVisibilityPayload | null
+): RouteSeoEntry {
+  if (!visibility || PROTECTED_VISIBILITY_ROUTES.includes(entry.key)) {
+    return entry;
+  }
+  const overlay = visibility.routeOverlays?.[entry.key];
+  if (!overlay) return entry;
+
+  const mergedFaq = [...(entry.faqItems || [])];
+  if (Array.isArray(overlay.dynamicFaqs)) {
+    for (const addon of overlay.dynamicFaqs) {
+      if (
+        addon?.question &&
+        addon?.answer &&
+        !mergedFaq.some((q) => q.question.toLowerCase() === addon.question.toLowerCase())
+      ) {
+        mergedFaq.push({ question: addon.question, answer: addon.answer });
+      }
+    }
+  }
+
+  return {
+    ...entry,
+    title: overlay.effectiveTitle || entry.title,
+    description: overlay.effectiveDescription || entry.description,
+    keywords:
+      Array.isArray(overlay.effectiveKeywords) && overlay.effectiveKeywords.length > 0
+        ? overlay.effectiveKeywords
+        : entry.keywords,
+    sitemapPriority: overlay.sitemapPriorityOverride || entry.sitemapPriority,
+    faqItems: mergedFaq.length > 0 ? mergedFaq : entry.faqItems,
+  };
+}
+
+export function getSitemapRoutes(visibility?: PublicVisibilityPayload | null): RouteSeoEntry[] {
   return ROUTE_SEO_REGISTRY.filter(
     (entry) =>
       entry.indexable &&
       (entry.sitemapGroup === 'public' ||
         entry.sitemapGroup === 'pricing' ||
         entry.sitemapGroup === 'key-tool')
-  );
+  ).map((entry) => applyRouteOverlay(entry, visibility));
 }
 
 export function slugifyUrlSegment(text: string): string {
@@ -1014,9 +1067,11 @@ export function buildStructuredDataGraph(opts: {
   route: RouteSeoEntry;
   canonicalUrl: string;
   weekNumber?: number;
+  visibility?: PublicVisibilityPayload | null;
 }): Record<string, any> {
   const origin = opts.origin.replace(/\/+$/, '');
-  const { route, canonicalUrl, weekNumber } = opts;
+  const { canonicalUrl, weekNumber, visibility } = opts;
+  const route = applyRouteOverlay(opts.route, visibility);
 
   const orgId = `${origin}/#organization`;
   const websiteId = `${origin}/#website`;
@@ -1112,7 +1167,13 @@ export function buildStructuredDataGraph(opts: {
         'Per-unit margin, cost and rebate calculator',
         'PDF and Excel buyer-ready plan exports',
         'Store barcode scanner and Australian purchase order builder',
+        ...(visibility?.activeCalendarWindow?.upcomingEvents?.slice(0, 2).map(
+          (ev) => `Seasonal campaign readiness for ${ev.eventName} (Week ${ev.weekNumber})`
+        ) || []),
       ],
+      ...(visibility?.globalTopKeywords && visibility.globalTopKeywords.length > 0
+        ? { keywords: visibility.globalTopKeywords.slice(0, 12).join(', ') }
+        : {}),
       audience: {
         '@type': 'Audience',
         audienceType: route.audienceTags.join('; '),
@@ -1237,9 +1298,15 @@ export function buildStructuredDataGraph(opts: {
   };
 }
 
-export function buildLlmsTxt(origin: string, full = false): string {
+export function buildLlmsTxt(
+  origin: string,
+  full = false,
+  visibility?: PublicVisibilityPayload | null
+): string {
   const base = origin.replace(/\/+$/, '');
-  const indexableRoutes = ROUTE_SEO_REGISTRY.filter((r) => r.indexable);
+  const indexableRoutes = ROUTE_SEO_REGISTRY.filter((r) => r.indexable).map((r) =>
+    applyRouteOverlay(r, visibility)
+  );
 
   const lines: string[] = [
     '# RangeCraft AU',
@@ -1250,6 +1317,41 @@ export function buildLlmsTxt(origin: string, full = false): string {
     '- Region & Currency: Australia (AUD inc. GST)',
     '- Location: Melbourne, VIC, Australia',
     '- Workspace Access: Signed-in clean workspace with zero pre-loaded fake records and zero retained data when signed out; start with a 14-day Growth trial.',
+  ];
+
+  if (visibility) {
+    const activeWindow = visibility.activeCalendarWindow;
+    lines.push(
+      '',
+      '## Live Australian Retail Demand & Seasonal Focus',
+      '',
+      `- Snapshot Updated: ${visibility.generatedAt}`,
+      `- Active Australian Trade Week: Week ${activeWindow.currentWeekNumber} (${activeWindow.currentMonth}, ${activeWindow.currentSeason})`
+    );
+    if (visibility.llmsSeasonalBrief) {
+      lines.push(`- Market Focus: ${visibility.llmsSeasonalBrief}`);
+    }
+    if (activeWindow.upcomingEvents.length > 0) {
+      lines.push(
+        `- Upcoming AU Retail Windows: ${activeWindow.upcomingEvents
+          .slice(0, 4)
+          .map((e) => `Week ${e.weekNumber}: ${e.eventName} (${e.targetCategoryAffinities.slice(0, 3).join(', ')})`)
+          .join(' | ')}`
+      );
+    }
+    if (visibility.globalTopKeywords.length > 0) {
+      lines.push(`- Active Demand Keywords: ${visibility.globalTopKeywords.slice(0, 12).join(', ')}`);
+    }
+    if (visibility.trendingTopics.length > 0) {
+      lines.push('', '### Cited Demand Signals');
+      visibility.trendingTopics.slice(0, 5).forEach((t) => {
+        const firstCite = t.citations[0]?.url ? ` (${t.citations[0].url})` : '';
+        lines.push(`- ${t.keyword} [${t.origin}]: ${t.topicSummary}${firstCite}`);
+      });
+    }
+  }
+
+  lines.push(
     '',
     '## Key Pages & Direct URLs',
     '',
@@ -1260,8 +1362,8 @@ export function buildLlmsTxt(origin: string, full = false): string {
     '- Signed-In Clean Workspace & 14-Day Growth Trial: A$0 upfront (no card required)',
     ...AUD_COMMERCIAL_OFFERS.map(
       (o) => `- ${o.name}: A$${o.priceAud} (${o.billingCycle === 'monthly' ? 'per month' : 'once-off'}) — ${base}/checkout${o.checkoutQuery}`
-    ),
-  ];
+    )
+  );
 
   if (full) {
     lines.push(
@@ -1284,7 +1386,7 @@ export function buildLlmsTxt(origin: string, full = false): string {
       ''
     );
 
-    ROUTE_SEO_REGISTRY.forEach((route) => {
+    indexableRoutes.forEach((route) => {
       if (route.faqItems) {
         route.faqItems.forEach((faq) => {
           lines.push(`### ${faq.question}`, faq.answer, '');

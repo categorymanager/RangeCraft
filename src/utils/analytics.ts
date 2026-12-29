@@ -16,6 +16,7 @@ declare global {
       measurementId?: string;
       clarityProjectId?: string;
       hasServerSecret?: boolean;
+      visibility?: import('../shared/visibilityTypes').PublicVisibilityPayload;
     };
   }
 }
@@ -378,12 +379,36 @@ export function trackPageViewPath(routePath: string, title: string, tier?: strin
     window.clarity('set', 'routePath', routePath);
   }
 
+  let referrerHost = '';
+  try {
+    if (document.referrer) {
+      referrerHost = new URL(document.referrer).hostname.toLowerCase();
+    }
+  } catch {
+    referrerHost = '';
+  }
+
   sendServerAnalyticsEvent({
     eventName: 'page_view',
     category: 'funnel',
     routePath,
     summary: `Visited ${routePath}`,
-    params: { page_title: title },
+    params: {
+      page_title: title,
+      ...(referrerHost ? { referrer_host: referrerHost } : {}),
+    },
+  });
+}
+
+export function trackDemandInterest(topic: string, routePath?: string): void {
+  const clean = String(topic || '').trim().slice(0, 60);
+  if (!clean) return;
+  sendServerAnalyticsEvent({
+    eventName: 'demand_interest',
+    category: 'feature',
+    routePath: routePath || (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    summary: `Explored demand topic: ${clean}`,
+    params: { demand_topic: clean },
   });
 }
 
